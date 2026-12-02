@@ -59,6 +59,8 @@ The script confines blueprint inputs to the repository, writes installer state, 
 7. Repository blueprint files and user-selected parameter or dependency values provide deployment inputs.
 8. Azure control-plane APIs, Terraform providers, and the Arc-enabled cluster create and query resources.
 
+Opening the canvas without a state path shows a neutral welcome screen without creating installer files or reading a default installation. Deployment-path choices remain in memory until the agent handles them. Explicit resume requires an existing, valid state file whose resolved path stays under the workspace installer directory. Neither opening nor resuming executes commands, selects a runtime, accepts preview terms, or grants deployment approval.
+
 ### Data Flow
 
 ```mermaid

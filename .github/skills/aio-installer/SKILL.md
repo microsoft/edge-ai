@@ -20,7 +20,7 @@ Do not ask again for facts already supplied. Keep setup explanations brief and o
 
 ## Deployment Path Selection
 
-Before running `catalog`, opening the canvas, or executing an Azure command, ask the user to choose one path:
+Before running `catalog`, opening a state-bound canvas, or executing an Azure command, ask the user to choose one path unless they already submitted a path choice through the welcome canvas:
 
 * Edge-ai repository blueprint with Terraform or Bicep
 * Generic Azure IoT Operations deployment using Azure CLI locally
@@ -116,7 +116,13 @@ Use `--state <path>` on every command when the default state is not appropriate.
 
 ## AI Chat Canvas
 
-The workspace extension `.github/extensions/aio-installer/` contributes the `edge-ai-aio-installer` canvas for both deployment paths. Open it after `select` or `select-cli` with a stable instance ID and input containing the workspace-relative installer state path:
+The workspace extension `.github/extensions/aio-installer/` contributes the `edge-ai-aio-installer` canvas for both deployment paths. Users can open it from **+ > Canvas > AIO Installer**, or the agent can open it with `{}` to show a neutral welcome screen. Opening without `state` creates no installer files, reads no default installation, and runs no commands.
+
+The welcome screen collects a deployment-path choice as in-memory feedback. Read `get_feedback` and use `values.deploymentPath` (`edge-ai-blueprint` or `generic-cli`) as the user's path choice. Acknowledge it after accepting the choice and before reopening with a state path. Welcome feedback lasts only for the live canvas instance and does not select a runtime, accept preview terms, or authorize authentication or deployment.
+
+The user can explicitly resume an existing state file under `.copilot-tracking/aio-installer/`. Resume validates the path and state format before displaying it; missing or invalid state is an error, not a new installation. Read `get_state` to obtain the resumed `statePath`, inspect the saved stage, and confirm Azure and Kubernetes context before continuing. Resuming the display does not resume command execution or renew previous approvals.
+
+For a new installation, open the same instance after `select` or `select-cli` with input containing the workspace-relative installer state path:
 
 ```json
 {

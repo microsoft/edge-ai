@@ -44,6 +44,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important; /* Keep layout rules from revealing inactive canvas sections. */
+}
+
 body {
   margin: 0;
   min-width: 320px;
@@ -197,12 +201,52 @@ h2 {
 
 .summary,
 .configuration,
-.progress-panel {
+.progress-panel,
+.welcome {
   align-self: start;
   padding: var(--canvas-space-lg);
   border: 1px solid var(--canvas-border);
   border-radius: var(--canvas-radius);
   background: var(--canvas-panel);
+}
+
+.welcome {
+  margin-top: var(--canvas-space-lg);
+}
+
+.path-options {
+  display: grid;
+  gap: var(--canvas-space-md);
+  margin: var(--canvas-space-lg) 0;
+  padding: var(--canvas-space-md);
+  border-radius: var(--canvas-radius);
+}
+
+.path-options label {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: var(--canvas-space-md);
+  cursor: pointer;
+}
+
+.path-options input {
+  width: 18px;
+  min-height: 18px;
+  flex: 0 0 18px;
+}
+
+.resume {
+  display: grid;
+  gap: var(--canvas-space-md);
+  margin-top: var(--canvas-space-lg);
+  padding-top: var(--canvas-space-lg);
+  border-top: 1px solid var(--canvas-border);
+}
+
+.welcome p {
+  color: var(--canvas-muted);
+  overflow-wrap: anywhere;
 }
 
 .icon-button,

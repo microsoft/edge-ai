@@ -9,11 +9,10 @@
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["state"],
         "properties": {
           "state": {
             "type": "string",
-            "description": "Workspace-relative installer state JSON path under .copilot-tracking/aio-installer/."
+            "description": "Workspace-relative installer state JSON path under .copilot-tracking/aio-installer/. Omit to open the welcome screen without selecting an installation."
           }
         }
       },

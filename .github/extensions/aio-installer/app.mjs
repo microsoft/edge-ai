@@ -20,6 +20,12 @@ const GENERIC_STAGES = [
 ];
 
 const elements = {
+  welcome: document.querySelector("#welcome"),
+  welcomeStatus: document.querySelector("#welcome-status"),
+  pathSelection: document.querySelector("#path-selection"),
+  resume: document.querySelector("#resume-installation"),
+  resumeState: document.querySelector("#resume-state"),
+  deployment: document.querySelector("#deployment"),
   pipeline: document.querySelector("#pipeline"),
   badge: document.querySelector("#state-badge"),
   facts: document.querySelector("#facts"),
@@ -45,6 +51,7 @@ const elements = {
 
 let currentSnapshot = null;
 let formDirty = false;
+let welcomeRevision = null;
 
 function text(value, fallback = "Not set") {
   return typeof value === "string" && value ? value : fallback;
@@ -235,6 +242,20 @@ async function loadSnapshot(announce = false) {
       throw new Error(body.error || `HTTP ${response.status}`);
     }
     currentSnapshot = body;
+    const welcome = body.statePath === null;
+    elements.welcome.hidden = !welcome;
+    elements.deployment.hidden = welcome;
+    if (welcome) {
+      elements.badge.textContent = "Not started";
+      if (body.feedback && body.feedback.revision !== welcomeRevision) {
+        welcomeRevision = body.feedback.revision;
+        const path = body.feedback.values.deploymentPath === "generic-cli"
+          ? "Local Azure CLI"
+          : "Blueprint deployment";
+        elements.welcomeStatus.textContent = `${path} requested. Ask your agent to read the canvas feedback and continue. No installation has started.`;
+      }
+      return;
+    }
     renderSummary(body);
     renderProgress(body.progress);
     populateForm(body);
@@ -242,7 +263,29 @@ async function loadSnapshot(announce = false) {
       elements.formStatus.textContent = "State refreshed.";
     }
   } catch (error) {
-    elements.formStatus.textContent = `Unable to refresh: ${error.message}`;
+    const status = elements.welcome.hidden ? elements.formStatus : elements.welcomeStatus;
+    status.textContent = `Unable to refresh: ${error.message}`;
+  }
+}
+
+async function submitWelcomeRequest(path, payload) {
+  elements.welcomeStatus.textContent = "Sending request...";
+  try {
+    const response = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const body = await response.json();
+    if (!response.ok) {
+      throw new Error(body.error || `HTTP ${response.status}`);
+    }
+    await loadSnapshot();
+    if (path === "/api/resume" && elements.welcome.hidden) {
+      elements.refresh.focus();
+    }
+  } catch (error) {
+    elements.welcomeStatus.textContent = `Unable to continue: ${error.message}`;
   }
 }
 
@@ -264,6 +307,17 @@ function feedbackPayload() {
   };
 }
 
+elements.pathSelection.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const deploymentPath = elements.pathSelection.querySelector('input[name="deploymentPath"]:checked')?.value;
+  if (deploymentPath) {
+    void submitWelcomeRequest("/api/feedback", { deploymentPath });
+  }
+});
+elements.resume.addEventListener("submit", (event) => {
+  event.preventDefault();
+  void submitWelcomeRequest("/api/resume", { state: elements.resumeState.value.trim() });
+});
 elements.form.addEventListener("input", () => { formDirty = true; });
 elements.blueprint.addEventListener("change", () => renderOverlays());
 elements.form.querySelectorAll('input[name="framework"]').forEach((input) => {

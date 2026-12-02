@@ -268,6 +268,19 @@ function validateStoredFeedback(value) {
   return value;
 }
 
+function acknowledgeFeedback(feedback, revision) {
+  if (!Number.isInteger(revision) || revision < 1) {
+    throw canvasError("invalid_revision", "revision must be a positive integer.");
+  }
+  if (!feedback) {
+    throw canvasError("feedback_missing", "No canvas feedback exists.");
+  }
+  if (feedback.revision !== revision) {
+    throw canvasError("feedback_changed", "Canvas feedback changed; read it again before acknowledging.");
+  }
+  return { ...feedback, acknowledgedAt: new Date().toISOString() };
+}
+
 async function discoverInventory(workspacePath) {
   const blueprintsPath = join(workspacePath, "blueprints");
   let entries;
@@ -350,8 +363,89 @@ function validateFeedback(input, inventory) {
   };
 }
 
+function createWelcomeStore(workspace) {
+  let selectedStore = null;
+  let feedback = null;
+
+  return {
+    identity: null,
+    async snapshot() {
+      if (selectedStore) {
+        return selectedStore.snapshot();
+      }
+      return {
+        statePath: null,
+        state: sanitizeInstallerState(null),
+        inventory: [],
+        feedback: feedback?.acknowledgedAt === null ? feedback : null,
+        progress: [],
+      };
+    },
+    async submitFeedback(input) {
+      if (selectedStore) {
+        return selectedStore.submitFeedback(input);
+      }
+      if (!input || typeof input !== "object" || Array.isArray(input)
+        || Object.keys(input).some((key) => key !== "deploymentPath")
+        || !["edge-ai-blueprint", "generic-cli"].includes(input.deploymentPath)) {
+        throw canvasError("invalid_feedback", "Choose a blueprint or generic local CLI deployment.");
+      }
+      feedback = {
+        format: "edge-ai-aio-installer-feedback",
+        version: 1,
+        revision: feedback ? feedback.revision + 1 : 1,
+        submittedAt: new Date().toISOString(),
+        acknowledgedAt: null,
+        values: { deploymentPath: input.deploymentPath },
+      };
+      return feedback;
+    },
+    async getFeedback() {
+      if (selectedStore) {
+        return selectedStore.getFeedback();
+      }
+      return { feedback: feedback?.acknowledgedAt === null ? feedback : null };
+    },
+    async acknowledgeFeedback(revision) {
+      if (selectedStore) {
+        return selectedStore.acknowledgeFeedback(revision);
+      }
+      feedback = acknowledgeFeedback(feedback, revision);
+      return { revision, acknowledgedAt: feedback.acknowledgedAt };
+    },
+    async resume(input) {
+      if (selectedStore) {
+        throw canvasError("state_already_selected", "This canvas is already following an installation.");
+      }
+      const stateRelative = normalizedRelative(workspace, input?.state);
+      let statePath;
+      try {
+        statePath = await realpath(resolve(workspace, stateRelative));
+      } catch (error) {
+        if (error.code === "ENOENT") {
+          throw canvasError("state_missing", "Installer state does not exist. Enter an existing state file.");
+        }
+        throw error;
+      }
+      normalizedRelative(workspace, relative(workspace, statePath));
+      const state = await readJson(statePath, null);
+      if (state === null) {
+        throw canvasError("invalid_state", "An existing installer state object is required.");
+      }
+      sanitizeInstallerState(state);
+      const candidate = await createInstallerStore(workspace, stateRelative);
+      const snapshot = await candidate.snapshot();
+      selectedStore = candidate;
+      return snapshot;
+    },
+  };
+}
+
 export async function createInstallerStore(workspacePath, stateInput) {
   const workspace = await realpath(workspacePath);
+  if (stateInput === undefined) {
+    return createWelcomeStore(workspace);
+  }
   const stateRelative = normalizedRelative(workspace, stateInput);
   const statePath = resolve(workspace, stateRelative);
   const progressPath = `${statePath}.progress.ndjson`;
@@ -405,17 +499,8 @@ export async function createInstallerStore(workspacePath, stateInput) {
       return { feedback };
     },
     async acknowledgeFeedback(revision) {
-      if (!Number.isInteger(revision) || revision < 1) {
-        throw canvasError("invalid_revision", "revision must be a positive integer.");
-      }
       const feedback = validateStoredFeedback(await readJson(feedbackPath, null));
-      if (!feedback) {
-        throw canvasError("feedback_missing", "No canvas feedback exists.");
-      }
-      if (feedback.revision !== revision) {
-        throw canvasError("feedback_changed", "Canvas feedback changed; read it again before acknowledging.");
-      }
-      const acknowledged = { ...feedback, acknowledgedAt: new Date().toISOString() };
+      const acknowledged = acknowledgeFeedback(feedback, revision);
       await writeJsonAtomically(feedbackPath, acknowledged);
       return { revision, acknowledgedAt: acknowledged.acknowledgedAt };
     },
@@ -464,7 +549,8 @@ export async function startInstallerServer({ store, log }) {
           return;
         }
         sendJson(response, 200, await store.snapshot());
-      } else if (request.method === "POST" && url.pathname === "/api/feedback") {
+      } else if (request.method === "POST"
+        && ["/api/feedback", "/api/resume"].includes(url.pathname)) {
         if (!authorized(request) || request.headers.origin !== origin
           || request.headers["content-type"] !== "application/json") {
           sendJson(response, 403, { error: "Origin or content type not allowed." });
@@ -474,7 +560,7 @@ export async function startInstallerServer({ store, log }) {
         for await (const chunk of request) {
           body += chunk;
           if (body.length > 16384) {
-            sendJson(response, 413, { error: "Feedback is too large." });
+            sendJson(response, 413, { error: "Request is too large." });
             return;
           }
         }
@@ -482,10 +568,15 @@ export async function startInstallerServer({ store, log }) {
         try {
           parsed = JSON.parse(body);
         } catch {
-          sendJson(response, 400, { error: "Feedback must be valid JSON." });
+          sendJson(response, 400, { error: "Request must be valid JSON." });
           return;
         }
-        sendJson(response, 200, await store.submitFeedback(parsed));
+        if (url.pathname === "/api/resume" && !store.resume) {
+          throw canvasError("state_already_selected", "This canvas is already following an installation.");
+        }
+        sendJson(response, 200, url.pathname === "/api/resume"
+          ? await store.resume(parsed)
+          : await store.submitFeedback(parsed));
       } else {
         sendJson(response, 404, { error: "Resource not found." });
       }
