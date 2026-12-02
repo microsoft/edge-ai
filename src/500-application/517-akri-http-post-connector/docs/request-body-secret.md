@@ -131,5 +131,5 @@ Adding, removing, or renaming an alias requires updating the connector template'
 no code or image change is required to onboard another asset that reuses an existing alias.
 
 See
-[`akri-http-post-connector-assets.tfvars.example`](../../../blueprints/full-multi-node-cluster/terraform/akri-http-post-connector-assets.tfvars.example)
+[`akri-http-post-connector-assets.tfvars.example`](../../../../blueprints/full-multi-node-cluster/terraform/akri-http-post-connector-assets.tfvars.example)
 for the full working example this page describes.
