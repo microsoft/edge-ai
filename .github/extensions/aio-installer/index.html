@@ -8,41 +8,52 @@
     <title>AIO Installer</title>
   </head>
   <body>
+    <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+      <symbol id="icon-deployment" viewBox="0 0 16 16"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5" /><path d="M1.75 6.25h12.5M5 9.75h.01M8 9.75h3" /></symbol>
+      <symbol id="icon-send" viewBox="0 0 16 16"><path d="m2 2.5 12 5.5-12 5.5L3.75 8ZM3.75 8H9" /></symbol>
+      <symbol id="icon-refresh" viewBox="0 0 16 16"><path d="M12.75 6.25a5 5 0 0 0-9.35-1.1M3.25 9.75a5 5 0 0 0 9.35 1.1M13 2.75v3.5H9.5M3 13.25v-3.5h3.5" /></symbol>
+    </svg>
+    <a class="skip-link" href="#welcome-title">Skip to installer content</a>
     <main class="shell">
       <header class="masthead">
-        <div>
-          <p class="eyebrow">AIO DEPLOYMENT</p>
+        <svg class="icon masthead-icon" aria-hidden="true"><use href="#icon-deployment" /></svg>
+        <div class="identity">
           <h1>AIO Installer</h1>
+          <p class="subtitle">Azure IoT Operations &middot; Deployment workspace</p>
         </div>
         <div class="state-badge" id="state-badge">Not started</div>
       </header>
 
       <section class="welcome" id="welcome" aria-labelledby="welcome-title">
-        <h2 id="welcome-title">Choose how to get started</h2>
-        <p>Opening this canvas does not select an installation, sign in, or run deployment commands.</p>
-        <form id="path-selection">
-          <fieldset class="path-options">
-            <legend>New installation</legend>
-            <label>
-              <input type="radio" name="deploymentPath" value="edge-ai-blueprint" required />
-              <span><strong>Blueprint deployment</strong><br />Compose infrastructure with an edge-ai Terraform or Bicep blueprint.</span>
-            </label>
-            <label>
-              <input type="radio" name="deploymentPath" value="generic-cli" required />
-              <span><strong>Local Azure CLI</strong><br />Install Azure IoT Operations on a supported Azure Arc-enabled Kubernetes cluster.</span>
-            </label>
-          </fieldset>
-          <p>Send your choice, then ask your agent to continue. Runtime selection, preview terms, sign-in, and deployment approvals remain separate steps.</p>
-          <button class="primary" type="submit">Send path choice to agent</button>
-        </form>
-        <form class="resume" id="resume-installation">
-          <h2>Resume an existing installation</h2>
-          <label for="resume-state">Workspace-relative installer state path</label>
-          <input id="resume-state" name="state" required autocomplete="off" placeholder=".copilot-tracking/aio-installer/current.json" aria-describedby="resume-help" />
-          <p id="resume-help">Enter an existing JSON state file under .copilot-tracking/aio-installer/. Resuming displays state only; it does not restart commands.</p>
-          <button class="primary" type="submit">Resume installation</button>
-        </form>
-        <p id="welcome-status" role="status" aria-live="polite"></p>
+        <div class="welcome-card">
+          <div class="welcome-icon"><svg class="icon" aria-hidden="true"><use href="#icon-deployment" /></svg></div>
+          <h2 id="welcome-title" tabindex="-1">Choose how to get started</h2>
+          <p class="welcome-lead">Configure a blueprint deployment or install with the local Azure CLI. Your agent guides the installation; this canvas keeps your choices and progress in view.</p>
+          <p class="notice">Opening this canvas does not select an installation, sign in, or run deployment commands.</p>
+          <form id="path-selection">
+            <fieldset class="path-options">
+              <legend>New installation</legend>
+              <label>
+                <input type="radio" name="deploymentPath" value="edge-ai-blueprint" required />
+                <span><strong>Blueprint deployment</strong><span class="option-description">Compose infrastructure with an edge-ai Terraform or Bicep blueprint.</span></span>
+              </label>
+              <label>
+                <input type="radio" name="deploymentPath" value="generic-cli" required />
+                <span><strong>Local Azure CLI</strong><span class="option-description">Install Azure IoT Operations on a supported Azure Arc-enabled Kubernetes cluster.</span></span>
+              </label>
+            </fieldset>
+            <p>Send your choice, then ask your agent to continue. Runtime selection, preview terms, sign-in, and deployment approvals remain separate steps.</p>
+            <button class="primary" type="submit"><svg class="icon" aria-hidden="true"><use href="#icon-send" /></svg>Send path choice to agent</button>
+          </form>
+          <form class="resume" id="resume-installation">
+            <h2>Resume an existing installation</h2>
+            <label for="resume-state">Workspace-relative installer state path</label>
+            <input id="resume-state" name="state" required autocomplete="off" placeholder=".copilot-tracking/aio-installer/current.json" aria-describedby="resume-help" />
+            <p id="resume-help">Enter an existing JSON state file under <code>.copilot-tracking/aio-installer/</code>. Resuming displays state only; it does not restart commands.</p>
+            <button class="secondary" type="submit"><svg class="icon" aria-hidden="true"><use href="#icon-refresh" /></svg>Resume installation</button>
+          </form>
+          <p id="welcome-status" role="status" aria-live="polite"></p>
+        </div>
       </section>
 
       <div id="deployment" hidden>
@@ -52,10 +63,10 @@
           <section class="summary" aria-labelledby="summary-title">
             <div class="section-heading">
               <div>
-                <p class="eyebrow">LIVE STATE</p>
-                <h2 id="summary-title">Deployment</h2>
+                <p class="eyebrow">Live state</p>
+                <h2 id="summary-title" tabindex="-1">Deployment</h2>
               </div>
-              <button class="icon-button" id="refresh" type="button" title="Refresh state" aria-label="Refresh state">&#8635;</button>
+              <button class="icon-button" id="refresh" type="button" title="Refresh state" aria-label="Refresh state"><svg class="icon" aria-hidden="true"><use href="#icon-refresh" /></svg></button>
             </div>
             <dl class="facts" id="facts"></dl>
             <p class="error" id="deployment-error" role="alert" hidden></p>
@@ -65,7 +76,7 @@
           <form class="configuration" id="configuration">
             <div class="section-heading">
               <div>
-                <p class="eyebrow">USER INPUT</p>
+                <p class="eyebrow">Your choices</p>
                 <h2>Configuration</h2>
               </div>
             </div>
@@ -99,7 +110,7 @@
 
             <div class="actions">
               <p id="form-status" role="status" aria-live="polite"></p>
-              <button class="primary" type="submit">Send choices to agent</button>
+              <button class="primary" type="submit"><svg class="icon" aria-hidden="true"><use href="#icon-send" /></svg>Send choices to agent</button>
             </div>
           </form>
         </div>
@@ -107,7 +118,7 @@
         <section class="progress-panel" aria-labelledby="progress-title">
           <div class="section-heading">
             <div>
-              <p class="eyebrow">SANITIZED TERMINAL OUTPUT</p>
+              <p class="eyebrow">Sanitized terminal output</p>
               <h2 id="progress-title">CLI progress</h2>
             </div>
             <p id="progress-status" role="status" aria-live="polite">Waiting for command progress.</p>

@@ -21,6 +21,7 @@ const GENERIC_STAGES = [
 
 const elements = {
   welcome: document.querySelector("#welcome"),
+  skipLink: document.querySelector(".skip-link"),
   welcomeStatus: document.querySelector("#welcome-status"),
   pathSelection: document.querySelector("#path-selection"),
   resume: document.querySelector("#resume-installation"),
@@ -80,8 +81,16 @@ function renderPipeline(state) {
     if (index === active && failed < 0) {
       item.className = "active";
     }
+    const status = item.className === "done" ? "Done"
+      : item.className === "active" ? "Active"
+        : item.className === "failed" ? "Failed" : "Upcoming";
+    item.setAttribute("aria-label", `${label}: ${status}`);
+    if (item.className === "active" || item.className === "failed") {
+      item.setAttribute("aria-current", "step");
+    }
     const marker = document.createElement("span");
-    marker.textContent = index <= completed ? "✓" : String(index + 1);
+    marker.textContent = index <= completed ? "✓" : index === failed ? "!" : String(index + 1);
+    marker.setAttribute("aria-hidden", "true");
     const name = document.createElement("strong");
     name.textContent = label;
     item.append(marker, name);
@@ -146,11 +155,17 @@ function renderProgress(progress = []) {
     item.dataset.status = event.status;
     const header = document.createElement("div");
     const label = document.createElement("strong");
+    const status = document.createElement("span");
+    status.className = "progress-event-status";
+    status.textContent = event.status;
+    const title = document.createElement("div");
+    title.className = "progress-event-title";
+    title.append(label, status);
     const timestamp = document.createElement("time");
     label.textContent = event.label;
     timestamp.dateTime = event.timestamp;
     timestamp.textContent = new Date(event.timestamp).toLocaleTimeString();
-    header.append(label, timestamp);
+    header.append(title, timestamp);
     item.append(header);
     if (event.message) {
       const message = document.createElement("pre");
@@ -245,6 +260,7 @@ async function loadSnapshot(announce = false) {
     const welcome = body.statePath === null;
     elements.welcome.hidden = !welcome;
     elements.deployment.hidden = welcome;
+    elements.skipLink.href = welcome ? "#welcome-title" : "#summary-title";
     if (welcome) {
       elements.badge.textContent = "Not started";
       if (body.feedback && body.feedback.revision !== welcomeRevision) {
