@@ -520,7 +520,7 @@ jobs:
           YQ_VERSION="v4.53.6"
           YQ_SHA256="c5f056448f973ae7d39b5401949648a78f2dc1947d6a8eb65be60d5c504b9385"
           YQ_PATH="${RUNNER_TEMP}/yq"
-          curl --fail --location --retry 3 \
+          curl --fail --location --retry 3 --retry-delay 2 --retry-all-errors \
             --output "${YQ_PATH}" \
             "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_amd64"
           echo "${YQ_SHA256}  ${YQ_PATH}" | sha256sum --check -

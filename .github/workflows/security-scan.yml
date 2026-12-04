@@ -107,7 +107,8 @@ jobs:
           set -euo pipefail
           GITLEAKS_VERSION="8.30.0"
           GITLEAKS_SHA256="79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e"
-          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+          curl -sSfL --retry 3 --retry-delay 2 --retry-all-errors \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
             -o /tmp/gitleaks.tar.gz
           echo "${GITLEAKS_SHA256}  /tmp/gitleaks.tar.gz" | sha256sum --check --strict
           tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
@@ -150,7 +151,8 @@ jobs:
           set -euo pipefail
           GRYPE_VERSION="0.109.1"
           GRYPE_SHA256="da25d9e29ae61dbb432d0dafe1df5f6bfed6b275906107f1289bcc1898c2b2e4"
-          curl -sSfL "https://github.com/anchore/grype/releases/download/v${GRYPE_VERSION}/grype_${GRYPE_VERSION}_linux_amd64.tar.gz" \
+          curl -sSfL --retry 3 --retry-delay 2 --retry-all-errors \
+            "https://github.com/anchore/grype/releases/download/v${GRYPE_VERSION}/grype_${GRYPE_VERSION}_linux_amd64.tar.gz" \
             -o /tmp/grype.tar.gz
           echo "${GRYPE_SHA256}  /tmp/grype.tar.gz" | sha256sum --check --strict
           tar -xzf /tmp/grype.tar.gz -C /tmp grype
@@ -188,7 +190,7 @@ jobs:
 
       - name: Upload SARIF to GitHub Security
         if: ${{ always() && hashFiles('security-results/gitleaks-report.sarif') != '' && github.event_name != 'merge_group' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
-        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           sarif_file: security-results/gitleaks-report.sarif
           category: gitleaks
