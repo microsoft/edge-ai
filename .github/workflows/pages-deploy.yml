@@ -122,7 +122,23 @@ jobs:
             .syft.yaml
           sparse-checkout-cone-mode: false
 
+      # sbom-action's Syft installer does not retry transient GitHub Releases errors; retry the step once.
       - name: Generate SBOM
+        id: generate-sbom
+        continue-on-error: true
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          artifact-name: documentation-sbom-${{ github.run_number }}
+          output-file: documentation-sbom.spdx.json
+          format: spdx-json
+          config: .syft.yaml
+
+      - name: Wait before SBOM retry
+        if: steps.generate-sbom.outcome == 'failure'
+        run: sleep 15
+
+      - name: Generate SBOM (retry)
+        if: steps.generate-sbom.outcome == 'failure'
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           artifact-name: documentation-sbom-${{ github.run_number }}
