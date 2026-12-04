@@ -67,7 +67,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq shellcheck
           SHFMT_VERSION="3.8.0"
-          curl -sSfL "https://github.com/mvdan/sh/releases/download/v${SHFMT_VERSION}/shfmt_v${SHFMT_VERSION}_linux_amd64" \
+          curl -sSfL --retry 3 --retry-delay 2 --retry-all-errors \
+            "https://github.com/mvdan/sh/releases/download/v${SHFMT_VERSION}/shfmt_v${SHFMT_VERSION}_linux_amd64" \
             -o shfmt
           chmod +x shfmt
           sudo mv shfmt /usr/local/bin/shfmt
