@@ -349,9 +349,11 @@ jobs:
           fi
 
           COMPOSE_TMP="$(mktemp -d)"
-          curl -sSfL "https://github.com/docker/compose/releases/download/v${COMPOSE_VERSION}/docker-compose-linux-x86_64" \
+          curl -sSfL --retry 3 --retry-delay 2 --retry-all-errors \
+            "https://github.com/docker/compose/releases/download/v${COMPOSE_VERSION}/docker-compose-linux-x86_64" \
             -o "${COMPOSE_TMP}/docker-compose"
-          curl -sSfL "https://github.com/docker/compose/releases/download/v${COMPOSE_VERSION}/docker-compose-linux-x86_64.sha256" \
+          curl -sSfL --retry 3 --retry-delay 2 --retry-all-errors \
+            "https://github.com/docker/compose/releases/download/v${COMPOSE_VERSION}/docker-compose-linux-x86_64.sha256" \
             -o "${COMPOSE_TMP}/docker-compose.sha256"
           (cd "${COMPOSE_TMP}" && awk '{print $1"  docker-compose"}' docker-compose.sha256 | sha256sum -c -)
           sudo mkdir -p /usr/libexec/docker/cli-plugins
@@ -366,9 +368,9 @@ jobs:
           GRYPE_TARBALL="grype_${GRYPE_VER}_linux_amd64.tar.gz"
           GRYPE_TMP="$(mktemp -d)"
           echo "Installing Grype ${GRYPE_VERSION}..."
-          curl -sSfL -o "${GRYPE_TMP}/${GRYPE_TARBALL}" \
+          curl -sSfL --retry 3 --retry-delay 2 --retry-all-errors -o "${GRYPE_TMP}/${GRYPE_TARBALL}" \
             "https://github.com/anchore/grype/releases/download/${GRYPE_VERSION}/${GRYPE_TARBALL}"
-          curl -sSfL -o "${GRYPE_TMP}/grype_checksums.txt" \
+          curl -sSfL --retry 3 --retry-delay 2 --retry-all-errors -o "${GRYPE_TMP}/grype_checksums.txt" \
             "https://github.com/anchore/grype/releases/download/${GRYPE_VERSION}/grype_${GRYPE_VER}_checksums.txt"
           (cd "${GRYPE_TMP}" && grep " ${GRYPE_TARBALL}$" grype_checksums.txt | sha256sum -c -)
           sudo tar -xzf "${GRYPE_TMP}/${GRYPE_TARBALL}" -C /usr/local/bin grype
@@ -395,7 +397,8 @@ jobs:
 
           # Install Hadolint
           HADOLINT_VERSION="2.12.0"
-          wget -O /usr/local/bin/hadolint "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-Linux-x86_64"
+          curl -sSfL --retry 3 --retry-delay 2 --retry-all-errors -o /usr/local/bin/hadolint \
+            "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-Linux-x86_64"
           chmod +x /usr/local/bin/hadolint
 
           VALIDATION_FAILED=0

@@ -55,7 +55,8 @@ jobs:
         run: |
           TFLINT_VERSION="v0.54.0"
           TFLINT_SHA256="16d062ebb3d2d199463fb93e17644c27feb57cb6175babecbce3e8d34f4956c6"
-          curl -fsSL "https://github.com/terraform-linters/tflint/releases/download/${TFLINT_VERSION}/tflint_linux_amd64.zip" -o /tmp/tflint.zip
+          curl -fsSL --retry 3 --retry-delay 2 --retry-all-errors \
+            "https://github.com/terraform-linters/tflint/releases/download/${TFLINT_VERSION}/tflint_linux_amd64.zip" -o /tmp/tflint.zip
           echo "${TFLINT_SHA256}  /tmp/tflint.zip" | sha256sum --check --strict
           unzip -o /tmp/tflint.zip -d /tmp
           sudo mv /tmp/tflint /usr/local/bin/tflint

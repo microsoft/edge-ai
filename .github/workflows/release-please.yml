@@ -103,7 +103,23 @@ jobs:
           ref: ${{ needs.release-please.outputs.tag_name }}
           fetch-depth: 1
 
-      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+      # sbom-action's Syft installer does not retry transient GitHub Releases errors; retry the step once.
+      - id: generate-sbom
+        continue-on-error: true
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          format: spdx-json
+          output-file: dep-sbom.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: Wait before SBOM retry
+        if: steps.generate-sbom.outcome == 'failure'
+        run: sleep 15
+
+      - name: Generate SBOM (retry)
+        if: steps.generate-sbom.outcome == 'failure'
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           format: spdx-json
           output-file: dep-sbom.spdx.json
