@@ -404,7 +404,9 @@ OSV-Scanner applies an `osv-scanner.toml` only to lockfiles in the same director
 
 Cargo-audit and Grype keep their own allowlists in `.github/audit.toml` and `.grype.yaml`. Keep all four in step when accepting or removing an advisory.
 
-The **VEX Detection** workflow (`.github/workflows/vex-detect.yml`) runs weekly and on manual dispatch. It executes two `osv-scanner` passes: one with an empty configuration so local `osv-scanner.toml` files cannot hide findings from the VEX check, and one with local configs enabled so any lockfile missing a local suppression (as Scorecard sees it) also surfaces. Each finding is matched by advisory ID (or alias) and subcomponent package name and version against `not_affected` statements in the VEX document; `fixed` statements do not suppress active findings, so regressions surface. Untriaged advisories and local-config drift are listed in a single `VEX detection: untriaged vulnerabilities found` issue, which closes automatically only when both scans succeed with zero untriaged findings.
+The **VEX Detection** workflow (`.github/workflows/vex-detect.yml`) runs weekly and on manual dispatch. It executes two `osv-scanner` passes: one with an empty configuration so local `osv-scanner.toml` files cannot hide findings from the VEX check, and one with local configs enabled so any lockfile missing a local suppression (as Scorecard sees it) also surfaces.
+
+Each finding is matched by advisory ID (or alias) and subcomponent package name and version against `not_affected` statements in the VEX document; `fixed` statements do not suppress active findings, so regressions surface. Untriaged advisories and local-config drift are listed in a single `VEX detection: untriaged vulnerabilities found` issue, which closes automatically only when both scans succeed with zero untriaged findings.
 
 To accept an advisory that cannot be upgraded away:
 
