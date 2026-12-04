@@ -404,7 +404,7 @@ OSV-Scanner applies an `osv-scanner.toml` only to lockfiles in the same director
 
 Cargo-audit and Grype keep their own allowlists in `.github/audit.toml` and `.grype.yaml`. Keep all four in step when accepting or removing an advisory.
 
-The **VEX Detection** workflow (`.github/workflows/vex-detect.yml`) runs weekly and on manual dispatch. It scans with an empty configuration so local `osv-scanner.toml` files cannot hide findings, then compares each advisory and its aliases with the VEX document. Advisories without a `not_affected` or `fixed` statement are listed in a single `VEX detection: untriaged vulnerabilities found` issue, which closes automatically once every finding is triaged.
+The **VEX Detection** workflow (`.github/workflows/vex-detect.yml`) runs weekly and on manual dispatch. It executes two `osv-scanner` passes: one with an empty configuration so local `osv-scanner.toml` files cannot hide findings from the VEX check, and one with local configs enabled so any lockfile missing a local suppression (as Scorecard sees it) also surfaces. Each finding is matched by advisory ID (or alias) and subcomponent package name and version against `not_affected` statements in the VEX document; `fixed` statements do not suppress active findings, so regressions surface. Untriaged advisories and local-config drift are listed in a single `VEX detection: untriaged vulnerabilities found` issue, which closes automatically only when both scans succeed with zero untriaged findings.
 
 To accept an advisory that cannot be upgraded away:
 
@@ -416,9 +416,9 @@ To accept an advisory that cannot be upgraded away:
 # Confirm no unaccepted advisories remain, as Scorecard sees them
 osv-scanner scan source --recursive .
 
-# Confirm every advisory has a terminal VEX statement, as VEX Detection sees them
+# Confirm every advisory has a matching not_affected VEX statement, as VEX Detection sees them
 : > /tmp/osv-empty.toml
-osv-scanner scan source --recursive --config=/tmp/osv-empty.toml --format json --output /tmp/osv.json .
+osv-scanner scan source --recursive --config=/tmp/osv-empty.toml --format json --output-file /tmp/osv.json .
 
 # Validate the OpenVEX document
 vexctl merge security/vex/edge-ai.openvex.json > /dev/null
@@ -744,7 +744,7 @@ Security templates integrated:
 
 - Place the `osv-scanner.toml` entry in the same directory as the lockfile that contains the advisory; configs do not apply to subdirectories
 - Run `osv-scanner scan source --recursive .` and confirm the advisory no longer appears
-- Add a `not_affected` or `fixed` statement for the advisory to `security/vex/edge-ai.openvex.json`; VEX Detection matches the advisory ID and its aliases
+- Add a `not_affected` statement for the advisory and its affected package version(s) to `security/vex/edge-ai.openvex.json`; VEX Detection matches the advisory ID (or alias) plus subcomponent package name and version, and does not let `fixed` statements suppress active findings
 
 ### Debugging Commands
 

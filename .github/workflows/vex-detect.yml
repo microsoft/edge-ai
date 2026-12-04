@@ -1,10 +1,12 @@
 name: VEX Detection
 
 # Scans every lockfile with OSV-Scanner and files one triage issue when an
-# advisory has no terminal status (not_affected or fixed) in the OpenVEX
-# document at security/vex/edge-ai.openvex.json. The scan ignores local
-# osv-scanner.toml files so that a suppression without a matching VEX
-# statement still surfaces. Detection only; no statement is drafted here.
+# advisory has no matching `not_affected` statement (matched by advisory ID or
+# alias and subcomponent package name and version) in
+# security/vex/edge-ai.openvex.json, or remains unsuppressed by a local
+# osv-scanner.toml as OpenSSF Scorecard sees it. `fixed` statements never
+# suppress active findings so regressions surface. Detection only; no statement
+# is drafted here.
 
 'on':
   schedule:
@@ -59,83 +61,215 @@ jobs:
       - name: Run vulnerability scan
         id: scan
         run: |
+          run_scan() {
+            local label="$1"
+            local out_file="$2"
+            shift 2
+            rm -f "${out_file}"
+            set +e
+            osv-scanner scan source --recursive "$@" \
+              --format json --output-file "${out_file}" .
+            local rc
+            rc=$?
+            set -e
+            # Exit 0 is clean and 1 means vulnerabilities were found; anything
+            # higher is a scanner error.
+            if [[ "${rc}" -gt 1 ]]; then
+              echo "ERROR: osv-scanner (${label}) failed (exit ${rc})" >&2
+              exit "${rc}"
+            fi
+            # Fail closed on missing or empty output so a broken scan is never
+            # treated as clean and never closes an open triage issue.
+            if [[ ! -s "${out_file}" ]]; then
+              echo "ERROR: osv-scanner (${label}) exited ${rc} without writing ${out_file}" >&2
+              exit 1
+            fi
+            echo "${label}_rc=${rc}" >> "${GITHUB_OUTPUT}"
+          }
+
           # An empty config overrides every local osv-scanner.toml so suppressed
           # advisories are still compared against the VEX document.
           : > /tmp/osv-empty-config.toml
-          set +e
-          osv-scanner scan source --recursive --config=/tmp/osv-empty-config.toml \
-            --format json --output /tmp/osv-results.json .
-          rc=$?
-          set -e
-          # Exit 0 is clean and 1 means vulnerabilities were found; anything
-          # higher is a scanner error.
-          if [[ "${rc}" -gt 1 ]]; then
-            echo "ERROR: osv-scanner failed (exit ${rc})" >&2
-            exit "${rc}"
-          fi
-          if [[ ! -s /tmp/osv-results.json ]]; then
-            echo '{"results":[]}' > /tmp/osv-results.json
-          fi
+          run_scan empty /tmp/osv-results-empty.json --config=/tmp/osv-empty-config.toml
+
+          # A default scan honors per-directory osv-scanner.toml files so any
+          # lockfile missing a local suppression (Scorecard drift) also surfaces.
+          run_scan local /tmp/osv-results-local.json
 
       - name: Diff findings against VEX document
         id: diff
+        env:
+          EMPTY_RC: ${{ steps.scan.outputs.empty_rc }}
+          LOCAL_RC: ${{ steps.scan.outputs.local_rc }}
         run: |
           python3 - <<'PY'
-          import json, os
+          import json
+          import os
+          import re
+          from urllib.parse import unquote
 
-          # Only these statuses record a completed triage decision; any other
-          # status, or no statement, is reported.
-          TERMINAL = {'not_affected', 'fixed'}
+          # Only `not_affected` suppresses an active scanner finding. A `fixed`
+          # statement must not hide an advisory that reappears in a scan.
+          SUPPRESSED_STATUSES = {'not_affected'}
           VEX_PATH = 'security/vex/edge-ai.openvex.json'
+          ECOSYSTEM_TO_PURL_TYPE = {
+              'crates.io': 'cargo',
+              'pypi': 'pypi',
+              'npm': 'npm',
+              'go': 'golang',
+              'nuget': 'nuget',
+              'maven': 'maven',
+              'rubygems': 'gem',
+              'packagist': 'composer',
+          }
 
-          with open('/tmp/osv-results.json', encoding='utf-8') as fh:
-              try:
-                  scan = json.load(fh)
-              except json.JSONDecodeError:
-                  scan = {'results': []}
+          def normalize_pkg(purl_type, name, version):
+              purl_type = (purl_type or '').lower()
+              name = unquote(name or '').strip()
+              version = unquote(version or '').strip()
+              if purl_type == 'pypi':
+                  name = re.sub(r'[-_.]+', '-', name.lower())
+              elif purl_type in {'npm', 'cargo', 'nuget'}:
+                  name = name.lower()
+              if purl_type == 'golang' and version.startswith('v'):
+                  version = version[1:]
+              return (purl_type, name, version)
 
-          known = {}
-          try:
-              with open(VEX_PATH, encoding='utf-8') as fh:
-                  vex = json.load(fh)
-              for stmt in vex.get('statements', []):
-                  vuln = stmt.get('vulnerability', {}) or {}
-                  if isinstance(vuln, str):
-                      vuln = {'name': vuln}
-                  status = stmt.get('status', 'unknown')
-                  for vid in [vuln.get('name')] + (vuln.get('aliases') or []):
-                      if vid:
-                          known[vid] = status
-          except (FileNotFoundError, json.JSONDecodeError):
-              pass
+          def parse_purl(purl):
+              if not isinstance(purl, str) or not purl.startswith('pkg:'):
+                  return None
+              body = purl[4:].split('#', 1)[0].split('?', 1)[0]
+              if '/' not in body or '@' not in body:
+                  return None
+              purl_type, rest = body.split('/', 1)
+              name, version = rest.rsplit('@', 1)
+              if not name or not version:
+                  return None
+              return normalize_pkg(purl_type, name, version)
+
+          def pkg_key(info):
+              parsed = parse_purl(info.get('purl'))
+              if parsed:
+                  return parsed
+              eco = (info.get('ecosystem') or '').lower()
+              purl_type = ECOSYSTEM_TO_PURL_TYPE.get(eco, eco)
+              return normalize_pkg(purl_type, info.get('name', ''), info.get('version', ''))
+
+          def load_scan(path, expected_rc, label):
+              with open(path, encoding='utf-8') as fh:
+                  data = json.load(fh)
+              if not isinstance(data, dict) or not isinstance(data.get('results'), list):
+                  raise ValueError(f'osv-scanner ({label}) output is missing a results list')
+              vuln_count = sum(
+                  len(pkg.get('vulnerabilities') or [])
+                  for result in data['results']
+                  for pkg in (result.get('packages') or [])
+              )
+              if expected_rc == 1 and vuln_count == 0:
+                  raise ValueError(
+                      f'osv-scanner ({label}) exited 1 (vulnerabilities found) '
+                      'but JSON output contained 0 vulnerabilities'
+                  )
+              return data
+
+          def iter_findings(scan, workspace):
+              for result in scan['results']:
+                  source = (result.get('source') or {}).get('path', 'unknown')
+                  if workspace and source.startswith(workspace + '/'):
+                      source = source[len(workspace) + 1:]
+                  for pkg in result.get('packages') or []:
+                      info = pkg.get('package') or {}
+                      pkg_ref = f"{info.get('name', 'unknown')}@{info.get('version', 'unknown')}"
+                      pkey = pkg_key(info)
+                      groups = pkg.get('groups') or []
+                      max_sev = next((g.get('max_severity') for g in groups if g.get('max_severity')), '')
+                      for vuln in pkg.get('vulnerabilities') or []:
+                          vid = vuln.get('id', 'unknown')
+                          aliases = [a for a in (vuln.get('aliases') or []) if a]
+                          yield (source, pkg_ref, pkey, max_sev, vid, aliases)
+
+          empty_rc = int(os.environ['EMPTY_RC'])
+          local_rc = int(os.environ['LOCAL_RC'])
+          scan_empty = load_scan('/tmp/osv-results-empty.json', empty_rc, 'empty')
+          scan_local = load_scan('/tmp/osv-results-local.json', local_rc, 'local')
+
+          with open(VEX_PATH, encoding='utf-8') as fh:
+              vex = json.load(fh)
+          if not isinstance(vex, dict) or not isinstance(vex.get('statements'), list):
+              raise ValueError(f'{VEX_PATH} is missing a statements list')
+
+          exact_status = {}
+          id_status = {}
+          for stmt in vex['statements']:
+              vuln = stmt.get('vulnerability') or {}
+              if isinstance(vuln, str):
+                  vuln = {'name': vuln}
+              status = stmt.get('status', 'unknown')
+              vids = [v for v in [vuln.get('name')] + (vuln.get('aliases') or []) if v]
+              sub_keys = set()
+              for prod in stmt.get('products') or []:
+                  for sub in prod.get('subcomponents') or []:
+                      identifiers = sub.get('identifiers') or {}
+                      parsed = parse_purl(identifiers.get('purl') or sub.get('@id'))
+                      if parsed:
+                          sub_keys.add(parsed)
+              for vid in vids:
+                  id_status[vid] = status
+                  for skey in sub_keys:
+                      exact_status[(vid, skey)] = status
 
           workspace = os.environ.get('GITHUB_WORKSPACE', '')
+          scorecard_visible = {
+              (vid, pkey, source)
+              for source, _, pkey, _, vid, _ in iter_findings(scan_local, workspace)
+          }
+
           findings = {}
-          for result in scan.get('results', []):
-              source = (result.get('source') or {}).get('path', 'unknown')
-              if workspace and source.startswith(workspace + '/'):
-                  source = source[len(workspace) + 1:]
-              for pkg in result.get('packages', []):
-                  info = pkg.get('package', {}) or {}
-                  pkg_ref = f"{info.get('name', 'unknown')}@{info.get('version', 'unknown')}"
-                  groups = pkg.get('groups', []) or []
-                  max_sev = next((g.get('max_severity') for g in groups if g.get('max_severity')), '')
-                  for vuln in pkg.get('vulnerabilities', []):
-                      vid = vuln.get('id', 'unknown')
-                      aliases = vuln.get('aliases') or []
-                      vex_status = next((known[i] for i in [vid] + aliases if i in known), None)
-                      if vex_status in TERMINAL:
-                          continue
-                      entry = findings.setdefault(vid, {
-                          'id': vid,
-                          'aliases': ', '.join(a for a in aliases if a) or '-',
-                          'packages': set(),
-                          'sources': set(),
-                          'severity': max_sev or '-',
-                          'status': vex_status or 'none',
-                      })
-                      entry['packages'].add(pkg_ref)
-                      entry['sources'].add(source)
+          seen = set()
+
+          def record_if_untriaged(source, pkg_ref, pkey, max_sev, vid, aliases):
+              key = (vid, pkey, source)
+              if key in seen:
+                  return
+              seen.add(key)
+
+              all_ids = [vid] + aliases
+              exact_vex = next((exact_status[(i, pkey)] for i in all_ids if (i, pkey) in exact_status), None)
+              any_vex = next((id_status[i] for i in all_ids if i in id_status), None)
+              in_scorecard = key in scorecard_visible
+
+              if exact_vex in SUPPRESSED_STATUSES and not in_scorecard:
+                  return
+
+              if exact_vex in SUPPRESSED_STATUSES and in_scorecard:
+                  status_label = f'{exact_vex} (missing osv-scanner.toml)'
+              elif exact_vex == 'fixed' or any_vex == 'fixed':
+                  status_label = 'fixed (regression)'
+              elif exact_vex is not None:
+                  status_label = exact_vex
+              elif any_vex is not None:
+                  status_label = f'{any_vex} (package/version mismatch)'
+              elif not in_scorecard:
+                  status_label = 'none (local osv-scanner.toml only)'
+              else:
+                  status_label = 'none'
+
+              entry = findings.setdefault(vid, {
+                  'id': vid,
+                  'aliases': ', '.join(aliases) or '-',
+                  'packages': set(),
+                  'sources': set(),
+                  'severity': max_sev or '-',
+                  'statuses': set(),
+              })
+              entry['packages'].add(pkg_ref)
+              entry['sources'].add(source)
+              entry['statuses'].add(status_label)
+
+          for item in iter_findings(scan_empty, workspace):
+              record_if_untriaged(*item)
+          for item in iter_findings(scan_local, workspace):
+              record_if_untriaged(*item)
 
           rows = sorted(findings.values(), key=lambda f: f['id'])
           count = len(rows)
@@ -143,10 +277,11 @@ jobs:
           body = [
               '## VEX detection: untriaged vulnerabilities',
               '',
-              f'OSV-Scanner found **{count}** advisory(ies) without a `not_affected` or `fixed` '
-              f'statement in `{VEX_PATH}`. Fix each by upgrading the dependency, or add a VEX '
-              'statement with its justification and, for an accepted advisory, an '
-              '`osv-scanner.toml` entry beside each affected lockfile.',
+              f'OSV-Scanner found **{count}** advisory(ies) without a matching `not_affected` '
+              f'statement (by ID/alias and subcomponent package/version) in `{VEX_PATH}` or '
+              'missing a local `osv-scanner.toml` suppression beside an affected lockfile. '
+              'Fix each by upgrading the dependency, or add a `not_affected` VEX statement '
+              'with its justification and an `osv-scanner.toml` entry beside each affected lockfile.',
               '',
               '| Vulnerability | Aliases | Packages | Lockfiles | Severity | Current VEX status |',
               '|---------------|---------|----------|-----------|----------|--------------------|',
@@ -154,7 +289,7 @@ jobs:
           for f in rows:
               body.append(
                   f"| {f['id']} | {f['aliases']} | {', '.join(sorted(f['packages']))} | "
-                  f"{', '.join(sorted(f['sources']))} | {f['severity']} | {f['status']} |"
+                  f"{', '.join(sorted(f['sources']))} | {f['severity']} | {', '.join(sorted(f['statuses']))} |"
               )
           body += ['', '_Generated by the VEX Detection workflow (OSV-Scanner). Detection only; no status has been drafted._']
 
@@ -194,7 +329,7 @@ jobs:
           fi
 
       - name: Close detection issue when all vulnerabilities are triaged
-        if: ${{ steps.diff.outputs.count == '0' }}
+        if: ${{ steps.scan.outcome == 'success' && steps.diff.outcome == 'success' && steps.diff.outputs.count == '0' }}
         env:
           GH_TOKEN: ${{ github.token }}
           REPO_SLUG: ${{ github.repository }}
@@ -210,7 +345,7 @@ jobs:
           if [[ -n "${existing}" ]]; then
             gh issue comment "${existing}" \
               --repo "${REPO_SLUG}" \
-              --body "All previously untriaged vulnerabilities are fixed or have a terminal VEX statement. Closing."
+              --body "All previously untriaged vulnerabilities are fixed or covered by both a matching \`not_affected\` VEX statement and a local \`osv-scanner.toml\` entry. Closing."
             gh issue close "${existing}" \
               --repo "${REPO_SLUG}"
           fi
