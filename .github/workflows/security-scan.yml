@@ -7,8 +7,8 @@
 # Parameters:
 # - soft-fail: When true, all security violations are reported but do not fail the workflow (default: false)
 # - grype-soft-fail: When true, Grype vulnerability findings warn instead of fail while
-#   Gitleaks and Secretlint remain hard-fail. Use in PR validation where dependency-review-action
-#   provides delta-aware vulnerability checking. (default: false)
+#   Grype scanner errors, Gitleaks, and Secretlint remain hard-fail. Use in PR validation where
+#   dependency-review-action provides delta-aware vulnerability checking. (default: false)
 # - changeMode: 'full' scans the full Git history with Gitleaks; 'range' scans only commits in
 #   the immutable baseSha..headSha range, including first-parent merge-commit patches (default: 'full')
 # - baseSha: Immutable base commit used in range mode (default: '')
@@ -164,8 +164,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if ! grype dir:. --name "edge-ai@${GITHUB_SHA}" --config .grype.yaml 2>&1 | tee security-results/grype-results.txt; then
+          mkdir -p security-results
+          grype_exit=0
+          grype dir:. --name "edge-ai@${GITHUB_SHA}" --config .grype.yaml \
+            -o table \
+            -o json=security-results/grype-results.json \
+            2>&1 | tee security-results/grype-results.txt || grype_exit=$?
+          echo "GRYPE_EXIT_CODE=${grype_exit}" >> "$GITHUB_ENV"
+          if [ "${grype_exit}" -eq 2 ]; then
             echo "GRYPE_FAILED=true" >> "$GITHUB_ENV"
+          elif [ "${grype_exit}" -ne 0 ]; then
+            echo "GRYPE_ERROR=true" >> "$GITHUB_ENV"
           fi
 
       - name: Setup Node.js
@@ -207,6 +216,9 @@ jobs:
       - name: Job Summary
         if: always()
         shell: bash
+        env:
+          SOFT_FAIL: ${{ inputs.soft-fail }}
+          GRYPE_SOFT_FAIL: ${{ inputs.grype-soft-fail }}
         run: |
           {
             echo "## Security Scan Results"
@@ -216,20 +228,28 @@ jobs:
             else
               echo "- :white_check_mark: Gitleaks: passed"
             fi
-            if [ "${GRYPE_FAILED:-}" = "true" ]; then
-              echo "- :x: Grype: vulnerabilities found"
-            else
-              echo "- :white_check_mark: Grype: passed"
-            fi
             if [ "${SECRETLINT_FAILED:-}" = "true" ]; then
               echo "- :x: Secretlint: secret patterns detected"
             else
               echo "- :white_check_mark: Secretlint: passed"
             fi
+            if [ -f scripts/security/format_grype_summary.py ]; then
+              grype_summary_args=(
+                --mode summary
+                --input security-results/grype-results.json
+                --exit-code "${GRYPE_EXIT_CODE:-}"
+              )
+              if [ "${GRYPE_SOFT_FAIL:-}" = "true" ] || [ "${SOFT_FAIL:-}" = "true" ]; then
+                grype_summary_args+=(--soft-fail)
+              fi
+              python3 scripts/security/format_grype_summary.py "${grype_summary_args[@]}"
+            else
+              echo "- :warning: Grype: skipped (did not run)"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Fail on Security Violations
-        if: always() && (env.GITLEAKS_FAILED == 'true' || env.GRYPE_FAILED == 'true' || env.SECRETLINT_FAILED == 'true')
+        if: always() && (env.GITLEAKS_FAILED == 'true' || env.GRYPE_FAILED == 'true' || env.GRYPE_ERROR == 'true' || env.SECRETLINT_FAILED == 'true')
         shell: bash
         env:
           SOFT_FAIL: ${{ inputs.soft-fail }}
@@ -239,12 +259,28 @@ jobs:
           if [ "${GITLEAKS_FAILED:-}" = "true" ] || [ "${SECRETLINT_FAILED:-}" = "true" ]; then
             HARD_FAILURE="true"
           fi
-          if [ "${GRYPE_FAILED:-}" = "true" ]; then
-            if [ "$GRYPE_SOFT_FAIL" = "true" ]; then
-              echo "::warning::Grype vulnerabilities found (grype-soft-fail enabled, Gitleaks/Secretlint remain enforced)"
+          if [ "${GRYPE_ERROR:-}" = "true" ] || [ "${GRYPE_FAILED:-}" = "true" ]; then
+            grype_ann_args=(
+              --mode annotation
+              --input security-results/grype-results.json
+              --exit-code "${GRYPE_EXIT_CODE:-}"
+            )
+            if [ "${GRYPE_ERROR:-}" = "true" ]; then
+              HARD_FAILURE="true"
+              if [ "$SOFT_FAIL" = "true" ]; then
+                grype_ann_args+=(--annotation-level warning)
+              else
+                grype_ann_args+=(--annotation-level error)
+              fi
+            elif [ "$GRYPE_SOFT_FAIL" = "true" ]; then
+              grype_ann_args+=(--annotation-level warning --soft-fail)
+            elif [ "$SOFT_FAIL" = "true" ]; then
+              grype_ann_args+=(--annotation-level warning)
             else
               HARD_FAILURE="true"
+              grype_ann_args+=(--annotation-level error)
             fi
+            python3 scripts/security/format_grype_summary.py "${grype_ann_args[@]}"
           fi
           if [ "$HARD_FAILURE" = "true" ]; then
             if [ "$SOFT_FAIL" = "true" ]; then
