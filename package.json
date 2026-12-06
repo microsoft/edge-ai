@@ -45,7 +45,7 @@
   "dependencies": {
     "cspell": "^10.4.0",
     "eslint": "^10.13.0",
-    "glob": "^14.0.3",
+    "glob": "^14.0.6",
     "js-yaml": "^5.5.0",
     "markdown-table-formatter": "1.7.0",
     "markdownlint": "0.42.0",
@@ -61,12 +61,12 @@
     "tftest-to-junitxml": "0.2.0"
   },
   "resolutions": {
-    "glob": "^14.0.3",
+    "glob": "^14.0.6",
     "minimatch": "^11.0.10",
     "basic-ftp": "^6.2.4"
   },
   "overrides": {
-    "glob": "^14.0.3",
+    "glob": "^14.0.6",
     "minimatch": "^11.0.10",
     "basic-ftp": "^6.2.4",
     "js-yaml@^5": "$js-yaml",

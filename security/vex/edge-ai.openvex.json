@@ -1,10 +1,10 @@
 {
   "@context": "https://openvex.dev/ns/v0.2.0",
-  "@id": "https://github.com/microsoft/edge-ai/security/vex/2026-11-27-v1",
+  "@id": "https://github.com/microsoft/edge-ai/security/vex/2026-12-06-v2",
   "author": "Microsoft Edge AI Maintainers",
-  "timestamp": "2026-11-27T22:00:00Z",
-  "last_updated": "2026-11-27T22:00:00Z",
-  "version": 1,
+  "timestamp": "2026-12-06T05:35:00Z",
+  "last_updated": "2026-12-06T05:35:00Z",
+  "version": 2,
   "tooling": "Drafted by an AI assistant using Copilot SDK in VS Code. Maintainer review and merge are required. This document has not been signed or attested.",
   "statements": [
     {
@@ -310,6 +310,594 @@
       "impact_statement": "The flaw is a Windows-only path escape in setuptools' legacy wheel-as-egg installation. setuptools 79.0.1 runs only in Linux ROS2 container builds, so the Windows code path is never executed.",
       "status_notes": "Lockfiles: src/500-application/506-ros2-connector/services/requirements.base.txt, services/ros2-connector/requirements.colcon.txt, services/ros2-simulator/requirements.colcon.txt. colcon-core 0.21.3 (latest) requires setuptools<80. Suppressed in each directory's osv-scanner.toml. Revisit when colcon-core allows setuptools>=84.1.",
       "timestamp": "2026-11-27T22:00:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-25mm-r35j-6hgm",
+        "@id": "https://osv.dev/GHSA-25mm-r35j-6hgm",
+        "aliases": ["CVE-2026-140252"]
+      },
+      "products": [
+        {
+          "@id": "pkg:github/microsoft/edge-ai",
+          "identifiers": {
+            "purl": "pkg:github/microsoft/edge-ai"
+          },
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/tar@7.5.22",
+              "identifiers": {
+                "purl": "pkg:npm/tar@7.5.22"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "tar is present only as a development dependency of the tiered notification service fuzzing toolchain (@jazzer.js/core 4.0.0 -> @jazzer.js/fuzzer 4.0.0 -> cmake-js 8.0.0). The deployed Azure Function source does not import tar, cmake-js, or any @jazzer.js package; .funcignore excludes the tests folder from deployment; and no package in this lockfile except the optional fsevents binding runs an install script, so npm ci never invokes cmake-js. cmake-js reads archives only when a developer manually rebuilds the fuzzer native addon, extracting Node.js headers downloaded from nodejs.org with a checksum check, so no archive under adversary control reaches tar.",
+      "status_notes": "Lockfile: src/500-application/513-tiered-notification-service/package-lock.json. The fix requires tar 8.0.0, which removes the Node.js stream interface that cmake-js 8.0.0 (latest) uses and requires Node.js 22, so it cannot be forced through an override. Suppressed in that directory's osv-scanner.toml. Revisit when cmake-js supports tar 8 or @jazzer.js/fuzzer drops cmake-js.",
+      "timestamp": "2026-12-06T05:35:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-3wwj-8j6r-q339",
+        "@id": "https://osv.dev/GHSA-3wwj-8j6r-q339",
+        "aliases": ["CVE-2026-140250"]
+      },
+      "products": [
+        {
+          "@id": "pkg:github/microsoft/edge-ai",
+          "identifiers": {
+            "purl": "pkg:github/microsoft/edge-ai"
+          },
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/tar@7.5.22",
+              "identifiers": {
+                "purl": "pkg:npm/tar@7.5.22"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "tar is present only as a development dependency of the tiered notification service fuzzing toolchain (@jazzer.js/core 4.0.0 -> @jazzer.js/fuzzer 4.0.0 -> cmake-js 8.0.0). The deployed Azure Function source does not import tar, cmake-js, or any @jazzer.js package; .funcignore excludes the tests folder from deployment; and no package in this lockfile except the optional fsevents binding runs an install script, so npm ci never invokes cmake-js. cmake-js reads archives only when a developer manually rebuilds the fuzzer native addon, extracting Node.js headers downloaded from nodejs.org with a checksum check, so no archive under adversary control reaches tar.",
+      "status_notes": "Lockfile: src/500-application/513-tiered-notification-service/package-lock.json. The fix requires tar 8.0.0, which removes the Node.js stream interface that cmake-js 8.0.0 (latest) uses and requires Node.js 22, so it cannot be forced through an override. Suppressed in that directory's osv-scanner.toml. Revisit when cmake-js supports tar 8 or @jazzer.js/fuzzer drops cmake-js.",
+      "timestamp": "2026-12-06T05:35:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-4pf9-5fpx-xmr6",
+        "@id": "https://osv.dev/GHSA-4pf9-5fpx-xmr6",
+        "aliases": ["CVE-2026-140249"]
+      },
+      "products": [
+        {
+          "@id": "pkg:github/microsoft/edge-ai",
+          "identifiers": {
+            "purl": "pkg:github/microsoft/edge-ai"
+          },
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/tar@7.5.22",
+              "identifiers": {
+                "purl": "pkg:npm/tar@7.5.22"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "tar is present only as a development dependency of the tiered notification service fuzzing toolchain (@jazzer.js/core 4.0.0 -> @jazzer.js/fuzzer 4.0.0 -> cmake-js 8.0.0). The deployed Azure Function source does not import tar, cmake-js, or any @jazzer.js package; .funcignore excludes the tests folder from deployment; and no package in this lockfile except the optional fsevents binding runs an install script, so npm ci never invokes cmake-js. cmake-js reads archives only when a developer manually rebuilds the fuzzer native addon, extracting Node.js headers downloaded from nodejs.org with a checksum check, so no archive under adversary control reaches tar.",
+      "status_notes": "Lockfile: src/500-application/513-tiered-notification-service/package-lock.json. The fix requires tar 8.0.0, which removes the Node.js stream interface that cmake-js 8.0.0 (latest) uses and requires Node.js 22, so it cannot be forced through an override. Suppressed in that directory's osv-scanner.toml. Revisit when cmake-js supports tar 8 or @jazzer.js/fuzzer drops cmake-js.",
+      "timestamp": "2026-12-06T05:35:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-6wwr-g865-f46r",
+        "@id": "https://osv.dev/GHSA-6wwr-g865-f46r",
+        "aliases": ["CVE-2026-140248"]
+      },
+      "products": [
+        {
+          "@id": "pkg:github/microsoft/edge-ai",
+          "identifiers": {
+            "purl": "pkg:github/microsoft/edge-ai"
+          },
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/tar@7.5.22",
+              "identifiers": {
+                "purl": "pkg:npm/tar@7.5.22"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "tar is present only as a development dependency of the tiered notification service fuzzing toolchain (@jazzer.js/core 4.0.0 -> @jazzer.js/fuzzer 4.0.0 -> cmake-js 8.0.0). The deployed Azure Function source does not import tar, cmake-js, or any @jazzer.js package; .funcignore excludes the tests folder from deployment; and no package in this lockfile except the optional fsevents binding runs an install script, so npm ci never invokes cmake-js. cmake-js reads archives only when a developer manually rebuilds the fuzzer native addon, extracting Node.js headers downloaded from nodejs.org with a checksum check, so no archive under adversary control reaches tar.",
+      "status_notes": "Lockfile: src/500-application/513-tiered-notification-service/package-lock.json. The fix requires tar 8.0.0, which removes the Node.js stream interface that cmake-js 8.0.0 (latest) uses and requires Node.js 22, so it cannot be forced through an override. Suppressed in that directory's osv-scanner.toml. Revisit when cmake-js supports tar 8 or @jazzer.js/fuzzer drops cmake-js.",
+      "timestamp": "2026-12-06T05:35:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-72fp-85cc-g945",
+        "@id": "https://osv.dev/GHSA-72fp-85cc-g945",
+        "aliases": ["CVE-2026-140241"]
+      },
+      "products": [
+        {
+          "@id": "pkg:github/microsoft/edge-ai",
+          "identifiers": {
+            "purl": "pkg:github/microsoft/edge-ai"
+          },
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/tar@7.5.22",
+              "identifiers": {
+                "purl": "pkg:npm/tar@7.5.22"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "tar is present only as a development dependency of the tiered notification service fuzzing toolchain (@jazzer.js/core 4.0.0 -> @jazzer.js/fuzzer 4.0.0 -> cmake-js 8.0.0). The deployed Azure Function source does not import tar, cmake-js, or any @jazzer.js package; .funcignore excludes the tests folder from deployment; and no package in this lockfile except the optional fsevents binding runs an install script, so npm ci never invokes cmake-js. cmake-js reads archives only when a developer manually rebuilds the fuzzer native addon, extracting Node.js headers downloaded from nodejs.org with a checksum check, so no archive under adversary control reaches tar.",
+      "status_notes": "Lockfile: src/500-application/513-tiered-notification-service/package-lock.json. The fix requires tar 8.0.0, which removes the Node.js stream interface that cmake-js 8.0.0 (latest) uses and requires Node.js 22, so it cannot be forced through an override. Suppressed in that directory's osv-scanner.toml. Revisit when cmake-js supports tar 8 or @jazzer.js/fuzzer drops cmake-js.",
+      "timestamp": "2026-12-06T05:35:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-7c32-79xj-j3jp",
+        "@id": "https://osv.dev/GHSA-7c32-79xj-j3jp",
+        "aliases": ["CVE-2026-140240"]
+      },
+      "products": [
+        {
+          "@id": "pkg:github/microsoft/edge-ai",
+          "identifiers": {
+            "purl": "pkg:github/microsoft/edge-ai"
+          },
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/tar@7.5.22",
+              "identifiers": {
+                "purl": "pkg:npm/tar@7.5.22"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "tar is present only as a development dependency of the tiered notification service fuzzing toolchain (@jazzer.js/core 4.0.0 -> @jazzer.js/fuzzer 4.0.0 -> cmake-js 8.0.0). The deployed Azure Function source does not import tar, cmake-js, or any @jazzer.js package; .funcignore excludes the tests folder from deployment; and no package in this lockfile except the optional fsevents binding runs an install script, so npm ci never invokes cmake-js. cmake-js reads archives only when a developer manually rebuilds the fuzzer native addon, extracting Node.js headers downloaded from nodejs.org with a checksum check, so no archive under adversary control reaches tar.",
+      "status_notes": "Lockfile: src/500-application/513-tiered-notification-service/package-lock.json. The fix requires tar 8.0.2, which removes the Node.js stream interface that cmake-js 8.0.0 (latest) uses and requires Node.js 22, so it cannot be forced through an override. Suppressed in that directory's osv-scanner.toml. Revisit when cmake-js supports tar 8 or @jazzer.js/fuzzer drops cmake-js.",
+      "timestamp": "2026-12-06T05:35:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-9239-v992-p74f",
+        "@id": "https://osv.dev/GHSA-9239-v992-p74f",
+        "aliases": ["CVE-2026-140229"]
+      },
+      "products": [
+        {
+          "@id": "pkg:github/microsoft/edge-ai",
+          "identifiers": {
+            "purl": "pkg:github/microsoft/edge-ai"
+          },
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/tar@7.5.22",
+              "identifiers": {
+                "purl": "pkg:npm/tar@7.5.22"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "tar is present only as a development dependency of the tiered notification service fuzzing toolchain (@jazzer.js/core 4.0.0 -> @jazzer.js/fuzzer 4.0.0 -> cmake-js 8.0.0). The deployed Azure Function source does not import tar, cmake-js, or any @jazzer.js package; .funcignore excludes the tests folder from deployment; and no package in this lockfile except the optional fsevents binding runs an install script, so npm ci never invokes cmake-js. cmake-js reads archives only when a developer manually rebuilds the fuzzer native addon, extracting Node.js headers downloaded from nodejs.org with a checksum check, so no archive under adversary control reaches tar.",
+      "status_notes": "Lockfile: src/500-application/513-tiered-notification-service/package-lock.json. The fix requires tar 8.0.0, which removes the Node.js stream interface that cmake-js 8.0.0 (latest) uses and requires Node.js 22, so it cannot be forced through an override. Suppressed in that directory's osv-scanner.toml. Revisit when cmake-js supports tar 8 or @jazzer.js/fuzzer drops cmake-js.",
+      "timestamp": "2026-12-06T05:35:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-98v3-7xjr-fg83",
+        "@id": "https://osv.dev/GHSA-98v3-7xjr-fg83",
+        "aliases": ["CVE-2026-140251"]
+      },
+      "products": [
+        {
+          "@id": "pkg:github/microsoft/edge-ai",
+          "identifiers": {
+            "purl": "pkg:github/microsoft/edge-ai"
+          },
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/tar@7.5.22",
+              "identifiers": {
+                "purl": "pkg:npm/tar@7.5.22"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "tar is present only as a development dependency of the tiered notification service fuzzing toolchain (@jazzer.js/core 4.0.0 -> @jazzer.js/fuzzer 4.0.0 -> cmake-js 8.0.0). The deployed Azure Function source does not import tar, cmake-js, or any @jazzer.js package; .funcignore excludes the tests folder from deployment; and no package in this lockfile except the optional fsevents binding runs an install script, so npm ci never invokes cmake-js. cmake-js reads archives only when a developer manually rebuilds the fuzzer native addon, extracting Node.js headers downloaded from nodejs.org with a checksum check, so no archive under adversary control reaches tar.",
+      "status_notes": "Lockfile: src/500-application/513-tiered-notification-service/package-lock.json. The fix requires tar 8.0.0, which removes the Node.js stream interface that cmake-js 8.0.0 (latest) uses and requires Node.js 22, so it cannot be forced through an override. Suppressed in that directory's osv-scanner.toml. Revisit when cmake-js supports tar 8 or @jazzer.js/fuzzer drops cmake-js.",
+      "timestamp": "2026-12-06T05:35:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-9hmx-4f52-v64x",
+        "@id": "https://osv.dev/GHSA-9hmx-4f52-v64x",
+        "aliases": ["CVE-2026-140231"]
+      },
+      "products": [
+        {
+          "@id": "pkg:github/microsoft/edge-ai",
+          "identifiers": {
+            "purl": "pkg:github/microsoft/edge-ai"
+          },
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/tar@7.5.22",
+              "identifiers": {
+                "purl": "pkg:npm/tar@7.5.22"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "tar is present only as a development dependency of the tiered notification service fuzzing toolchain (@jazzer.js/core 4.0.0 -> @jazzer.js/fuzzer 4.0.0 -> cmake-js 8.0.0). The deployed Azure Function source does not import tar, cmake-js, or any @jazzer.js package; .funcignore excludes the tests folder from deployment; and no package in this lockfile except the optional fsevents binding runs an install script, so npm ci never invokes cmake-js. cmake-js reads archives only when a developer manually rebuilds the fuzzer native addon, extracting Node.js headers downloaded from nodejs.org with a checksum check, so no archive under adversary control reaches tar.",
+      "status_notes": "Lockfile: src/500-application/513-tiered-notification-service/package-lock.json. The fix requires tar 8.0.0, which removes the Node.js stream interface that cmake-js 8.0.0 (latest) uses and requires Node.js 22, so it cannot be forced through an override. Suppressed in that directory's osv-scanner.toml. Revisit when cmake-js supports tar 8 or @jazzer.js/fuzzer drops cmake-js.",
+      "timestamp": "2026-12-06T05:35:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-ffhw-4r4q-5cwv",
+        "@id": "https://osv.dev/GHSA-ffhw-4r4q-5cwv",
+        "aliases": ["CVE-2026-140239"]
+      },
+      "products": [
+        {
+          "@id": "pkg:github/microsoft/edge-ai",
+          "identifiers": {
+            "purl": "pkg:github/microsoft/edge-ai"
+          },
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/tar@7.5.22",
+              "identifiers": {
+                "purl": "pkg:npm/tar@7.5.22"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "tar is present only as a development dependency of the tiered notification service fuzzing toolchain (@jazzer.js/core 4.0.0 -> @jazzer.js/fuzzer 4.0.0 -> cmake-js 8.0.0). The deployed Azure Function source does not import tar, cmake-js, or any @jazzer.js package; .funcignore excludes the tests folder from deployment; and no package in this lockfile except the optional fsevents binding runs an install script, so npm ci never invokes cmake-js. cmake-js reads archives only when a developer manually rebuilds the fuzzer native addon, extracting Node.js headers downloaded from nodejs.org with a checksum check, so no archive under adversary control reaches tar.",
+      "status_notes": "Lockfile: src/500-application/513-tiered-notification-service/package-lock.json. The fix requires tar 8.0.0, which removes the Node.js stream interface that cmake-js 8.0.0 (latest) uses and requires Node.js 22, so it cannot be forced through an override. Suppressed in that directory's osv-scanner.toml. Revisit when cmake-js supports tar 8 or @jazzer.js/fuzzer drops cmake-js.",
+      "timestamp": "2026-12-06T05:35:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-gvrf-jx37-rjv5",
+        "@id": "https://osv.dev/GHSA-gvrf-jx37-rjv5",
+        "aliases": ["CVE-2026-140247"]
+      },
+      "products": [
+        {
+          "@id": "pkg:github/microsoft/edge-ai",
+          "identifiers": {
+            "purl": "pkg:github/microsoft/edge-ai"
+          },
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/tar@7.5.22",
+              "identifiers": {
+                "purl": "pkg:npm/tar@7.5.22"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "tar is present only as a development dependency of the tiered notification service fuzzing toolchain (@jazzer.js/core 4.0.0 -> @jazzer.js/fuzzer 4.0.0 -> cmake-js 8.0.0). The deployed Azure Function source does not import tar, cmake-js, or any @jazzer.js package; .funcignore excludes the tests folder from deployment; and no package in this lockfile except the optional fsevents binding runs an install script, so npm ci never invokes cmake-js. cmake-js reads archives only when a developer manually rebuilds the fuzzer native addon, extracting Node.js headers downloaded from nodejs.org with a checksum check, so no archive under adversary control reaches tar.",
+      "status_notes": "Lockfile: src/500-application/513-tiered-notification-service/package-lock.json. The fix requires tar 8.0.0, which removes the Node.js stream interface that cmake-js 8.0.0 (latest) uses and requires Node.js 22, so it cannot be forced through an override. Suppressed in that directory's osv-scanner.toml. Revisit when cmake-js supports tar 8 or @jazzer.js/fuzzer drops cmake-js.",
+      "timestamp": "2026-12-06T05:35:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-hqgx-p3r3-2cfg",
+        "@id": "https://osv.dev/GHSA-hqgx-p3r3-2cfg",
+        "aliases": ["CVE-2026-140246"]
+      },
+      "products": [
+        {
+          "@id": "pkg:github/microsoft/edge-ai",
+          "identifiers": {
+            "purl": "pkg:github/microsoft/edge-ai"
+          },
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/tar@7.5.22",
+              "identifiers": {
+                "purl": "pkg:npm/tar@7.5.22"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "tar is present only as a development dependency of the tiered notification service fuzzing toolchain (@jazzer.js/core 4.0.0 -> @jazzer.js/fuzzer 4.0.0 -> cmake-js 8.0.0). The deployed Azure Function source does not import tar, cmake-js, or any @jazzer.js package; .funcignore excludes the tests folder from deployment; and no package in this lockfile except the optional fsevents binding runs an install script, so npm ci never invokes cmake-js. cmake-js reads archives only when a developer manually rebuilds the fuzzer native addon, extracting Node.js headers downloaded from nodejs.org with a checksum check, so no archive under adversary control reaches tar.",
+      "status_notes": "Lockfile: src/500-application/513-tiered-notification-service/package-lock.json. The fix requires tar 8.0.0, which removes the Node.js stream interface that cmake-js 8.0.0 (latest) uses and requires Node.js 22, so it cannot be forced through an override. Suppressed in that directory's osv-scanner.toml. Revisit when cmake-js supports tar 8 or @jazzer.js/fuzzer drops cmake-js.",
+      "timestamp": "2026-12-06T05:35:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-jmj2-9c5q-vw73",
+        "@id": "https://osv.dev/GHSA-jmj2-9c5q-vw73",
+        "aliases": ["CVE-2026-140245"]
+      },
+      "products": [
+        {
+          "@id": "pkg:github/microsoft/edge-ai",
+          "identifiers": {
+            "purl": "pkg:github/microsoft/edge-ai"
+          },
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/tar@7.5.22",
+              "identifiers": {
+                "purl": "pkg:npm/tar@7.5.22"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "tar is present only as a development dependency of the tiered notification service fuzzing toolchain (@jazzer.js/core 4.0.0 -> @jazzer.js/fuzzer 4.0.0 -> cmake-js 8.0.0). The deployed Azure Function source does not import tar, cmake-js, or any @jazzer.js package; .funcignore excludes the tests folder from deployment; and no package in this lockfile except the optional fsevents binding runs an install script, so npm ci never invokes cmake-js. cmake-js reads archives only when a developer manually rebuilds the fuzzer native addon, extracting Node.js headers downloaded from nodejs.org with a checksum check, so no archive under adversary control reaches tar.",
+      "status_notes": "Lockfile: src/500-application/513-tiered-notification-service/package-lock.json. The fix requires tar 8.0.0, which removes the Node.js stream interface that cmake-js 8.0.0 (latest) uses and requires Node.js 22, so it cannot be forced through an override. Suppressed in that directory's osv-scanner.toml. Revisit when cmake-js supports tar 8 or @jazzer.js/fuzzer drops cmake-js.",
+      "timestamp": "2026-12-06T05:35:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-mhqm-9wj8-w7r4",
+        "@id": "https://osv.dev/GHSA-mhqm-9wj8-w7r4",
+        "aliases": ["CVE-2026-140244"]
+      },
+      "products": [
+        {
+          "@id": "pkg:github/microsoft/edge-ai",
+          "identifiers": {
+            "purl": "pkg:github/microsoft/edge-ai"
+          },
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/tar@7.5.22",
+              "identifiers": {
+                "purl": "pkg:npm/tar@7.5.22"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "tar is present only as a development dependency of the tiered notification service fuzzing toolchain (@jazzer.js/core 4.0.0 -> @jazzer.js/fuzzer 4.0.0 -> cmake-js 8.0.0). The deployed Azure Function source does not import tar, cmake-js, or any @jazzer.js package; .funcignore excludes the tests folder from deployment; and no package in this lockfile except the optional fsevents binding runs an install script, so npm ci never invokes cmake-js. cmake-js reads archives only when a developer manually rebuilds the fuzzer native addon, extracting Node.js headers downloaded from nodejs.org with a checksum check, so no archive under adversary control reaches tar.",
+      "status_notes": "Lockfile: src/500-application/513-tiered-notification-service/package-lock.json. The fix requires tar 8.0.0, which removes the Node.js stream interface that cmake-js 8.0.0 (latest) uses and requires Node.js 22, so it cannot be forced through an override. Suppressed in that directory's osv-scanner.toml. Revisit when cmake-js supports tar 8 or @jazzer.js/fuzzer drops cmake-js.",
+      "timestamp": "2026-12-06T05:35:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-mpg7-vg3p-wc3m",
+        "@id": "https://osv.dev/GHSA-mpg7-vg3p-wc3m",
+        "aliases": ["CVE-2026-140238"]
+      },
+      "products": [
+        {
+          "@id": "pkg:github/microsoft/edge-ai",
+          "identifiers": {
+            "purl": "pkg:github/microsoft/edge-ai"
+          },
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/tar@7.5.22",
+              "identifiers": {
+                "purl": "pkg:npm/tar@7.5.22"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "tar is present only as a development dependency of the tiered notification service fuzzing toolchain (@jazzer.js/core 4.0.0 -> @jazzer.js/fuzzer 4.0.0 -> cmake-js 8.0.0). The deployed Azure Function source does not import tar, cmake-js, or any @jazzer.js package; .funcignore excludes the tests folder from deployment; and no package in this lockfile except the optional fsevents binding runs an install script, so npm ci never invokes cmake-js. cmake-js reads archives only when a developer manually rebuilds the fuzzer native addon, extracting Node.js headers downloaded from nodejs.org with a checksum check, so no archive under adversary control reaches tar.",
+      "status_notes": "Lockfile: src/500-application/513-tiered-notification-service/package-lock.json. The fix requires tar 8.0.0, which removes the Node.js stream interface that cmake-js 8.0.0 (latest) uses and requires Node.js 22, so it cannot be forced through an override. Suppressed in that directory's osv-scanner.toml. Revisit when cmake-js supports tar 8 or @jazzer.js/fuzzer drops cmake-js.",
+      "timestamp": "2026-12-06T05:35:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-p96f-8xj2-g85p",
+        "@id": "https://osv.dev/GHSA-p96f-8xj2-g85p",
+        "aliases": ["CVE-2026-140237"]
+      },
+      "products": [
+        {
+          "@id": "pkg:github/microsoft/edge-ai",
+          "identifiers": {
+            "purl": "pkg:github/microsoft/edge-ai"
+          },
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/tar@7.5.22",
+              "identifiers": {
+                "purl": "pkg:npm/tar@7.5.22"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "tar is present only as a development dependency of the tiered notification service fuzzing toolchain (@jazzer.js/core 4.0.0 -> @jazzer.js/fuzzer 4.0.0 -> cmake-js 8.0.0). The deployed Azure Function source does not import tar, cmake-js, or any @jazzer.js package; .funcignore excludes the tests folder from deployment; and no package in this lockfile except the optional fsevents binding runs an install script, so npm ci never invokes cmake-js. cmake-js reads archives only when a developer manually rebuilds the fuzzer native addon, extracting Node.js headers downloaded from nodejs.org with a checksum check, so no archive under adversary control reaches tar.",
+      "status_notes": "Lockfile: src/500-application/513-tiered-notification-service/package-lock.json. The fix requires tar 8.0.0, which removes the Node.js stream interface that cmake-js 8.0.0 (latest) uses and requires Node.js 22, so it cannot be forced through an override. Suppressed in that directory's osv-scanner.toml. Revisit when cmake-js supports tar 8 or @jazzer.js/fuzzer drops cmake-js.",
+      "timestamp": "2026-12-06T05:35:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-ph3c-p786-j4rp",
+        "@id": "https://osv.dev/GHSA-ph3c-p786-j4rp",
+        "aliases": ["CVE-2026-140242"]
+      },
+      "products": [
+        {
+          "@id": "pkg:github/microsoft/edge-ai",
+          "identifiers": {
+            "purl": "pkg:github/microsoft/edge-ai"
+          },
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/tar@7.5.22",
+              "identifiers": {
+                "purl": "pkg:npm/tar@7.5.22"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "tar is present only as a development dependency of the tiered notification service fuzzing toolchain (@jazzer.js/core 4.0.0 -> @jazzer.js/fuzzer 4.0.0 -> cmake-js 8.0.0). The deployed Azure Function source does not import tar, cmake-js, or any @jazzer.js package; .funcignore excludes the tests folder from deployment; and no package in this lockfile except the optional fsevents binding runs an install script, so npm ci never invokes cmake-js. cmake-js reads archives only when a developer manually rebuilds the fuzzer native addon, extracting Node.js headers downloaded from nodejs.org with a checksum check, so no archive under adversary control reaches tar.",
+      "status_notes": "Lockfile: src/500-application/513-tiered-notification-service/package-lock.json. tar 7.5.24 fixes this advisory, but the other 20 tar advisories in the same lockfile need tar 8, which cmake-js 8.0.0 (latest) cannot use; it is tracked with them so a single upgrade resolves all of them. Suppressed in that directory's osv-scanner.toml. Revisit when cmake-js supports tar 8 or @jazzer.js/fuzzer drops cmake-js.",
+      "timestamp": "2026-12-06T05:35:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-qv2w-fc3h-pm27",
+        "@id": "https://osv.dev/GHSA-qv2w-fc3h-pm27",
+        "aliases": ["CVE-2026-140236"]
+      },
+      "products": [
+        {
+          "@id": "pkg:github/microsoft/edge-ai",
+          "identifiers": {
+            "purl": "pkg:github/microsoft/edge-ai"
+          },
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/tar@7.5.22",
+              "identifiers": {
+                "purl": "pkg:npm/tar@7.5.22"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "tar is present only as a development dependency of the tiered notification service fuzzing toolchain (@jazzer.js/core 4.0.0 -> @jazzer.js/fuzzer 4.0.0 -> cmake-js 8.0.0). The deployed Azure Function source does not import tar, cmake-js, or any @jazzer.js package; .funcignore excludes the tests folder from deployment; and no package in this lockfile except the optional fsevents binding runs an install script, so npm ci never invokes cmake-js. cmake-js reads archives only when a developer manually rebuilds the fuzzer native addon, extracting Node.js headers downloaded from nodejs.org with a checksum check, so no archive under adversary control reaches tar.",
+      "status_notes": "Lockfile: src/500-application/513-tiered-notification-service/package-lock.json. The fix requires tar 8.0.0, which removes the Node.js stream interface that cmake-js 8.0.0 (latest) uses and requires Node.js 22, so it cannot be forced through an override. Suppressed in that directory's osv-scanner.toml. Revisit when cmake-js supports tar 8 or @jazzer.js/fuzzer drops cmake-js.",
+      "timestamp": "2026-12-06T05:35:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-rgjp-p5j7-w36x",
+        "@id": "https://osv.dev/GHSA-rgjp-p5j7-w36x",
+        "aliases": ["CVE-2026-140235"]
+      },
+      "products": [
+        {
+          "@id": "pkg:github/microsoft/edge-ai",
+          "identifiers": {
+            "purl": "pkg:github/microsoft/edge-ai"
+          },
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/tar@7.5.22",
+              "identifiers": {
+                "purl": "pkg:npm/tar@7.5.22"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "tar is present only as a development dependency of the tiered notification service fuzzing toolchain (@jazzer.js/core 4.0.0 -> @jazzer.js/fuzzer 4.0.0 -> cmake-js 8.0.0). The deployed Azure Function source does not import tar, cmake-js, or any @jazzer.js package; .funcignore excludes the tests folder from deployment; and no package in this lockfile except the optional fsevents binding runs an install script, so npm ci never invokes cmake-js. cmake-js reads archives only when a developer manually rebuilds the fuzzer native addon, extracting Node.js headers downloaded from nodejs.org with a checksum check, so no archive under adversary control reaches tar.",
+      "status_notes": "Lockfile: src/500-application/513-tiered-notification-service/package-lock.json. The fix requires tar 8.0.0, which removes the Node.js stream interface that cmake-js 8.0.0 (latest) uses and requires Node.js 22, so it cannot be forced through an override. Suppressed in that directory's osv-scanner.toml. Revisit when cmake-js supports tar 8 or @jazzer.js/fuzzer drops cmake-js.",
+      "timestamp": "2026-12-06T05:35:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-wpwg-r92p-fjjh",
+        "@id": "https://osv.dev/GHSA-wpwg-r92p-fjjh",
+        "aliases": ["CVE-2026-140234"]
+      },
+      "products": [
+        {
+          "@id": "pkg:github/microsoft/edge-ai",
+          "identifiers": {
+            "purl": "pkg:github/microsoft/edge-ai"
+          },
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/tar@7.5.22",
+              "identifiers": {
+                "purl": "pkg:npm/tar@7.5.22"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "tar is present only as a development dependency of the tiered notification service fuzzing toolchain (@jazzer.js/core 4.0.0 -> @jazzer.js/fuzzer 4.0.0 -> cmake-js 8.0.0). The deployed Azure Function source does not import tar, cmake-js, or any @jazzer.js package; .funcignore excludes the tests folder from deployment; and no package in this lockfile except the optional fsevents binding runs an install script, so npm ci never invokes cmake-js. cmake-js reads archives only when a developer manually rebuilds the fuzzer native addon, extracting Node.js headers downloaded from nodejs.org with a checksum check, so no archive under adversary control reaches tar.",
+      "status_notes": "Lockfile: src/500-application/513-tiered-notification-service/package-lock.json. The fix requires tar 8.0.0, which removes the Node.js stream interface that cmake-js 8.0.0 (latest) uses and requires Node.js 22, so it cannot be forced through an override. Suppressed in that directory's osv-scanner.toml. Revisit when cmake-js supports tar 8 or @jazzer.js/fuzzer drops cmake-js.",
+      "timestamp": "2026-12-06T05:35:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-xm6h-2993-3ch9",
+        "@id": "https://osv.dev/GHSA-xm6h-2993-3ch9",
+        "aliases": ["CVE-2026-140230"]
+      },
+      "products": [
+        {
+          "@id": "pkg:github/microsoft/edge-ai",
+          "identifiers": {
+            "purl": "pkg:github/microsoft/edge-ai"
+          },
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/tar@7.5.22",
+              "identifiers": {
+                "purl": "pkg:npm/tar@7.5.22"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "tar is present only as a development dependency of the tiered notification service fuzzing toolchain (@jazzer.js/core 4.0.0 -> @jazzer.js/fuzzer 4.0.0 -> cmake-js 8.0.0). The deployed Azure Function source does not import tar, cmake-js, or any @jazzer.js package; .funcignore excludes the tests folder from deployment; and no package in this lockfile except the optional fsevents binding runs an install script, so npm ci never invokes cmake-js. cmake-js reads archives only when a developer manually rebuilds the fuzzer native addon, extracting Node.js headers downloaded from nodejs.org with a checksum check, so no archive under adversary control reaches tar.",
+      "status_notes": "Lockfile: src/500-application/513-tiered-notification-service/package-lock.json. The fix requires tar 8.0.0, which removes the Node.js stream interface that cmake-js 8.0.0 (latest) uses and requires Node.js 22, so it cannot be forced through an override. Suppressed in that directory's osv-scanner.toml. Revisit when cmake-js supports tar 8 or @jazzer.js/fuzzer drops cmake-js.",
+      "timestamp": "2026-12-06T05:35:00Z"
     }
   ]
 }
