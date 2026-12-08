@@ -478,6 +478,18 @@ jobs:
           ./scripts/security/tests/Test-DangerousWorkflow.Tests.ps1,
           ./scripts/security/tests/Test-ActionPinProvenance.Tests.ps1
 
+      - name: Setup Python 3.12
+        if: always()
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      # Always run so formatter changes are tested even when no test file changed
+      - name: Run security Python unit tests
+        if: always()
+        shell: bash
+        run: python3 -m unittest discover -s scripts/security/tests -p 'test_*.py' -v
+
       - name: Upload Test Results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
