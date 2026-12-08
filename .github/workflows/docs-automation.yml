@@ -79,7 +79,7 @@ env:
 jobs:
   validate-frontmatter:
     name: 🔍 Validate Frontmatter
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
@@ -136,7 +136,7 @@ jobs:
 
   validate-links:
     name: 🔗 Validate Documentation Links
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
@@ -146,7 +146,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: 'npm'
@@ -193,7 +193,7 @@ jobs:
 
   report-documentation-health:
     name: 📊 Documentation Health Report
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs:
       - validate-frontmatter
       - validate-links

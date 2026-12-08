@@ -36,7 +36,7 @@ permissions: {}
 jobs:
   yaml-lint:
     name: YAML Lint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
@@ -53,7 +53,8 @@ jobs:
         run: |
           set -euo pipefail
           HELM_VERSION="3.16.3"
-          curl -sSfL "https://get.helm.sh/helm-v${HELM_VERSION}-linux-amd64.tar.gz" -o helm.tar.gz
+          curl -sSfL --retry 3 --retry-delay 2 --retry-all-errors \
+            "https://get.helm.sh/helm-v${HELM_VERSION}-linux-amd64.tar.gz" -o helm.tar.gz
           tar -xzf helm.tar.gz linux-amd64/helm
           sudo mv linux-amd64/helm /usr/local/bin/helm
           rm -rf linux-amd64 helm.tar.gz
@@ -102,7 +103,8 @@ jobs:
         run: |
           set -euo pipefail
           HADOLINT_VERSION="2.12.0"
-          curl -sSfL "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-Linux-x86_64" \
+          curl -sSfL --retry 3 --retry-delay 2 --retry-all-errors \
+            "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-Linux-x86_64" \
             -o hadolint
           chmod +x hadolint
           sudo mv hadolint /usr/local/bin/hadolint

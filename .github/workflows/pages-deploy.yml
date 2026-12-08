@@ -39,7 +39,7 @@ jobs:
   build:
     name: Build Docusaurus Site
     needs: [test]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       pages: write
@@ -54,7 +54,7 @@ jobs:
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: 'npm'
@@ -98,7 +98,7 @@ jobs:
   attest-documentation:
     needs: [build]
     if: inputs.deploy_environment == 'production'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       id-token: write
@@ -122,8 +122,24 @@ jobs:
             .syft.yaml
           sparse-checkout-cone-mode: false
 
+      # sbom-action's Syft installer does not retry transient GitHub Releases errors; retry the step once.
       - name: Generate SBOM
-        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        id: generate-sbom
+        continue-on-error: true
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          artifact-name: documentation-sbom-${{ github.run_number }}
+          output-file: documentation-sbom.spdx.json
+          format: spdx-json
+          config: .syft.yaml
+
+      - name: Wait before SBOM retry
+        if: steps.generate-sbom.outcome == 'failure'
+        run: sleep 15
+
+      - name: Generate SBOM (retry)
+        if: steps.generate-sbom.outcome == 'failure'
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           artifact-name: documentation-sbom-${{ github.run_number }}
           output-file: documentation-sbom.spdx.json
@@ -142,7 +158,7 @@ jobs:
     environment:
       name: ${{ inputs.deploy_environment }}
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [build, attest-documentation]
     permissions:
       pages: write

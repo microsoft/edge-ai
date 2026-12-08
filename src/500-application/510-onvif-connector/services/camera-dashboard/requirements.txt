@@ -175,7 +175,7 @@ aiohttp==3.14.5 \
     --hash=sha256:fce9523df31cea6284f3e2c479876750d7687cf671d7b25d32b19effc0e86441 \
     --hash=sha256:ff75a7537413a86e7cafe98e0e1d6e3dc4b15c6349896e7d5c6b881bfdb6d550
     # via
-    #   -r src/500-application/510-onvif-connector/services/camera-dashboard/requirements.in
+    #   -r requirements.in
     #   nicegui
     #   onvif-zeep-async
     #   python-socketio
@@ -212,7 +212,7 @@ certifi==2026.10.19 \
     --hash=sha256:035c1e85572b141bf1c3a3eff0e33a8eb74917522f2559075ff8d2fea780a1ae \
     --hash=sha256:42d35340cc5b9ba78e818ddbff0c5b1c2b779de448a340fd1b989f5fa8670e1b
     # via
-    #   -r src/500-application/510-onvif-connector/services/camera-dashboard/requirements.in
+    #   -r requirements.in
     #   httpcore
     #   httpx
     #   nicegui
@@ -422,7 +422,7 @@ click==8.3.3 \
 defusedxml==0.7.1 \
     --hash=sha256:1bb3032db185915b62d7c6209c5a8792be6a32ab2fedacc84e01b52c51aa3e69 \
     --hash=sha256:a352e7e428770286cc899e2542b6cdaedb2b4953ff269a210103ec58f6198a61
-    # via -r src/500-application/510-onvif-connector/services/camera-dashboard/requirements.in
+    # via -r requirements.in
 docutils==0.22.4 \
     --hash=sha256:4db53b1fde9abecbb74d91230d32ab626d94f6badfc575d6db9194a49df29968 \
     --hash=sha256:d0013f540772d1420576855455d050a2180186c91c15779301ac2ccb3eeb68de
@@ -789,15 +789,15 @@ lxml==6.1.1 \
     --hash=sha256:ff3f333630ab480244a1bff72043e511a91eb22e7595dead8653ee5612dd8f3d \
     --hash=sha256:ffecec8eb889b58ba9be5b95fb1cc78e22ea8eedea38e8736a1568fe1979250e
     # via
-    #   -r src/500-application/510-onvif-connector/services/camera-dashboard/requirements.in
+    #   -r requirements.in
     #   lxml-html-clean
     #   nicegui
     #   zeep
-lxml-html-clean==0.4.5 \
-    --hash=sha256:c76fcadd1e5bfb9b8bafc2200d51e4e78eb0dad67f56881c21dfb6484c7e7746 \
-    --hash=sha256:e2a4c7d5beedd17cd7b484d848a0571e54baa239a4f9df5546e3acba7f990560
+lxml-html-clean==0.4.7 \
+    --hash=sha256:840112c2c8a5698adf61adddc84dc978a882f4e0eb2e5639811559f9a96073e6 \
+    --hash=sha256:f93785f536c0a3fd595dabf9fc00aea2d1538ca7953227933576a3586f6f77e5
     # via
-    #   -r src/500-application/510-onvif-connector/services/camera-dashboard/requirements.in
+    #   -r requirements.in
     #   nicegui
 markdown2==2.5.5 \
     --hash=sha256:001547e68f6e7fcf0f1cb83f7e82f48aa7d48b2c6a321f0cd20a853a8a2d1664 \
@@ -1067,13 +1067,13 @@ multidict==7.1.0 \
     --hash=sha256:fed6b7705d49dd07e5e0dd5f5c873fc44047e92d714299b13245b5fecac49d01 \
     --hash=sha256:ff15531a376dc6f35984443fd1429e4b150c36ce27633e7cc52a9e5318546e20
     # via
-    #   -r src/500-application/510-onvif-connector/services/camera-dashboard/requirements.in
+    #   -r requirements.in
     #   aiohttp
     #   yarl
 nicegui==3.12.0 \
     --hash=sha256:1bdc6ef423f091afddc05ea3bcf5beac1b3c3d27081b0df243aaccf03e612434 \
     --hash=sha256:f90d091a2b4855e090a9bad8d8ad10396799f7c7792a0846447a11aea396ead3
-    # via -r src/500-application/510-onvif-connector/services/camera-dashboard/requirements.in
+    # via -r requirements.in
 numpy==2.4.4 \
     --hash=sha256:07077278157d02f65c43b1b26a3886bce886f95d20aabd11f87932750dfb14ed \
     --hash=sha256:08f2e31ed5e6f04b118e49821397f12767934cfdd12a1ce86a058f91e004ee50 \
@@ -1151,7 +1151,7 @@ numpy==2.4.4 \
 onvif-zeep-async==4.0.4 \
     --hash=sha256:cf948368f26ce68ef34da29a1dddeb95ac1baeffcc7cc832b13af3e1bb9c7893 \
     --hash=sha256:e0b662a935008cca225b0ec377bc0dfdc5e0988d2166ea3efe4c45505f5b7b63
-    # via -r src/500-application/510-onvif-connector/services/camera-dashboard/requirements.in
+    # via -r requirements.in
 opencv-python-headless==4.13.0.92 \
     --hash=sha256:0525a3d2c0b46c611e2130b5fdebc94cf404845d8fa64d2f3a3b679572a5bd22 \
     --hash=sha256:0bd48544f77c68b2941392fcdf9bcd2b9cdf00e98cb8c29b2455d194763cf99e \
@@ -1161,7 +1161,7 @@ opencv-python-headless==4.13.0.92 \
     --hash=sha256:77a82fe35ddcec0f62c15f2ba8a12ecc2ed4207c17b0902c7a3151ae29f37fb6 \
     --hash=sha256:a7cf08e5b191f4ebb530791acc0825a7986e0d0dee2a3c491184bd8599848a4b \
     --hash=sha256:eb60e36b237b1ebd40a912da5384b348df8ed534f6f644d8e0b4f103e272ba7d
-    # via -r src/500-application/510-onvif-connector/services/camera-dashboard/requirements.in
+    # via -r requirements.in
 orjson==3.11.9 \
     --hash=sha256:011382e2a60fda9d46f1cdee31068cfc52ffe952b587d683ec0463002802a0f4 \
     --hash=sha256:03db380e3780fa0015ed776a90f20e8e20bb11dde13b216ce19e5718e3dfba62 \
@@ -1245,7 +1245,7 @@ packaging==26.2 \
 paho-mqtt==2.1.0 \
     --hash=sha256:12d6e7511d4137555a3f6ea167ae846af2c7357b10bc6fa4f7c3968fc1723834 \
     --hash=sha256:6db9ba9b34ed5bc6b6e3812718c7e06e2fd7444540df2455d2c51bd58808feee
-    # via -r src/500-application/510-onvif-connector/services/camera-dashboard/requirements.in
+    # via -r requirements.in
 platformdirs==4.9.6 \
     --hash=sha256:3bfa75b0ad0db84096ae777218481852c0ebc6c727b3168c1b9e0118e458cf0a \
     --hash=sha256:e61adb1d5e5cb3441b4b7710bea7e4c12250ca49439228cc1021c00dcfac0917

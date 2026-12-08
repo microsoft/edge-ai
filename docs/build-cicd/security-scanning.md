@@ -2,12 +2,13 @@
 title: Security Scanning & Supply Chain Hardening
 description: Comprehensive security scanning, supply chain hardening, and vulnerability assessment for the Edge AI Accelerator CI/CD pipelines.
 author: Edge AI Team
-ms.date: 2026-06-09
+ms.date: 2026-11-27
 ms.topic: concept
 keywords:
   - security scanning
   - supply chain security
   - sha pinning
+  - workflow security
   - checkov
   - terraform security
   - bicep security
@@ -15,7 +16,9 @@ keywords:
   - slsa
   - stepSecurity
   - ossf scorecard
-estimated_reading_time: 8
+  - osv-scanner
+  - openvex
+estimated_reading_time: 9
 ---
 
 The Edge AI Accelerator implements comprehensive security scanning and supply chain hardening to ensure infrastructure security, identify vulnerabilities, maintain compliance, and protect against supply chain attacks.
@@ -245,6 +248,114 @@ Monitors pinned dependencies for security updates and generates build warnings f
 ./scripts/security/Update-ActionSHAPinning.ps1 -Path ".github/workflows" -UpdateStale
 ```
 
+### Workflow Security Scans
+
+Three scanners check GitHub Actions workflows on every pull request, merge group, and push to `main`. Each runs as a reusable workflow, writes SARIF, and passes its results through the SARIF threshold gate. Every run scans all of `.github/workflows`, and the provenance scan also reads composite actions under `.github/actions`.
+
+| Scan                      | Script                                          | Reusable workflow                                  | SARIF category          |
+|---------------------------|-------------------------------------------------|----------------------------------------------------|-------------------------|
+| **Expression injection**  | `scripts/security/Test-DangerousWorkflow.ps1`   | `.github/workflows/dangerous-workflow-scan.yml`    | `dangerous-workflow`    |
+| **Runner labels**         | `scripts/security/Test-WorkflowRunner.ps1`      | `.github/workflows/workflow-runner-scan.yml`       | `workflow-runner`       |
+| **Action pin provenance** | `scripts/security/Test-ActionPinProvenance.ps1` | `.github/workflows/action-pin-provenance-scan.yml` | `action-pin-provenance` |
+
+The scans enforce: an unexcused result fails the scan job, and `PR Validation Gate` blocks the merge. The provenance scan also runs daily on a schedule, so a publisher that moves or deletes a release tag is caught between pull requests. Each reusable workflow accepts `soft-fail: true` to report results as warnings instead; a scanner or gate error fails the job either way.
+
+#### Expression Injection Rules
+
+The scanner reports `${{ }}` expressions inside a step `run:` or `with.script:` value, because GitHub expands them into the script text before the shell runs it.
+
+| Rule                                               | Reported when the expression references                                                                                                                 |
+|----------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `dangerous-workflow/input-interpolation`           | A `workflow_call` or `workflow_dispatch` input that is not declared `boolean`, an undeclared input, or the whole `inputs` object                        |
+| `dangerous-workflow/untrusted-event-interpolation` | An event value an external contributor controls, such as a pull request title or body, a comment body, a commit message or author, or `github.head_ref` |
+
+Fix a finding by passing the value through a step-level `env:` entry and reading the quoted variable:
+
+```yaml
+- name: Use a caller input
+  env:
+    TARGET_PATH: ${{ inputs.path }}
+  run: ./scripts/build.sh --path "${TARGET_PATH}"
+```
+
+In PowerShell steps read `$env:TARGET_PATH`, and in `actions/github-script` read `process.env.TARGET_PATH`.
+
+#### Runner Label Rules
+
+`workflow-runner/undated-label` reports any job whose `runs-on` is not a dated GitHub-hosted Ubuntu label such as `ubuntu-24.04` or `ubuntu-24.04-arm`. Floating labels such as `ubuntu-latest` move to a new OS release without a reviewed change. Jobs that call a reusable workflow are not checked; the reusable workflow's own jobs are. Dated labels fix the OS release only; GitHub still updates the image's tools weekly.
+
+#### Action Pin Provenance Rules
+
+Every remote `uses:` must be pinned to a 40-character commit SHA with a comment naming the exact `vX.Y.Z` release tag that points at that commit in the publisher's repository. Tags are read from the publisher's repository with `git ls-remote`, so a commit that exists only in a fork never passes.
+
+| Rule                              | Meaning and fix                                                                                                   |
+|-----------------------------------|-------------------------------------------------------------------------------------------------------------------|
+| `action-pin/not-sha-pinned`       | The ref is a tag or branch. Pin the commit SHA.                                                                   |
+| `action-pin/upstream-unavailable` | The publisher's tags could not be read after 3 attempts. Rerun the job; this cannot be excepted.                  |
+| `action-pin/tag-object`           | The SHA is an annotated tag object. Pin the commit the message names.                                             |
+| `action-pin/untagged-commit`      | No publisher tag points at the commit. Pin a commit from a release.                                               |
+| `action-pin/comment-missing`      | Add the `# vX.Y.Z` comment the message suggests.                                                                  |
+| `action-pin/comment-not-release`  | The comment is a moving tag such as `v1` or `v1.2`. Use the exact release the message lists.                      |
+| `action-pin/comment-mismatch`     | The named tag points at another commit. Correct the comment; changing only the comment changes nothing that runs. |
+
+#### Running the Scans Locally
+
+The injection and runner scanners need the `powershell-yaml` module at the version pinned in `scripts/security/ps-module-versions.json`.
+
+```powershell
+# Install the pinned modules
+./scripts/security/Install-PSModules.ps1
+
+# Run each scanner; exit code 0 means no findings, 1 means findings, 2 means an error
+./scripts/security/Test-DangerousWorkflow.ps1 -OutputPath logs/dangerous-workflow.sarif
+./scripts/security/Test-WorkflowRunner.ps1 -OutputPath logs/workflow-runner.sarif
+./scripts/security/Test-ActionPinProvenance.ps1 -OutputPath logs/action-pin-provenance.sarif
+
+# Gate a SARIF file against the tracked exceptions
+./scripts/security/Test-SarifThreshold.ps1 -SarifPath logs/workflow-runner.sarif
+```
+
+#### SARIF Threshold Gate
+
+**Script**: `./scripts/security/Test-SarifThreshold.ps1`
+
+The gate allows zero unexcused results. It counts every SARIF result regardless of level and ignores inline SARIF suppressions.
+
+| Exit code | Meaning                                                                                    |
+|-----------|--------------------------------------------------------------------------------------------|
+| `0`       | Every result is excused and every exception for a scanned tool still matches               |
+| `1`       | Unexcused results, an exception whose count differs from the results, or a stale exception |
+| `2`       | Missing, unreadable, or empty SARIF, or a malformed exceptions file                        |
+
+`PR Validation Gate` requires all three scan jobs to succeed, so a skipped or failed scan blocks the merge.
+
+#### Requesting a Tracked Exception
+
+Fix findings whenever possible. Add an exception only when the finding cannot be fixed in the pull request, such as an action whose publisher has no `vX.Y.Z` release at the pinned commit. Exceptions live in `scripts/security/workflow-scan-exceptions.json`:
+
+```json
+{
+  "exceptions": [
+    {
+      "tool": "Test-ActionPinProvenance",
+      "rule": "action-pin/comment-not-release",
+      "path": ".github/workflows/fuzz-pr.yml",
+      "count": 6,
+      "reason": "google/clusterfuzzlite publishes only a moving v1 tag; no vX.Y.Z release exists at the pinned commit.",
+      "issue": "https://github.com/microsoft/edge-ai/issues/941"
+    }
+  ]
+}
+```
+
+- Every entry needs `tool` (the scanner name), `rule`, `path`, `count`, and `reason`. `issue` is optional, and no other fields are allowed.
+- An exception covers one rule in one file and must equal that file's result count, so a new finding in the same file still fails.
+- An exception that no longer matches any result fails the gate; remove it when its findings are fixed.
+- `action-pin/upstream-unavailable` cannot be excepted, because an unverified pin is not a passing pin.
+- SARIF is uploaded unfiltered, so excepted results stay visible as code scanning alerts. Maintainers may dismiss them in the Security tab with the exception's reason.
+
+The gate summary lists every excused result with its reason. Reviewers should treat any change to the exceptions file as a security decision.
+
 ### Automated Dependency Management
 
 #### Dependabot Configuration
@@ -278,6 +389,41 @@ Automated supply chain security analysis using OpenSSF Scorecard for comprehensi
   with:
     results_file: results.sarif
     results_format: sarif
+```
+
+### OSV Suppressions and OpenVEX
+
+Scorecard's Vulnerabilities check runs OSV-Scanner recursively over every lockfile in the repository. When an advisory has no upstream fix, the repository records the decision in two places:
+
+| File                                                | Consumer                                          | Purpose                                                                                        |
+|-----------------------------------------------------|---------------------------------------------------|------------------------------------------------------------------------------------------------|
+| **`osv-scanner.toml`** beside the affected lockfile | OpenSSF Scorecard, local `osv-scanner` runs       | `[[IgnoredVulns]]` entries with a reason naming the dependency path and the unblocking release |
+| **`security/vex/edge-ai.openvex.json`**             | VEX-aware scanners (`grype --vex`, `trivy --vex`) | OpenVEX v0.2.0 statement per advisory with status, justification, and impact statement         |
+
+OSV-Scanner applies an `osv-scanner.toml` only to lockfiles in the same directory; a file at the repository root does not cover `src/500-application/**/Cargo.lock`. Add the entry to each directory whose lockfile contains the advisory, and list only advisories present in that directory.
+
+Cargo-audit and Grype keep their own allowlists in `.github/audit.toml` and `.grype.yaml`. Keep all four in step when accepting or removing an advisory.
+
+The **VEX Detection** workflow (`.github/workflows/vex-detect.yml`) runs weekly and on manual dispatch. It executes two `osv-scanner` passes: one with an empty configuration so local `osv-scanner.toml` files cannot hide findings from the VEX check, and one with local configs enabled so any lockfile missing a local suppression (as Scorecard sees it) also surfaces.
+
+Each finding is matched by advisory ID (or alias) and subcomponent package name and version against `not_affected` statements in the VEX document; `fixed` statements do not suppress active findings, so regressions surface. Untriaged advisories and local-config drift are listed in a single `VEX detection: untriaged vulnerabilities found` issue, which closes automatically only when both scans succeed with zero untriaged findings.
+
+To accept an advisory that cannot be upgraded away:
+
+1. Add an `[[IgnoredVulns]]` entry to `osv-scanner.toml` in each affected lockfile directory.
+2. Add a statement to `security/vex/edge-ai.openvex.json` with `not_affected`, a justification, and an impact statement, then bump `version` and `last_updated`.
+3. Mirror the decision in `.github/audit.toml` (Rust) or `.grype.yaml` (container images) when those scanners report it.
+
+```bash
+# Confirm no unaccepted advisories remain, as Scorecard sees them
+osv-scanner scan source --recursive .
+
+# Confirm every advisory has a matching not_affected VEX statement, as VEX Detection sees them
+: > /tmp/osv-empty.toml
+osv-scanner scan source --recursive --config=/tmp/osv-empty.toml --format json --output-file /tmp/osv.json .
+
+# Validate the OpenVEX document
+vexctl merge security/vex/edge-ai.openvex.json > /dev/null
 ```
 
 ## Traditional Security Scanning
@@ -393,12 +539,17 @@ Security scanning is automatically integrated into application matrix builds:
 
 All workflows include comprehensive security monitoring:
 
+#### CodeQL and Gitleaks Code Scanning Integration
+
+- **CodeQL (`.github/workflows/codeql.yml`)**: Runs as one dedicated workflow on `push` to `main`, `pull_request` to `main`, weekly `schedule`, and `workflow_dispatch` across `javascript-typescript`, `python`, `csharp`, and `rust` using `build-mode: none`. Keeping CodeQL in one workflow ensures `main` and pull requests share a single analysis configuration and avoids duplicate extractor or missing `on.push` warnings.
+- **Gitleaks (`.github/workflows/security-scan.yml`)**: Uploads `security-results/gitleaks-report.sarif` under explicit `category: gitleaks` so pull-request scans diff cleanly against the `main` baseline, while skipping uploads on `merge_group` and fork pull requests.
+
 #### Main Workflow Security Steps
 
 ```yaml
 jobs:
   security-monitoring:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Security Monitoring
         uses: step-security/secure-repo@f0aa4c52c23e5cdcc8d5088bd60badb2a08c24c4 # v1.0.0
@@ -546,6 +697,57 @@ Security templates integrated:
 - Use result caching
 - Allocate more resources
 
+#### Workflow Security Scan Findings
+
+**Symptoms**: A workflow security scan job fails, or warns when `soft-fail` is enabled, with `dangerous-workflow/*`, `workflow-runner/*`, or `action-pin/*` results
+
+**Solutions**:
+
+- Read the annotation on the reported line; each message names the fix
+- Move interpolated inputs and event values into a step-level `env:` entry
+- Replace floating runner labels with `ubuntu-24.04`
+- Correct the version comment to the release tag the message lists
+
+#### Upstream Unavailable
+
+**Symptoms**: `action-pin/upstream-unavailable` results, or the scan log reports unavailable repositories
+
+**Solutions**:
+
+- Rerun the job; the scanner already retries each repository 3 times
+- Confirm the action repository still exists and is public
+- Do not add an exception; the gate rejects exceptions for this rule
+
+#### Stale or Mismatched Code Scanning Configurations
+
+**Symptoms**: GitHub Code Scanning shows outdated configurations in **Security -> Code scanning -> Tool status**, or pull requests show `neutral: 1 configuration not found` (for example, when a workflow's SARIF category or filename changed)
+
+**Solutions**:
+
+- Ensure every reusable workflow that calls `github/codeql-action/upload-sarif` specifies a stable `category:` (such as `gitleaks`) and skips `merge_group` and fork pull requests
+- Keep CodeQL in `.github/workflows/codeql.yml` rather than duplicating jobs across PR-only and `main`-only workflows
+- After merging a workflow or category rename and confirming the new category has uploaded on `refs/heads/main`, remove the superseded configuration in **Security -> Code scanning -> Tool status -> `...` -> Delete analysis** (or via `DELETE /repos/{owner}/{repo}/code-scanning/analyses/{id}?confirm_delete=true`, following `confirm_delete_url` until `null`)
+
+#### Stale or Mismatched Exceptions
+
+**Symptoms**: The gate reports `stale exception` or `exception count mismatch`
+
+**Solutions**:
+
+- Remove exceptions whose findings were fixed
+- Update `count` when results were added to or removed from the excepted file, after confirming each remaining result still qualifies
+- Run `./scripts/security/Test-SarifThreshold.ps1` locally against fresh SARIF before pushing
+
+#### Scorecard Reports an Accepted Advisory
+
+**Symptoms**: OpenSSF Scorecard's Vulnerabilities check lists an advisory that is already accepted, or the VEX Detection issue lists an advisory that has an `osv-scanner.toml` entry
+
+**Solutions**:
+
+- Place the `osv-scanner.toml` entry in the same directory as the lockfile that contains the advisory; configs do not apply to subdirectories
+- Run `osv-scanner scan source --recursive .` and confirm the advisory no longer appears
+- Add a `not_affected` statement for the advisory and its affected package version(s) to `security/vex/edge-ai.openvex.json`; VEX Detection matches the advisory ID (or alias) plus subcomponent package name and version, and does not let `fixed` statements suppress active findings
+
 ### Debugging Commands
 
 ```powershell
@@ -554,6 +756,10 @@ Security templates integrated:
 
 # Check SHA staleness with detailed output
 ./scripts/security/Test-SHAStaleness.ps1 -Path ".github/workflows" -OutputFormat "JSON"
+
+# Run a workflow security scanner and gate its SARIF
+./scripts/security/Test-WorkflowRunner.ps1 -OutputPath logs/workflow-runner.sarif
+./scripts/security/Test-SarifThreshold.ps1 -SarifPath logs/workflow-runner.sarif
 
 # Verbose Checkov output
 ./scripts/Run-Checkov.ps1 -Path "src/" -Verbose
