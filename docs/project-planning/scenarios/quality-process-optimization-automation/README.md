@@ -3,7 +3,7 @@ title: "Quality Process Optimization Automation"
 description: "Automated quality control system using computer vision, IoT sensors, and predictive analytics for real-time defect detection and process optimization."
 author: "Edge AI Team"
 ms.date: 2025-07-20
-ms.topic: conceptual
+ms.topic: concept
 estimated_reading_time: 8
 keywords:
   - quality-control

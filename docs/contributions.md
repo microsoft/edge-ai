@@ -1,5 +1,12 @@
+---
+title: Edge AI pull request analysis
+description: Historical analysis of Edge AI pull request activity, throughput, and completion patterns
+author: Edge AI Team
+ms.date: 2026-12-10
+ms.topic: reference
+---
+
 <!-- markdownlint-disable MD033 -->
-# Pull Request Analysis for edge-ai
 
 ## Overview
 

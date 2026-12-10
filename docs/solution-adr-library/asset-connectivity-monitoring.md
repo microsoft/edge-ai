@@ -3,7 +3,7 @@ title: Asset Connectivity Monitoring
 description: Architecture Decision Record for monitoring asset connectivity state in Azure IoT Operations environments. Addresses tracking device connectivity using OPC UA Broker logging, OpenTelemetry Collector, Loki log aggregation, and Grafana dashboards with LogQL queries to provide transparency and notifications for operational teams and subsystems dependent on OT data.
 author: Edge AI Team
 ms.date: 2025-06-06
-ms.topic: architecture-decision-record
+ms.topic: architecture
 estimated_reading_time: 7
 keywords:
   - asset-connectivity

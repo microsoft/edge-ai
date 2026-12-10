@@ -3,7 +3,7 @@ title: Video and Image Capture from Edge-Attached Cameras
 description: Architecture Decision Record for implementing secure video streaming and image capture from edge-attached IP cameras using Azure IoT Operations Media Connector. Covers live RTSP streaming, snapshot/clip storage workflows, MQTT integration, Azure Container Storage enabled by Azure Arc (ACSA), and media synchronization with Azure Blob Storage for anomaly detection scenarios.
 author: Alain Uyidi
 ms.date: 2025-11-12
-ms.topic: architecture-decision-record
+ms.topic: architecture
 estimated_reading_time: 10
 keywords:
   - video-streaming

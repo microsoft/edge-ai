@@ -3,7 +3,7 @@ title: Quality Process Optimization Automation - Capability Group Mapping
 description: Capability mapping for automated quality process optimization using AI, analytics, and digital twins across implementation phases.
 author: Edge AI Team
 ms.date: 2025-06-06
-ms.topic: hub-page
+ms.topic: overview
 estimated_reading_time: 8
 keywords:
   - quality-automation

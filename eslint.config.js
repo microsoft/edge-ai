@@ -6,9 +6,15 @@ export default [
     // Exclude debug and tracking directories from linting
     ignores: [
       '.copilot-tracking/**',
-      'node_modules/**',
-      'dist/**',
-      'build/**',
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/build/**',
+      '**/coverage/**',
+      '**/.docusaurus/**',
+      '**/playwright-report/**',
+      '**/test-results/**',
+      'docs/docusaurus/**',
+      '.github/skills/accessibility/accessibility/**',
       'docs/assets/js/temp-*.js',
       // Self-contained service with its own eslint.config.js and dependencies
       // (typescript-eslint, globals) that are not installed at the repo root.

@@ -5,7 +5,7 @@ author:
   - Madhav Annamraju
   - Suneet Nangia
 ms.date: 2025-06-06
-ms.topic: solution-article
+ms.topic: concept
 estimated_reading_time: 18
 keywords:
   - azure-iot-operations

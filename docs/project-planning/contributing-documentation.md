@@ -4,7 +4,7 @@ description: This guide explains how to contribute new scenarios, capabilities, 
   capability groups to the Edge AI Project Planning...
 author: Edge AI Team
 ms.date: 2025-06-06
-ms.topic: hub-page
+ms.topic: overview
 keywords:
   - contributing
   - documentation

@@ -1,6 +1,7 @@
 ---
 title: Real screen-reader calibration
 description: Run the Edge AI documentation screen-reader calibration lane on Windows with NVDA
+ms.date: 2026-12-10
 ms.topic: how-to
 author: Edge AI Team
 ---

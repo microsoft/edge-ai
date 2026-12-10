@@ -3,7 +3,7 @@ title: Scenario README Template
 description: Template for creating comprehensive scenario overview documentation with navigation, technical summaries, and implementation guidance
 author: Edge AI Team
 ms.date: 2025-06-06
-ms.topic: template
+ms.topic: reference
 estimated_reading_time: 2
 keywords:
   - template

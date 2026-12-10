@@ -1,4 +1,10 @@
-# Contributing
+---
+title: Contributing to Edge AI
+description: Guidelines and resources for contributing code, infrastructure, tests, and documentation to Edge AI
+author: Edge AI Team
+ms.date: 2026-12-10
+ms.topic: overview
+---
 
 This directory contains guidelines and information for contributing to the project.
 

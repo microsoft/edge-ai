@@ -1,6 +1,8 @@
 ---
 title: "Documentation Development - Edge AI"
 description: "Complete guide for developing, maintaining, and contributing to the Edge AI documentation system with Docusaurus and context-aware URL management for Azure DevOps Wiki builds."
+ms.date: 2025-09-26
+ms.topic: how-to
 keywords:
   - documentation
   - docusaurus

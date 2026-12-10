@@ -3,7 +3,7 @@ title: Azure IoT Operations (AIO) Messaging
 description: Comprehensive technical guide to Azure IoT Operations messaging architecture covering MQTT broker, CloudEvents implementation, OPC UA connectors, schema registry, data transformation patterns, integration with Azure Event Hub and Microsoft Fabric, and message contracts for custom workloads in industrial edge messaging solutions
 author: Suneet Nangia
 ms.date: 2026-10-05
-ms.topic: solution-article
+ms.topic: concept
 estimated_reading_time: 22
 keywords:
   - azure-iot-operations

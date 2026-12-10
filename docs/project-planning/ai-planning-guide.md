@@ -3,7 +3,7 @@ title: Using AI for Edge AI Project Planning
 description: Guide to leveraging GitHub Copilot and specialized prompts for accelerating edge AI project planning with automated scenario and capability mapping
 author: Edge AI Team
 ms.date: 2025-06-06
-ms.topic: hub-page
+ms.topic: overview
 keywords:
   - ai-assistance
   - github-copilot

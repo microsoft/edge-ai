@@ -3,7 +3,7 @@ title: "Packaging Line Performance Optimization"
 description: "AI-driven optimization of packaging line performance to maximize throughput, reduce changeover times, and minimize packaging defects through real-time line monitoring and predictive performance management."
 author: "Edge AI Team"
 ms.date: 2025-07-19
-ms.topic: conceptual
+ms.topic: concept
 estimated_reading_time: 8
 keywords:
   - packaging-optimization

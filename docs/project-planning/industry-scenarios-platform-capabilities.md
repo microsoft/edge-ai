@@ -4,7 +4,7 @@ description: This document provides a comprehensive overview of industry scenari
   and their corresponding platform capabilities that...
 author: Edge AI Team
 ms.date: 2025-06-06
-ms.topic: hub-page
+ms.topic: overview
 keywords:
   - industry-scenarios
   - platform-capabilities

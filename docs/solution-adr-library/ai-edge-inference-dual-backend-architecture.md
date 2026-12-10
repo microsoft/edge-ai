@@ -2,8 +2,8 @@
 title: AI Edge Inference with Dual Backend Architecture
 description: Architecture Decision Record for implementing a production-ready AI inference service with dual ONNX Runtime and Candle backends for edge computing environments. Addresses real-time image classification, object detection, and model performance optimization through backend comparison capabilities.
 author: Edge AI Team
-ms.date: 10/15/2025
-ms.topic: architecture-decision-record
+ms.date: 2025-10-15
+ms.topic: architecture
 estimated_reading_time: 12
 keywords:
   - ai-inference

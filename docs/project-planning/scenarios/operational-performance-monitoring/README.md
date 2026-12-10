@@ -3,7 +3,7 @@ title: "Operational Performance Monitoring"
 description: "Comprehensive operational performance monitoring for real-time OEE, analytics, and optimization across manufacturing operations to maximize equipment effectiveness and production efficiency."
 author: "Edge AI Team"
 ms.date: 2025-07-20
-ms.topic: conceptual
+ms.topic: concept
 estimated_reading_time: 8
 keywords:
   - operational-performance-monitoring

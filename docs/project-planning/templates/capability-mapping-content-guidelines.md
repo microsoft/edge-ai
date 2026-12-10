@@ -1,4 +1,10 @@
-# Capability Mapping Content Guidelines
+---
+title: Capability mapping content guidelines
+description: Standards and required sections for Edge AI capability mapping documentation
+author: Edge AI Team
+ms.date: 2026-12-10
+ms.topic: reference
+---
 
 This document provides comprehensive guidelines for creating capability mapping documentation that aligns with the established patterns in existing scenario files.
 

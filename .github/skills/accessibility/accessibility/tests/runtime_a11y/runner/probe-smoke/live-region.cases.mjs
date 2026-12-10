@@ -37,6 +37,6 @@ export const CASES = [
     state: 'default',
     fire: false,
     html: `<!doctype html><html lang="en"><body><main><p>Static content.</p></main></body></html>`,
-    expected: { status: 'pass' },
+    expected: { status: 'not-applicable' },
   },
 ];

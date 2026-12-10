@@ -3,7 +3,7 @@ title: "Yield Process Optimization"
 description: "AI-driven yield optimization and process efficiency improvement to maximize production output, reduce waste, and optimize resource utilization through real-time process analytics and predictive yield management."
 author: "Edge AI Team"
 ms.date: 2025-07-19
-ms.topic: conceptual
+ms.topic: concept
 estimated_reading_time: 8
 keywords:
   - yield-optimization

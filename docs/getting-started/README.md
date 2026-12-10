@@ -1,4 +1,10 @@
-# Getting Started
+---
+title: Getting started with Edge AI
+description: Choose the deployment, blueprint, feature, or scenario guide that matches your Edge AI role
+author: Edge AI Team
+ms.date: 2026-12-10
+ms.topic: overview
+---
 
 Welcome to the AI on Edge Flagship Accelerator! This guide helps you choose the right path based on your role and objectives.
 

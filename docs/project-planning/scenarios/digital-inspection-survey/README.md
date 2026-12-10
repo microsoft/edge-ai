@@ -3,7 +3,7 @@ title: "Digital Inspection Survey"
 description: "Automated inspection through digital thread technologies, leveraging computer vision, sensor fusion, and AI-powered analytics to replace manual inspection processes."
 author: "Edge AI Team"
 ms.date: 2025-06-06
-ms.topic: conceptual
+ms.topic: concept
 estimated_reading_time: 8
 keywords:
   - digital-inspection

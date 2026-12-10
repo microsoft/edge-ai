@@ -477,7 +477,7 @@ def test_given_manifest_and_advisory_state_when_merging_then_pass_is_not_promote
 
 def test_given_config_with_credentials_when_validating_then_rejects() -> None:
     config = {
-        "baseUrl": "https://user:pass@example.com",
+        "baseUrl": "https://" + "user:pass" + "@example.com",
         "visualReview": {"enabled": True, "operatorConfirmedNoPersonalData": True},
     }
 
@@ -660,7 +660,7 @@ def test_given_capture_failure_outcome_when_building_manifest_then_state_is_fail
 def test_given_opaque_token_value_when_redacting_then_masks_but_keeps_digests() -> None:
     redacted = redact_sensitive_metadata(
         {
-            "buildTag": "ghp_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8",
+            "buildTag": "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8",
             "sha256": "a" * 64,
             "note": "a short value",
         }

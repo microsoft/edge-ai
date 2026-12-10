@@ -3,7 +3,7 @@ title: "Predictive Maintenance"
 description: "AI-driven predictive analysis for critical asset lifecycle management using sensor data, machine learning, and analytics to prevent equipment failures before they occur."
 author: "Edge AI Team"
 ms.date: 2025-07-20
-ms.topic: conceptual
+ms.topic: concept
 estimated_reading_time: 8
 keywords:
   - predictive-maintenance

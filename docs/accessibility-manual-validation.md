@@ -1,6 +1,7 @@
 ---
 title: Manual accessibility validation
 description: Record qualified human review of Edge AI documentation accessibility
+ms.date: 2026-12-10
 ms.topic: how-to
 author: Edge AI Team
 ---

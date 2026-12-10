@@ -6,20 +6,20 @@ author: Edge AI Team
 ms.date: 2025-06-06
 ms.topic: reference
 keywords:
-- github actions
-- workflows
-- ci-cd
-- automation
-- validation
-- deployment
-- continuous integration
-- infrastructure as code
-- terraform
-- bicep
-- azure integration
-- service principal
-- reusable workflows
-- templates
+  - github actions
+  - workflows
+  - ci-cd
+  - automation
+  - validation
+  - deployment
+  - continuous integration
+  - infrastructure as code
+  - terraform
+  - bicep
+  - azure integration
+  - service principal
+  - reusable workflows
+  - templates
 estimated_reading_time: 5
 ---
 

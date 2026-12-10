@@ -3,7 +3,7 @@ title: Prerequisites for Packaging Line Performance Optimization Scenario
 description: Comprehensive framework for all prerequisites needed to successfully implement the Packaging Line Performance Optimization scenario using the Edge AI Accelerator platform.
 author: Edge AI Team
 ms.date: 2025-07-20
-ms.topic: hub-page
+ms.topic: overview
 estimated_reading_time: 13
 keywords:
   - packaging-line-performance-optimization

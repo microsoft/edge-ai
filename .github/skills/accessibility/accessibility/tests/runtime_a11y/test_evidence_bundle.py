@@ -1356,7 +1356,7 @@ def test_given_conflicting_artifact_identity_when_collected_then_fails_closed() 
                 )
             }
         },
-        {"extensions": {"note": "ghp_abcdefghijklmnopqrstuvwxyz0123456789"}},
+        {"extensions": {"note": "ghp_" + "a" * 36}},
         {"extensions": {"note": "AKIAIOSFODNN7EXAMPLE"}},
         {"extensions": {"note": "-----BEGIN RSA PRIVATE KEY-----"}},
         {"extensions": {"deeper": [{"awsAccessKeyId": "abc"}]}},

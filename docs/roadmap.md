@@ -3,7 +3,7 @@ title: Edge AI Accelerator Roadmap
 description: Strategic roadmap outlining the major focus areas and development priorities for the Edge AI Accelerator project
 author: Edge AI Team
 ms.date: 2025-06-19
-ms.topic: hub-page
+ms.topic: overview
 estimated_reading_time: 8
 keywords:
   - roadmap

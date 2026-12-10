@@ -57,7 +57,7 @@ jobs:
 
       - name: Run Node harness tests
         working-directory: ${{ env.HARNESS_DIR }}
-        run: node --test tests/runtime_a11y/runner
+        run: node --test tests/runtime_a11y/runner/*.test.mjs
 
       - name: Verify system Chrome
         run: google-chrome --version
@@ -67,7 +67,7 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in 1 2; do
-            if node --test tests/runtime_a11y/runner/probe-smoke; then
+            if node --test tests/runtime_a11y/runner/probe-smoke/*.smoke.mjs; then
               exit 0
             fi
             echo "::warning::Browser smoke probe failed on attempt ${attempt}; retrying once."

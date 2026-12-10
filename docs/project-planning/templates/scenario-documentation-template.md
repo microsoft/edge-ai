@@ -2,8 +2,8 @@
 title: "[SCENARIO_NAME]"
 description: "[BRIEF_TECHNICAL_DESCRIPTION - one sentence describing the automated approach and key technologies]"
 author: "Edge AI Team"
-ms.date: [YYYY-MM-DD]
-ms.topic: conceptual
+ms.date: 2026-12-10
+ms.topic: concept
 estimated_reading_time: 8
 keywords:
   - "primary-keyword"

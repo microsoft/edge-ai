@@ -5,7 +5,7 @@ title: AI on Edge Flagship Accelerator
 description: Empower your organization with production-ready Infrastructure as Code for Edge AI solutions. Achieve more with accelerated edge computing deployment using our comprehensive reusable components, blueprints, and default AI-assisted engineering practices.
 author: Edge AI Team
 ms.date: 2025-06-15
-ms.topic: hub-page
+ms.topic: overview
 estimated_reading_time: 2
 variant: primary
 template: splash

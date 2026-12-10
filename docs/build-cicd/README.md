@@ -2,8 +2,8 @@
 title: Build & CI/CD documentation
 description: Comprehensive documentation for build processes, continuous integration, and deployment workflows across GitHub Actions, Azure DevOps, and build automation scripts
 author: Edge AI Team
-ms.date: 06/06/2025
-ms.topic: hub-page
+ms.date: 2025-06-06
+ms.topic: overview
 keywords:
   - build
   - ci-cd
