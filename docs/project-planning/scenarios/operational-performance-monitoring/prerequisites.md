@@ -300,17 +300,17 @@ When implementing multiple scenarios, optimize shared infrastructure:
 ---
 
 <!-- Reference Links -->
-[edge-ai-platform-capability-groups]: /docs/project-planning/capabilities/README
-[getting-started-guide]: /docs/getting-started/README
-[blueprints-readme]: /blueprints/README
-[security-identity-module]: /src/000-cloud/010-security-identity/terraform/README
-[iot-operations-module]: /src/100-edge/110-iot-ops/terraform/README
-[full-multi-node-cluster]: /blueprints/full-multi-node-cluster/README
-[only-cloud-single-node-cluster]: /blueprints/only-cloud-single-node-cluster/README
-[minimum-single-node-cluster]: /blueprints/minimum-single-node-cluster/README
-[digital-inspection-prereqs]: /docs/project-planning/scenarios/digital-inspection-survey/prerequisites
-[predictive-maintenance-prereqs]: /docs/project-planning/scenarios/predictive-maintenance/prerequisites
-[quality-process-prereqs]: /docs/project-planning/scenarios/quality-process-optimization-automation/prerequisites
+[edge-ai-platform-capability-groups]: ../../capabilities/README.md
+[getting-started-guide]: ../../../getting-started/README.md
+[blueprints-readme]: https://github.com/microsoft/edge-ai/blob/main/blueprints/README.md
+[security-identity-module]: https://github.com/microsoft/edge-ai/blob/main/src/000-cloud/010-security-identity/terraform/README.md
+[iot-operations-module]: https://github.com/microsoft/edge-ai/blob/main/src/100-edge/110-iot-ops/terraform/README.md
+[full-multi-node-cluster]: https://github.com/microsoft/edge-ai/blob/main/blueprints/full-multi-node-cluster/README.md
+[only-cloud-single-node-cluster]: https://github.com/microsoft/edge-ai/blob/main/blueprints/only-cloud-single-node-cluster/README.md
+[minimum-single-node-cluster]: https://github.com/microsoft/edge-ai/blob/main/blueprints/minimum-single-node-cluster/README.md
+[digital-inspection-prereqs]: ../digital-inspection-survey/prerequisites.md
+[predictive-maintenance-prereqs]: ../predictive-maintenance/prerequisites.md
+[quality-process-prereqs]: ../quality-process-optimization-automation/prerequisites.md
 [azure-monitor]: https://learn.microsoft.com/azure/azure-monitor/
 [azure-iot-operations]: https://learn.microsoft.com/azure/iot-operations/
 [time-series-insights]: https://learn.microsoft.com/azure/time-series-insights/

@@ -383,15 +383,15 @@ To implement this scenario, return to the main [Quality Process Optimization Aut
 ---
 
 <!-- Reference Links -->
-[edge-data-stream-processing]: /docs/project-planning/capabilities/edge-industrial-application-platform/edge-data-stream-processing
-[edge-dashboard-visualization]: /docs/project-planning/capabilities/edge-industrial-application-platform/edge-dashboard-visualization
-[opc-ua-data-ingestion]: /docs/project-planning/capabilities/protocol-translation-device-management/opc-ua-data-ingestion
-[edge-inferencing-application-framework]: /docs/project-planning/capabilities/edge-industrial-application-platform/edge-inferencing-application-framework
-[cloud-data-platform-services]: /docs/project-planning/capabilities/cloud-data-platform/cloud-data-platform-services
-[automated-incident-response-remediation]: /docs/project-planning/capabilities/cloud-insights-platform/automated-incident-response-remediation
-[digital-twin-platform]: /docs/project-planning/capabilities/advanced-simulation-digital-twin-platform/digital-twin-platform
-[opc-ua-closed-loop-control]: /docs/project-planning/capabilities/protocol-translation-device-management/opc-ua-closed-loop-control
-[enterprise-application-integration-hub]: /docs/project-planning/capabilities/business-enablement-integration-platform/enterprise-application-integration-hub
-[mlops-toolchain]: /docs/project-planning/capabilities/cloud-ai-platform/mlops-toolchain
-[policy-governance-framework]: /docs/project-planning/capabilities/business-enablement-integration-platform/policy-governance-framework
-[quality-process-optimization-readme]: /docs/project-planning/scenarios/quality-process-optimization-automation/README
+[edge-data-stream-processing]: ../../capabilities/edge-industrial-application-platform/edge-data-stream-processing.md
+[edge-dashboard-visualization]: ../../capabilities/edge-industrial-application-platform/edge-dashboard-visualization.md
+[opc-ua-data-ingestion]: ../../capabilities/protocol-translation-device-management/opc-ua-data-ingestion.md
+[edge-inferencing-application-framework]: ../../capabilities/edge-industrial-application-platform/edge-inferencing-application-framework.md
+[cloud-data-platform-services]: ../../capabilities/cloud-data-platform/cloud-data-platform-services.md
+[automated-incident-response-remediation]: ../../capabilities/cloud-insights-platform/automated-incident-response-remediation.md
+[digital-twin-platform]: ../../capabilities/advanced-simulation-digital-twin-platform/README.md
+[opc-ua-closed-loop-control]: ../../capabilities/protocol-translation-device-management/opc-ua-closed-loop-control.md
+[enterprise-application-integration-hub]: ../../capabilities/business-enablement-integration-platform/enterprise-application-integration-hub.md
+[mlops-toolchain]: ../../capabilities/cloud-ai-platform/mlops-toolchain.md
+[policy-governance-framework]: ../../capabilities/business-enablement-integration-platform/README.md
+[quality-process-optimization-readme]: ./README.md

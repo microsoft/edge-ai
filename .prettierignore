@@ -3,6 +3,7 @@ node_modules/
 dist/
 build/
 target/
+docs/docusaurus/a11y-output/
 .copilot-tracking/
 [Mm]egalinter-reports/
 

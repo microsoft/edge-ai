@@ -2,6 +2,7 @@ AADSTS
 Burstable
 COMMITMSG
 DCAM
+Descr
 EOBS
 Fanuc
 GHCP
@@ -9,6 +10,7 @@ Hikvision
 Keycloak
 Linfa
 Multimodal
+Nyquist
 Obtenez
 Ollama
 Ouvrir
@@ -19,6 +21,7 @@ TMDL
 unkeyed
 WIQL
 Workback
+VPAT
 XMLA
 acsalocalsharedtestfile
 agentic
@@ -67,6 +70,7 @@ fixability
 fixturing
 fwdi
 georeplications
+Guidepup
 grype
 iissuer
 imageproc
@@ -103,11 +107,15 @@ orientationmeasure
 oxsecurity
 pipx
 plantwa
+PYTHONPATH
 posemeasure
 positionmeasure
 prereqs
+pyproject
+protoc
 pushdown
 recordedtime
+repr
 reputational
 resends
 robotgroup

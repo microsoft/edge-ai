@@ -41,7 +41,9 @@ keywords:
 
 For the current prototype, we consider two production sites (ex: DK/HI and FR/CH). Each site will have one area and three production lines. Each production line have several assets (edge nodes) that produces simulated tags through Kepware OPC UA Server.
 
-![Simulated Lines](./media/simulated-lines.png)
+![Diagram of simulated production lines Line01, Line02, and LineFilling, each with three units whose tags are served by Kepware OPC UA](./media/simulated-lines.png)
+
+In each line, the units run in series from feed to good output and report infeed, outfeed, waste, running, manual stop, and alarm tags, and the first unit of each line also reports batch ID and product ID. A Kepware configuration screenshot shows the matching Line01, Line02, and LineFilling channels and their units.
 
 We consider the following metadata:
 

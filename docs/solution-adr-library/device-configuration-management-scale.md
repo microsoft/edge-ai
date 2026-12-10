@@ -83,7 +83,7 @@ This solution leverages the [ansible-pull](https://docs.ansible.com/ansible/late
 Similar to GitOps operators in Kubernetes, this approach ensures that Ansible playbooks are centrally stored, version-controlled, and executed independently on each device.
 By utilizing a cron scheduler, devices asynchronously pull and apply configurations, eliminating the need for a centralized push mechanism. This inversion of Ansible's default push-based architecture into a pull-based model provides near-unlimited scalability.
 
-![ansible-gitops](./media/ansible-gitops.png)
+![Diagram of a platform team publishing Ansible playbooks to a GitOps repository and deb packages to storage, while a cron job on each edge device runs ansible-pull to deploy packages and update K3s](./media/ansible-gitops.png)
 
 An example of Ansible pull configuration:
 

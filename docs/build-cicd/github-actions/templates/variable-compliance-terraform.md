@@ -128,15 +128,15 @@ Common issues and their solutions:
 
 ## Related Workflows
 
-- Docs Check Bicep: [YAML](/.github/workflows/docs-check-bicep.yml) | [Documentation](./docs-check-bicep.md) - Also ensures documentation quality
-- Docs Check Terraform: [YAML](/.github/workflows/docs-check-terraform.yml) | [Documentation](./docs-check-terraform.md) - Also ensures documentation quality
+- Docs Check Bicep: [YAML](https://github.com/microsoft/edge-ai/blob/main/.github/workflows/docs-check-bicep.yml) | [Documentation](./docs-check-bicep.md) - Also ensures documentation quality
+- Docs Check Terraform: [YAML](https://github.com/microsoft/edge-ai/blob/main/.github/workflows/docs-check-terraform.yml) | [Documentation](./docs-check-terraform.md) - Also ensures documentation quality
 
 ## Learn More
 
 - [Terraform Documentation](https://www.terraform.io/docs)
 - [terraform-docs Documentation](https://terraform-docs.io/)
 - [GitHub Actions Documentation](https://docs.github.com/en/actions)
-- [Repository Structure Guide](/README.md)
+- [Repository Structure Guide](../../../README.md)
 
 ---
 

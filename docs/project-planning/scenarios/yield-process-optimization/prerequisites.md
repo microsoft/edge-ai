@@ -301,17 +301,17 @@ When implementing multiple scenarios, optimize shared infrastructure:
 ---
 
 <!-- Reference Links -->
-[edge-ai-platform-capability-groups]: /docs/project-planning/capabilities/README
-[getting-started-guide]: /docs/getting-started/README
-[blueprints-readme]: /blueprints/README
-[security-identity-module]: /src/000-cloud/010-security-identity/terraform/README
-[iot-operations-module]: /src/100-edge/110-iot-ops/terraform/README
-[full-multi-node-cluster]: /blueprints/full-multi-node-cluster/README
-[only-edge-iot-ops]: /blueprints/only-edge-iot-ops/README
-[minimum-single-node-cluster]: /blueprints/minimum-single-node-cluster/README
-[quality-process-prereqs]: /docs/project-planning/scenarios/quality-process-optimization-automation/prerequisites
-[operational-performance-prereqs]: /docs/project-planning/scenarios/operational-performance-monitoring/prerequisites
-[predictive-maintenance-prereqs]: /docs/project-planning/scenarios/predictive-maintenance/prerequisites
+[edge-ai-platform-capability-groups]: ../../capabilities/README.md
+[getting-started-guide]: ../../../getting-started/README.md
+[blueprints-readme]: https://github.com/microsoft/edge-ai/blob/main/blueprints/README.md
+[security-identity-module]: https://github.com/microsoft/edge-ai/blob/main/src/000-cloud/010-security-identity/terraform/README.md
+[iot-operations-module]: https://github.com/microsoft/edge-ai/blob/main/src/100-edge/110-iot-ops/terraform/README.md
+[full-multi-node-cluster]: https://github.com/microsoft/edge-ai/blob/main/blueprints/full-multi-node-cluster/README.md
+[only-edge-iot-ops]: https://github.com/microsoft/edge-ai/blob/main/blueprints/only-edge-iot-ops/README.md
+[minimum-single-node-cluster]: https://github.com/microsoft/edge-ai/blob/main/blueprints/minimum-single-node-cluster/README.md
+[quality-process-prereqs]: ../quality-process-optimization-automation/prerequisites.md
+[operational-performance-prereqs]: ../operational-performance-monitoring/prerequisites.md
+[predictive-maintenance-prereqs]: ../predictive-maintenance/prerequisites.md
 [azure-machine-learning]: https://learn.microsoft.com/azure/machine-learning/
 [azure-digital-twins]: https://learn.microsoft.com/azure/digital-twins/
 [azure-iot-operations]: https://learn.microsoft.com/azure/iot-operations/

@@ -210,7 +210,7 @@ then carefully refined by our team of discerning human reviewers.*
 
 <!-- Reference Links -->
 [project-planning-readme]: ./README.md
-[project-planning-katas]: /learning/katas/project-planning/README
-[kata-01-basic]: /learning/katas/project-planning/100-basic-prompt-usage
-[kata-02-comprehensive]: /learning/katas/project-planning/300-comprehensive-two-scenario
-[kata-03-advanced]: /learning/katas/project-planning/400-advanced-strategic-planning
+[project-planning-katas]: https://github.com/microsoft/edge-ai/blob/cbb8cb91371b739bbec42fef1a167df9ea086b43/learning/katas/project-planning/README.md
+[kata-01-basic]: https://github.com/microsoft/edge-ai/blob/cbb8cb91371b739bbec42fef1a167df9ea086b43/learning/katas/project-planning/100-basic-prompt-usage.md
+[kata-02-comprehensive]: https://github.com/microsoft/edge-ai/blob/cbb8cb91371b739bbec42fef1a167df9ea086b43/learning/katas/project-planning/300-comprehensive-two-scenario.md
+[kata-03-advanced]: https://github.com/microsoft/edge-ai/blob/cbb8cb91371b739bbec42fef1a167df9ea086b43/learning/katas/project-planning/400-advanced-strategic-planning.md

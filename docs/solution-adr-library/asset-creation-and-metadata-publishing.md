@@ -41,7 +41,7 @@ Metadata needs to be stored to the assets/tags that provide additional informati
 
 ## Decision
 
-Based on the available asset data and also metadata provided in the [FullMetadata.csv](/simulated-assets/FullMetadata.csv) file, assets have to be provisioned in AIO using the endpoint linked to the OPC UA Broker.
+Based on the available asset data and also metadata provided in the `FullMetadata.csv` file, assets have to be provisioned in AIO using the endpoint linked to the OPC UA Broker.
 
 ## Decision Drivers
 
@@ -53,7 +53,7 @@ Based on the available asset data and also metadata provided in the [FullMetadat
 
 The preferred option is to store the metadata directly during the asset creation in a place where it can be updated by operators.
 The ideal way is the use the custom properties of the asset in AIO to store that data.
-![Asset Custom Properties](./media/poc1-asset-custom-property.png)
+![Azure IoT Operations asset details form showing the Custom properties section with property name and property detail fields](./media/poc1-asset-custom-property.png)
 
 Unfortunately, adding custom properties automatically via the `az iot ops asset create` command is not yet supported.
 
@@ -80,7 +80,7 @@ Asset creation will be automated via shell script which executes the following s
     - Add the Azure tags as metadata
 
 Assets will be created via the Azure custom location and synced to the Arc-enabled Kubernetes cluster and Azure IoT Operations portal as well.
-![Asset Portal](./media/poc1-asset-portal.png)
+![Azure IoT Operations portal Assets tab listing Line01, Line02, and LineFilling assets, all with Succeeded provisioning state](./media/poc1-asset-portal.png)
 
 ### Metadata Creation and Publishing
 
@@ -113,6 +113,6 @@ A shell script can be used to implement the following steps in an efficient way:
         ```
 
 Meta data will be published to the MQTT broker and stored in the Enterprise UNS (Corp/L4).
-![Asset Metadata UNS](./media/poc1-asset-metadata-uns.png)
+![MQTT client showing a retained message under the Meta topic tree with the asset UNS topic name as its payload](./media/poc1-asset-metadata-uns.png)
 
 *AI and automation capabilities described in this scenario should be implemented following responsible AI principles, including fairness, reliability, safety, privacy, inclusiveness, transparency, and accountability. Organizations should ensure appropriate governance, monitoring, and human oversight are in place for all AI-powered solutions.*

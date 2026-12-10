@@ -86,7 +86,7 @@ Reusable workflow components for consistent CI/CD processes:
 | `cluster-test-terraform.yml`        | Infrastructure testing against real clusters |
 | `pages-deploy.yml`                  | Documentation deployment to GitHub Pages     |
 
-> **Complete template documentation**: [Template Workflows](./templates/)
+> **Complete template documentation**: [Template Workflows](./templates/README.md)
 
 ## Configuration requirements
 

@@ -172,10 +172,10 @@ Saves assessment results and learning path recommendations.
 
 ## 📚 Related Resources
 
-- [Learning Dashboard](../learning/)
-- [Skill Assessment](../learning/skill-assessment.html)
+- [Learning Dashboard](https://github.com/microsoft/edge-ai/tree/cbb8cb91371b739bbec42fef1a167df9ea086b43/learning)
+- [Skill Assessment](https://github.com/microsoft/edge-ai/blob/cbb8cb91371b739bbec42fef1a167df9ea086b43/learning/skill-assessment.md)
 - [All Custom Agents](https://github.com/microsoft/edge-ai/blob/main/.github/agents/README.md)
-- [Learning Paths](../learning/paths/)
+- [Learning Paths](https://github.com/microsoft/edge-ai/tree/cbb8cb91371b739bbec42fef1a167df9ea086b43/learning/paths)
 
 ---
 

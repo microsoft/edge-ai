@@ -16,7 +16,7 @@ keywords:
 
 ## Deploy a Leak Detection Scenario on full-multi-node-cluster
 
-This guide walks through a vision-based leak detection scenario built on top of the [`full-multi-node-cluster`](../../blueprints/full-multi-node-cluster/README.md) blueprint. There is no dedicated `leak-detection` blueprint; the scenario is enabled by applying the `full-multi-node-cluster` Terraform with the provided `leak-detection.tfvars.example` and supporting CI/CD scripts.
+This guide walks through a vision-based leak detection scenario built on top of the [`full-multi-node-cluster`](https://github.com/microsoft/edge-ai/blob/main/blueprints/full-multi-node-cluster/README.md) blueprint. There is no dedicated `leak-detection` blueprint; the scenario is enabled by applying the `full-multi-node-cluster` Terraform with the provided `leak-detection.tfvars.example` and supporting CI/CD scripts.
 
 The pipeline captures camera frames at the edge, runs AI inference for leak detection, routes alerts to Microsoft Teams, and stores video clips for review.
 
@@ -28,6 +28,8 @@ The pipeline captures camera frames at the edge, runs AI inference for leak dete
 
 ```mermaid
 graph LR
+    accTitle: Leak detection architecture
+    accDescr: Camera frames flow over RTSP to the media connector, which publishes them to the MQTT broker for the AI inference component. Inference results flow through messaging dataflows to Event Hub and Azure Functions, which send notifications to Teams; media capture stores clips in Blob Storage for the video query API.
     CAM[Camera / RTSP Source]
     MC[508-media-connector]
     INF[507-ai-inference]
@@ -313,5 +315,5 @@ Replace `<video-query-api-url>` and `<camera-id>` with values from your deployme
 
 * **Customize the inference model** — Replace the placeholder ONNX model in 507-ai-inference with a trained leak detection model
 * **Add camera sources** — Extend 111-assets definitions to include additional ONVIF/RTSP cameras
-* **Scale to multi-node** — Use the [full-multi-node-cluster](../../blueprints/full-multi-node-cluster/) blueprint as a base, then layer leak detection components
+* **Scale to multi-node** — Use the [full-multi-node-cluster](https://github.com/microsoft/edge-ai/tree/main/blueprints/full-multi-node-cluster) blueprint as a base, then layer leak detection components
 * **Explore other getting-started guides** — Browse the [Getting Started index](README.md) for additional walkthroughs and learning resources

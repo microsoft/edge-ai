@@ -139,7 +139,7 @@ By selecting **ONNX Runtime GenAI**, we achieve:
 
 For disconnected environments, the chosen solution was leveraging OpenTelemetry to export file logs. After these logs are produced, using log clients to periodically import exported logs to Azure Log Monitor, Grafana, and similar applications for visualization.
 
-![OpenTelemetry on Disconnected Environment](media/open_telemetry_on_disconnected_environment.drawio.png)
+![Diagram of a disconnected environment where the API and model inference send telemetry over OTLP to an OpenTelemetry receiver and a file exporter that writes a log file](media/open_telemetry_on_disconnected_environment.drawio.png)
 
 ## Future Considerations
 
@@ -166,7 +166,7 @@ We tested following combinations;
 | 1          | 1024          | 127.34            | 105.60   | 102.114    | 1.21                        | 1.50                       |
 | 1          | 2048          | 122.62            | 102.00   | 99.345     | 1.20                        | 1.59                       |
 
-![Token Generation Throughput](media/token_generation_vs_phi3_linux.png)
+![Bar chart of token generation throughput by prompt length: Onnxruntime-genai leads at about 123 to 138 tokens per second, ahead of LlamaCPP and HF Optimum](media/token_generation_vs_phi3_linux.png)
 
 ### Wall-clock Latency Optimum vs ONNX Runtime GenAI
 
@@ -178,7 +178,7 @@ We tested following combinations;
 | 1024          | 2.790                  | 4.049       | 3.12         |
 | 2048          | 3.073                  | 4.279       | 3.46         |
 
-![Wall-Clock Comparison](media/wall_clock_latency_optimum_vs_genai.png)
+![Line chart of wall-clock latency by prompt length: ONNX Runtime GenAI is lowest, Llamacpp is close behind, and Optimum is highest at about 3.5 to 4.3 seconds](media/wall_clock_latency_optimum_vs_genai.png)
 
 ### Wall-Clock Throughput with Onnxruntime-genai Windows vs Linux (tps)
 
@@ -190,7 +190,7 @@ We tested following combinations;
 | 1024          | 585.68  | 545.91 |
 | 2048          | 932.03  | 892.12 |
 
-![Wall-Clock Throughput](media/wall_clock_vs_phi3_linux.png)
+![Bar chart of wall-clock throughput by prompt length showing Windows slightly ahead of Linux, rising from about 140 to 930 tokens per second](media/wall_clock_vs_phi3_linux.png)
 
 ### Wall-Clock Latency with Onnxruntime-genai Windows vs Linux (s)
 
@@ -202,7 +202,7 @@ We tested following combinations;
 | 1024          | 2.185   | 2.34  |
 | 2048          | 2.472   | 2.58  |
 
-![Wall-Clock Latency](media/wall_clock_latency_vs_phi3_linux.png)
+![Line chart of wall-clock latency by prompt length showing Windows slightly lower than Linux, rising from about 1.9 to 2.5 seconds](media/wall_clock_latency_vs_phi3_linux.png)
 
 ## References
 

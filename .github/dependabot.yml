@@ -49,6 +49,7 @@ updates:
     directories:
       - "/"
       - "/docs/docusaurus"
+      - "/.github/skills/accessibility/accessibility/scripts/runtime_a11y"
       - "/.github/scripts/markdown-link-check"
       - "/src/500-application/513-tiered-notification-service"
       - "/src/500-application/516-chat-with-your-factory/services/chat-with-your-factory"
@@ -107,6 +108,7 @@ updates:
   - package-ecosystem: "pip"
     directories:
       - "/"
+      - "/.github/skills/accessibility/accessibility"
       - "/src/500-application/**"
     schedule:
       interval: "weekly"

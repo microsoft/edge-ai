@@ -65,7 +65,7 @@ The evaluation of available options has been done with regards to the following 
 The following options were considered. Each aims to solve the problem of Kubernetes fleet configuration management by providing a way to control what applications are deployed, where they are deployed, and with what configurations.
 They define the desired state of the fleet. The actual deployment process, including when it happens and with what authorizations and approvals, is a separate concern that may vary with each application and host. Some of the considered tools also address this reconciliation aspect.
 
-![gitops-platform-options](./media/gitops-platform-options.png)
+![Comparison diagram of five fleet configuration options, Kalypso, Ascent, Resilient Edge, Rancher Fleet, and custom GitHub Actions automation, each turning platform engineer input into cluster deployments](./media/gitops-platform-options.png)
 
 > **NOTE**
 >
@@ -88,7 +88,7 @@ Kalypso is a composable solution consisting of the following components:
 - Deployment Observability Hub
   - Monitor what application versions are deployed to what clusters in the environments
 
-![kalypso](./media/kalypso.png)
+![Kalypso architecture diagram: platform engineers use control plane repos and the Kalypso Scheduler to fill platform GitOps repos, developers use CI/CD for application GitOps repos, and an observability hub tracks deployments](./media/kalypso.png)
 
 Platform engineers define the deployment platform with a set of high level abstractions such as environments, cluster types, workloads, configurations, assignment policies, etc.
 These abstraction are CRD objects, that are processed by Kalypso Scheduler on a management Kubernetes cluster.
@@ -126,7 +126,7 @@ The Deployment Observability Hub collects information about scheduled deployment
 
 - [Ascent GitHub repository](https://github.com/Azure-Samples/Ascent)
 
-![ascent](./media/ascent.png)
+![Ascent architecture diagram: platform engineers use a UI or CLI with the Ascent control plane to fill platform GitOps repos that Argo CD clusters pull, alongside developer CI/CD and Azure Monitor workbooks](./media/ascent.png)
 
 Project Edge Ascent was inspired by Kalypso and implemented similar concepts but in a different way.
 This is a FastAPI-based application that exposes API endpoints to define applications, clusters, namespaces and target assignment policies.
@@ -157,7 +157,7 @@ The service processes these entities, assigns applications to the clusters using
 
 - [ResEdge GitHub repository](https://github.com/cse-labs/res-edge-labs/blob/pragmatical/docs/docs/README.md)
 
-![resedge](./media/resedge.png)
+![Resilient Edge architecture diagram: platform engineers use a UI or CLI with the Resilient Edge service on AKS to fill platform GitOps repos that hosts pull with Flux, Argo, or Ansible](./media/resedge.png)
 
 Resilient Edge is based on a database with an API service that exposes endpoints for applications, namespaces that assemble applications in bundles, clusters and cluster groups.
 Namespaces are configured with expressions that resolve to what clusters the applications, included in the namespace are supposed to be deployed.
@@ -190,7 +190,7 @@ generates manifests with the templates provided for each application and pushes 
 
 - [Rancher Fleet GitHub repository](https://fleet.rancher.io/)
 
-![rancher-fleet](./media/rancher-fleet.png)
+![Rancher Fleet architecture diagram: the Rancher Fleet controller on AKS reads control plane repos and application GitOps repos, and Fleet agents on clusters pull their assignments](./media/rancher-fleet.png)
 
 Platform engineers define the deployment platform with a set of high level abstractions such as clusters, cluster groups, GitOps repositories, assignment rules, etc.
 These abstractions are CRD objects, processed by Rancher Fleet controller, hosted on a management Kubernetes cluster. Each cluster runs a Fleet Agent, which connects to the controller cluster and grabs assigned manifests.
@@ -220,7 +220,7 @@ These abstractions are CRD objects, processed by Rancher Fleet controller, hoste
 
 ### Option E. Custom GitHub Actions Workflow
 
-![coral](./media/coral.png)
+![Custom automation architecture diagram: a GitHub Actions workflow turns control plane repos into platform GitOps repos that hosts pull with Flux, Argo, or Ansible, alongside developer CI/CD](./media/coral.png)
 
 Platform engineers define the deployment platform with a set of high level abstractions such as environments, clusters, applications, assignment rules in a Control Plane repository.
 A GitHub Actions workflow uses scripts and CLI tools to process the abstractions, defined in the repo, generates assignment manifests and pushes them to the platform GitOps repository.

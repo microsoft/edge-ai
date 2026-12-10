@@ -1,0 +1,38 @@
+schemaVersion: "1.1"
+surfaceId: table-chart-page
+title: Edge AI tables and diagrams
+owner: Edge AI documentation maintainers
+status: accepted
+decidedOn: "2026-12-09"
+decidedBy:
+  - Edge AI accessibility port owner
+version: 1
+intents:
+  - id: INT-001
+    conveys: Tables have names and charts have equivalent titles and descriptions.
+    rationale: Visual data must retain structure and its essential meaning outside color and shape.
+    audience:
+      - Screen-reader users
+      - Keyboard users
+      - Readers with limited vision
+    evidence: observed
+    binding:
+      state: desktop
+    expectations:
+      - id: EXP-001
+        method: runtime-automation
+        assert: probe-aria-tree
+        detail: Rendered tables and Mermaid graphics expose names and descriptions in the accessibility tree.
+        criteria:
+          - wcag-22:1.3.1
+          - wcag-22:4.1.2
+        role: informs
+        blocking: false
+      - id: EXP-002
+        method: cognitive-walkthrough
+        assert: custom
+        detail: A maintainer confirms that each chart description conveys the chart's essential conclusion.
+        criteria:
+          - wcag-22:1.1.1
+        role: informs
+        blocking: false

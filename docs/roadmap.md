@@ -115,6 +115,8 @@ Deliver production-ready Infrastructure as Code and application solutions that e
 
 ```mermaid
 graph TB
+    accTitle: Strategic overview
+    accDescr: Roadmap in three layers. The foundation layer covers expanded infrastructure as code, security-first architecture, and script organization and automation. The intelligence layer covers project planning capabilities and AI-assisted engineering. The application layer covers priority scenarios and robotics integration.
     subgraph Foundation ["🏗️ Foundation Layer"]
         IaC["Expanded Infrastructure as Code<br/>• Multi-Framework Support<br/>• Component Library Growth<br/>• Blueprint Expansion"]
         Security["🔒 Security-First Architecture<br/>• Zero-Trust Edge<br/>• AI Model Security<br/>• Compliance Automation"]
@@ -148,10 +150,10 @@ graph TB
     Robotics --> OSS
 
     %% Styling
-    classDef foundation fill:#e1f5fe,stroke:#01579b,stroke-width:2px
-    classDef intelligence fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
-    classDef application fill:#e8f5e8,stroke:#1b5e20,stroke-width:2px
-    classDef community fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef foundation fill:#e1f5fe,stroke:#01579b,stroke-width:2px,color:#161616
+    classDef intelligence fill:#f3e5f5,stroke:#4a148c,stroke-width:2px,color:#161616
+    classDef application fill:#e8f5e8,stroke:#1b5e20,stroke-width:2px,color:#161616
+    classDef community fill:#fff3e0,stroke:#e65100,stroke-width:2px,color:#161616
 
     class IaC,Security,Automation foundation
     class Planning,Learning intelligence

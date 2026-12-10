@@ -1,0 +1,177 @@
+{
+  "$schema": "./screen-reader-case.schema.json",
+  "schemaVersion": "1.0.0",
+  "catalogId": "edge-ai-screen-reader-cases",
+  "cases": [
+    {
+      "caseId": "SR-INTEGRITY-001",
+      "outcomeClass": "integrity",
+      "requiredCapabilities": ["real-nvda", "structured-node-assertions"],
+      "targetRefs": ["positiveControl.checkbox", "positiveControl.headings"],
+      "states": ["initial"],
+      "privacyClass": "ordinary",
+      "cadence": "advisory-manual",
+      "promotion": "integrity-gate"
+    },
+    {
+      "caseId": "EDGE-NVDA-001",
+      "outcomeClass": "interaction",
+      "requiredCapabilities": ["keyboard"],
+      "targetRefs": ["nav.documentation", "main"],
+      "states": ["activated"],
+      "privacyClass": "ordinary",
+      "cadence": "both",
+      "promotion": "candidate-until-calibrated"
+    },
+    {
+      "caseId": "EDGE-NVDA-002",
+      "outcomeClass": "interaction",
+      "requiredCapabilities": ["keyboard"],
+      "targetRefs": ["nav.topics", "nav.topics.firstItem"],
+      "states": ["open", "closed"],
+      "privacyClass": "ordinary",
+      "cadence": "both",
+      "promotion": "candidate-until-calibrated"
+    },
+    {
+      "caseId": "EDGE-NVDA-003",
+      "outcomeClass": "interaction",
+      "requiredCapabilities": ["keyboard"],
+      "targetRefs": ["search.seeAll"],
+      "states": ["suggestions"],
+      "privacyClass": "ordinary",
+      "cadence": "both",
+      "promotion": "candidate-until-calibrated"
+    },
+    {
+      "caseId": "EDGE-NVDA-004",
+      "outcomeClass": "announcement",
+      "requiredCapabilities": ["structured-node-assertions"],
+      "targetRefs": ["home.banner", "home.install", "home.collections"],
+      "states": ["initial"],
+      "privacyClass": "ordinary",
+      "cadence": "both",
+      "promotion": "candidate-until-calibrated"
+    },
+    {
+      "caseId": "EDGE-NVDA-005",
+      "outcomeClass": "announcement",
+      "requiredCapabilities": ["structured-node-assertions"],
+      "targetRefs": ["home.deepDive", "home.collectionsGroup"],
+      "states": ["initial"],
+      "privacyClass": "ordinary",
+      "cadence": "both",
+      "promotion": "candidate-until-calibrated"
+    },
+    {
+      "caseId": "EDGE-NVDA-006",
+      "outcomeClass": "structure",
+      "requiredCapabilities": ["table-navigation", "real-nvda"],
+      "targetRefs": ["docs.table"],
+      "states": ["initial"],
+      "privacyClass": "ordinary",
+      "cadence": "both",
+      "promotion": "candidate-until-calibrated"
+    },
+    {
+      "caseId": "EDGE-NVDA-007",
+      "outcomeClass": "announcement",
+      "requiredCapabilities": ["negative-assertions"],
+      "targetRefs": ["search.input"],
+      "states": ["empty", "suggestions"],
+      "privacyClass": "ordinary",
+      "cadence": "both",
+      "promotion": "candidate-until-calibrated"
+    },
+    {
+      "caseId": "EDGE-NVDA-008",
+      "outcomeClass": "announcement",
+      "requiredCapabilities": ["action-scoped-speech", "real-nvda"],
+      "targetRefs": ["search.option"],
+      "states": ["suggestions"],
+      "privacyClass": "ordinary",
+      "cadence": "both",
+      "promotion": "candidate-until-calibrated"
+    },
+    {
+      "caseId": "EDGE-NVDA-009",
+      "outcomeClass": "announcement",
+      "requiredCapabilities": ["structured-node-assertions"],
+      "targetRefs": ["search.clear"],
+      "states": ["populated"],
+      "privacyClass": "ordinary",
+      "cadence": "both",
+      "promotion": "candidate-until-calibrated"
+    },
+    {
+      "caseId": "EDGE-NVDA-010",
+      "outcomeClass": "announcement",
+      "requiredCapabilities": ["action-scoped-speech", "real-nvda"],
+      "targetRefs": ["search.status"],
+      "states": ["results", "no-results"],
+      "privacyClass": "ordinary",
+      "cadence": "both",
+      "promotion": "candidate-until-calibrated"
+    },
+    {
+      "caseId": "EDGE-NVDA-011",
+      "outcomeClass": "structure",
+      "requiredCapabilities": ["heading-navigation", "structured-node-assertions"],
+      "targetRefs": ["docs.heading"],
+      "states": ["route-inventory"],
+      "privacyClass": "ordinary",
+      "cadence": "both",
+      "promotion": "candidate-until-calibrated"
+    },
+    {
+      "caseId": "EDGE-NVDA-012",
+      "outcomeClass": "structure",
+      "requiredCapabilities": ["structured-node-assertions"],
+      "targetRefs": ["docs.diagram"],
+      "states": ["diagram"],
+      "privacyClass": "ordinary",
+      "cadence": "both",
+      "promotion": "candidate-until-calibrated"
+    },
+    {
+      "caseId": "EDGE-NVDA-013",
+      "outcomeClass": "announcement",
+      "requiredCapabilities": ["structured-node-assertions"],
+      "targetRefs": ["search.input", "search.shortcut"],
+      "states": ["empty"],
+      "privacyClass": "ordinary",
+      "cadence": "both",
+      "promotion": "candidate-until-calibrated"
+    },
+    {
+      "caseId": "EDGE-NVDA-014",
+      "outcomeClass": "announcement",
+      "requiredCapabilities": ["structured-node-assertions"],
+      "targetRefs": ["search.pageInput", "search.regionHeading"],
+      "states": ["refocus"],
+      "privacyClass": "ordinary",
+      "cadence": "both",
+      "promotion": "candidate-until-calibrated"
+    },
+    {
+      "caseId": "EDGE-NVDA-015",
+      "outcomeClass": "structure",
+      "requiredCapabilities": ["structured-node-assertions"],
+      "targetRefs": ["docs.footerGroup", "docs.tocGroup"],
+      "states": ["initial"],
+      "privacyClass": "ordinary",
+      "cadence": "both",
+      "promotion": "candidate-until-calibrated"
+    },
+    {
+      "caseId": "EDGE-NVDA-016",
+      "outcomeClass": "interaction",
+      "requiredCapabilities": ["keyboard"],
+      "targetRefs": ["docs.sidebar", "main"],
+      "states": ["navigation", "activated"],
+      "privacyClass": "ordinary",
+      "cadence": "both",
+      "promotion": "candidate-until-calibrated"
+    }
+  ]
+}

@@ -322,14 +322,14 @@ then carefully refined by our team of discerning human reviewers.*
 
 <!-- Reference Links -->
 [ai-planning-guide]: ./ai-planning-guide.md
-[capabilities]: ./capabilities/
-[capabilities-1]: ./capabilities/
+[capabilities]: ./capabilities/README.md
+[capabilities-1]: ./capabilities/README.md
 [comprehensive-scenario-mapping]: ./comprehensive-scenario-capability-mapping.md
 [contributing-documentation-guide]: ./contributing-documentation.md
-[contributing-guidelines]: ../contributing/
+[contributing-guidelines]: ../contributing/README.md
 [industry-scenarios-overview]: ./industry-scenarios-platform-capabilities.md
 [mapping-methodology]: ./scenario-capability-mapping-task-plan.md
-[project-planning-templates]: ./templates/
-[scenarios]: ./scenarios/
-[scenarios-1]: ./scenarios/
-[templates-guide]: ./templates/
+[project-planning-templates]: ./templates/README.md
+[scenarios]: ./scenarios/README.md
+[scenarios-1]: ./scenarios/README.md
+[templates-guide]: ./templates/README.md

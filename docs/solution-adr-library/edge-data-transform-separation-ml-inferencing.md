@@ -50,7 +50,7 @@ This ADR focuses on this requirement:
 
 The following diagram shows the interaction between the _Scoring Gateway_ and the other edge components:
 
-![Sequence diagram showing the interaction of edge components](./media/edge-data-transform-separation-ml-inferencing-diag.png)
+![Sequence diagram: devices publish to the MQTT broker, optional dataflows preprocess the data, and the scoring gateway caches it, calls the Azure ML inference router, and publishes the prediction](./media/edge-data-transform-separation-ml-inferencing-diag.png)
 
 The devices publish data to the Azure IoT Operations MQTT broker. This data is then optionally [preprocessed by Azure IoT Operations Dataflow](https://learn.microsoft.com/azure/iot-operations/connect-to-cloud/overview-dataflow) to map (filter, project), convert and enrich the data.
 The goal is to provide the right preprocessed (mapped, filtered, enriched, etc.) features required by the scoring endpoint. This preprocessed data is then published back to the MQTT broker to a different topic for preprocessed data.

@@ -758,8 +758,8 @@ then carefully refined by our team of discerning human reviewers.*
 
 <!-- Reference Links -->
 [ai-planning-assistant]: ./ai-planning-guide.md
-[capabilities-documentation]: ./capabilities/
+[capabilities-documentation]: ./capabilities/README.md
 [comprehensive-mapping]: ./comprehensive-scenario-capability-mapping.md
 [edge-ai-project-planning]: ./README.md
 [industry-overview]: ./industry-scenarios-platform-capabilities.md
-[scenarios-documentation]: ./scenarios/
+[scenarios-documentation]: ./scenarios/README.md

@@ -1,0 +1,448 @@
+---
+# Runtime accessibility evidence for the Edge AI documentation site.
+name: Runtime Accessibility
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  runtime-accessibility:
+    name: Runtime accessibility evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      HARNESS_DIR: .github/skills/accessibility/accessibility
+      RUNTIME_DIR: .github/skills/accessibility/accessibility/scripts/runtime_a11y
+      DOCS_DIR: docs/docusaurus
+      OUTPUT_ROOT: docs/docusaurus/a11y-output
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: |
+            docs/docusaurus/package-lock.json
+            .github/skills/accessibility/accessibility/scripts/runtime_a11y/package-lock.json
+
+      - name: Install Python harness
+        run: |
+          python -m pip install --disable-pip-version-check uv==0.11.12
+          uv sync --frozen --project "${HARNESS_DIR}"
+
+      - name: Install docs and runtime dependencies
+        run: |
+          npm ci --ignore-scripts --prefix "${DOCS_DIR}"
+          npm ci --ignore-scripts --omit=optional --prefix "${RUNTIME_DIR}"
+
+      - name: Run Python harness tests
+        working-directory: ${{ env.HARNESS_DIR }}
+        run: uv run pytest --cov-report=xml:coverage.xml
+
+      - name: Run Node harness tests
+        working-directory: ${{ env.HARNESS_DIR }}
+        run: node --test tests/runtime_a11y/runner
+
+      - name: Verify system Chrome
+        run: google-chrome --version
+
+      - name: Run browser smoke probes
+        working-directory: ${{ env.HARNESS_DIR }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2; do
+            if node --test tests/runtime_a11y/runner/probe-smoke; then
+              exit 0
+            fi
+            echo "::warning::Browser smoke probe failed on attempt ${attempt}; retrying once."
+            sleep 5
+          done
+          exit 1
+
+      - name: Build documentation site
+        working-directory: ${{ env.DOCS_DIR }}
+        run: npm run build
+
+      - name: Start documentation server
+        working-directory: ${{ env.DOCS_DIR }}
+        run: |
+          mkdir -p "${GITHUB_WORKSPACE}/${OUTPUT_ROOT}"
+          nohup node e2e/static-server.mjs > "${GITHUB_WORKSPACE}/docs/docusaurus/a11y-output/server.log" 2>&1 &
+          echo "DOCS_SERVER_PID=$!" >> "$GITHUB_ENV"
+          for attempt in $(seq 1 24); do
+            echo "Waiting for documentation server (attempt ${attempt}/24)."
+            if curl --fail --silent --show-error http://127.0.0.1:3001/edge-ai/ >/dev/null; then
+              exit 0
+            fi
+            sleep 5
+          done
+          cat "${GITHUB_WORKSPACE}/docs/docusaurus/a11y-output/server.log"
+          exit 1
+
+      - name: Run runtime probes
+        env:
+          PYTHONPATH: ${{ github.workspace }}/.github/skills/accessibility/accessibility/scripts
+          RUNTIME_A11Y_CONCURRENCY: "4"
+        working-directory: ${{ env.HARNESS_DIR }}
+        run: |
+          output="${GITHUB_WORKSPACE}/${OUTPUT_ROOT}/run-all.json"
+          mkdir -p "$(dirname "$output")"
+          uv run python -m runtime_a11y run-all \
+            --config "${GITHUB_WORKSPACE}/${DOCS_DIR}/a11y-runtime.config.json" \
+            --out "$output"
+
+      - name: Enforce runtime accessibility findings
+        working-directory: ${{ github.workspace }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          config = json.loads(Path(os.environ["DOCS_DIR"], "a11y-runtime.config.json").read_text(encoding="utf-8"))
+          payload = json.loads(Path(os.environ["OUTPUT_ROOT"], "run-all.json").read_text(encoding="utf-8"))
+          ratchet_surfaces = set(config.get("enforcement", {}).get("ratchetSurfaces", []))
+          core = {
+              "probe-axe",
+              "probe-dom-hygiene",
+              "probe-broken-links",
+              "probe-console-errors",
+              "probe-target-size",
+              "probe-contrast",
+              "probe-reflow-resize",
+          }
+          interaction = {
+              "probe-keyboard-traversal",
+              "probe-widget-keyboard",
+              "probe-live-region",
+              "probe-aria-tree",
+              "probe-virtual-sr",
+              "probe-real-sr",
+          }
+          blocking = []
+          advisory = []
+          for result in payload.get("results", []):
+              if result.get("status") != "fail":
+                  continue
+              probe = result.get("probeId")
+              if not probe:
+                  evidence = str(result.get("evidence", ""))
+                  probe = next(
+                      (candidate for candidate in core | interaction if evidence.startswith(f"{candidate} evaluated")),
+                      None,
+                  )
+              if probe in core or (probe in interaction and result.get("surfaceId") in ratchet_surfaces):
+                  blocking.append(f"{probe}: {result.get('criterionId')} ({result.get('surfaceId')}/{result.get('state')})")
+              elif probe in interaction:
+                  advisory.append(f"{probe}: {result.get('criterionId')} ({result.get('surfaceId')}/{result.get('state')})")
+          for finding in advisory:
+              print(f"::warning::{finding}")
+          if blocking:
+              raise SystemExit("Blocking accessibility findings:\n" + "\n".join(blocking))
+          print("No blocking runtime accessibility findings.")
+          PY
+
+      - name: Capture visual-review evidence
+        env:
+          PYTHONPATH: ${{ github.workspace }}/.github/skills/accessibility/accessibility/scripts
+        working-directory: ${{ env.HARNESS_DIR }}
+        run: |
+          set -euo pipefail
+          summary="${GITHUB_WORKSPACE}/${OUTPUT_ROOT}/visual-review-summary.json"
+          for attempt in 1 2; do
+            if uv run python -m runtime_a11y capture-visual-review \
+              --config "${GITHUB_WORKSPACE}/${DOCS_DIR}/a11y-runtime.config.json" \
+              --visual-surface homepage \
+              --visual-state desktop \
+              --out "$summary"; then
+              exit 0
+            fi
+            echo "::warning::Visual review capture failed on attempt ${attempt}; retrying once."
+            sleep 5
+            rm -f "$summary"
+          done
+          exit 1
+
+      - name: Verify design intent
+        env:
+          PYTHONPATH: ${{ github.workspace }}/.github/skills/accessibility/accessibility/scripts
+        working-directory: ${{ env.HARNESS_DIR }}
+        run: |
+          set -euo pipefail
+          mkdir -p "${GITHUB_WORKSPACE}/${OUTPUT_ROOT}/intent-validation"
+          shopt -s nullglob
+          records=("${GITHUB_WORKSPACE}/${DOCS_DIR}"/design-intent/*.intent.yaml)
+          if [ "${#records[@]}" -eq 0 ]; then
+            echo "::error::No design-intent records are committed."
+            exit 1
+          fi
+          for record in "${records[@]}"; do
+            name="$(basename "${record%.yaml}")"
+            uv run python -m runtime_a11y verify-intent \
+              --record "$record" \
+              --config "${GITHUB_WORKSPACE}/${DOCS_DIR}/a11y-runtime.config.json" \
+              --results "${GITHUB_WORKSPACE}/${OUTPUT_ROOT}/run-all.json" \
+              --out "${GITHUB_WORKSPACE}/${OUTPUT_ROOT}/intent-validation/${name}.json"
+          done
+
+      - name: Generate run context and state proofs
+        working-directory: ${{ github.workspace }}
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          import platform
+          import subprocess
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          root = Path(os.environ["GITHUB_WORKSPACE"])
+          output = root / os.environ["OUTPUT_ROOT"]
+          docs = root / os.environ["DOCS_DIR"]
+          source_revision = os.environ["GITHUB_SHA"]
+          run_id = f"run-{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}"
+          campaign_id = f"ci-{os.environ['GITHUB_RUN_ID']}"
+
+          def digest_path(path: Path) -> str:
+              return hashlib.sha256(path.read_bytes()).hexdigest()
+
+          def digest_paths(paths: list[Path]) -> str:
+              content = b""
+              for path in paths:
+                  content += path.as_posix().encode() + b"\0" + path.read_bytes()
+              return hashlib.sha256(content).hexdigest()
+
+          now = datetime.now(timezone.utc).isoformat()
+          assets = json.loads((docs / "a11y-evidence/asset-journeys.json").read_text(encoding="utf-8"))
+          results = json.loads((output / "run-all.json").read_text(encoding="utf-8"))
+          runtime = {
+              "schemaVersion": "1.0.0",
+              "runId": run_id,
+              "campaignId": campaign_id,
+              "composedAt": now,
+              "sourceRevision": source_revision,
+              "buildDigest": digest_path(docs / "build/index.html"),
+              "configDigest": digest_path(docs / "a11y-runtime.config.json"),
+              "fixtureDigest": digest_path(docs / "static/accessibility/screen-reader-calibration.html"),
+              "lockfileDigest": digest_paths([docs / "package-lock.json"]),
+              "toolDigest": digest_paths([docs / "package.json"]),
+              "harnessDigest": digest_path(root / ".github/skills/accessibility/accessibility/uv.lock"),
+              "mappingDigest": digest_paths([
+                  docs / "a11y-evidence/asset-journeys.json",
+                  docs / "a11y-evidence/requirement-methods.json",
+                  docs / "a11y-evidence/evidence-scope.json",
+              ]),
+              "environment": {
+                  "class": "linux-ci",
+                  "operatingSystem": platform.platform(),
+                  "browser": subprocess.run(["google-chrome", "--version"], check=True, capture_output=True, text=True).stdout.strip(),
+                  "locale": "en-US",
+                  "viewport": "1440x900",
+                  "inputModes": ["keyboard"],
+              },
+          }
+          (output / "run-context.json").write_text(json.dumps(runtime, indent=2) + "\n", encoding="utf-8")
+
+          run_keys = {(run.get("surfaceId"), run.get("state")) for run in results.get("runs", [])}
+          proofs = []
+          for journey in assets["journeys"]:
+              proved = (journey.get("surfaceId"), journey["state"]) in run_keys
+              proofs.append({
+                  "schemaVersion": "1.0.0",
+                  "proofId": f"proof-{journey['journeyId']}",
+                  "runId": run_id,
+                  "journeyId": journey["journeyId"],
+                  "fixtureId": journey["fixtureId"],
+                  "state": journey["state"],
+                  "status": "PROVED" if proved else "UNRESOLVED",
+                  "expected": "Production route reached in the declared interaction state",
+                  "observed": "Runtime run reached the route" if proved else "Runtime run did not reach the route",
+                  "steps": [{"action": "navigate"}, {"action": "assert"}],
+                  "artifactIds": [],
+              })
+          (output / "state-proofs.json").write_text(json.dumps(proofs, indent=2) + "\n", encoding="utf-8")
+          PY
+
+      - name: Compose accessibility evidence
+        env:
+          PYTHONPATH: ${{ github.workspace }}/.github/skills/accessibility/accessibility/scripts
+        working-directory: ${{ env.HARNESS_DIR }}
+        run: |
+          visual_manifest="$(
+            find "${GITHUB_WORKSPACE}/${OUTPUT_ROOT}/visual-review" -name manifest.json -type f -print -quit
+          )"
+          if [ -z "$visual_manifest" ]; then
+            echo "::error::Visual review did not produce a manifest."
+            exit 1
+          fi
+          uv run python -m runtime_a11y compose-evidence \
+            --asset-catalog "${GITHUB_WORKSPACE}/${DOCS_DIR}/a11y-evidence/asset-journeys.json" \
+            --requirement-catalog "${GITHUB_WORKSPACE}/${DOCS_DIR}/a11y-evidence/requirement-methods.json" \
+            --scope "${GITHUB_WORKSPACE}/${DOCS_DIR}/a11y-evidence/evidence-scope.json" \
+            --run-context "${GITHUB_WORKSPACE}/${OUTPUT_ROOT}/run-context.json" \
+            --source "${GITHUB_WORKSPACE}/${OUTPUT_ROOT}/run-all.json" \
+            --source "$visual_manifest" \
+            --state-proofs "${GITHUB_WORKSPACE}/${OUTPUT_ROOT}/state-proofs.json" \
+            --artifact-root "$(dirname "$visual_manifest")" \
+            --out "${GITHUB_WORKSPACE}/${OUTPUT_ROOT}/evidence-bundle.json" \
+            --require-completeness automated
+
+      - name: Emit accessibility validation manifest
+        env:
+          PYTHONPATH: ${{ github.workspace }}/.github/skills/accessibility/accessibility/scripts
+        working-directory: ${{ github.workspace }}
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          import platform
+          import subprocess
+          from pathlib import Path
+
+          root = Path(os.environ["GITHUB_WORKSPACE"])
+          output = root / os.environ["OUTPUT_ROOT"]
+          bundle = output / "evidence-bundle.json"
+          bundle_digest = hashlib.sha256(bundle.read_bytes()).hexdigest()
+          source_revision = os.environ["GITHUB_SHA"]
+          diff_input = subprocess.run(
+              ["git", "diff", "--binary", f"{source_revision}^", source_revision],
+              check=True,
+              capture_output=True,
+          ).stdout
+          generated = []
+          for path in sorted(output.rglob("*.json")):
+              if path.is_file():
+                  generated.append({
+                      "path": path.relative_to(root).as_posix(),
+                      "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+                  })
+          payload = {
+              "revision": {
+                  "sourceRevision": source_revision,
+                  "diffDigest": hashlib.sha256(diff_input).hexdigest(),
+                  "tracked": True,
+                  "branch": os.environ.get("GITHUB_REF_NAME", ""),
+              },
+              "environment": {
+                  "operatingSystem": platform.platform(),
+                  "toolVersions": {
+                      "node": subprocess.run(["node", "--version"], check=True, capture_output=True, text=True).stdout.strip(),
+                      "python": platform.python_version(),
+                      "uv": subprocess.run(["uv", "--version"], check=True, capture_output=True, text=True).stdout.strip(),
+                  },
+              },
+              "commands": [{
+                  "commandId": "runtime-accessibility",
+                  "command": "pytest, node --test, run-all, verify-intent, visual review, compose-evidence",
+                  "workingDirectory": ".",
+                  "status": "passed",
+                  "resultArtifactDigest": bundle_digest,
+              }],
+              "generatedInventory": generated,
+              "untrackedDeliverables": [],
+              "assistiveTechnologySample": {
+                  "advisory": True,
+                  "journeys": [
+                      "search-keyboard-reachability",
+                      "search-status-announcement",
+                  ],
+                  "boundary": "Real NVDA is a local Windows lane; Linux CI never treats scripted NVDA as human screen-reader evidence.",
+              },
+          }
+          (output / "validation-input.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+          PY
+          uv run --project "${HARNESS_DIR}" python "${GITHUB_WORKSPACE}/${HARNESS_DIR}/scripts/runtime_a11y/__main__.py" \
+            emit-validation-manifest \
+            --input "${GITHUB_WORKSPACE}/${OUTPUT_ROOT}/validation-input.json" \
+            --out "${GITHUB_WORKSPACE}/${OUTPUT_ROOT}/accessibility-validation-manifest.json" \
+            --schema-report "${GITHUB_WORKSPACE}/${OUTPUT_ROOT}/schema-validation-report.json"
+
+      - name: Stage retained accessibility evidence
+        working-directory: ${{ github.workspace }}
+        run: |
+          staging="${OUTPUT_ROOT}/retained"
+          temp="$(mktemp -d "${OUTPUT_ROOT}/.retained.XXXXXX")"
+          python - "$temp" <<'PY'
+          import json
+          import shutil
+          import sys
+          from pathlib import Path
+
+          root = Path.cwd()
+          output = root / "docs/docusaurus/a11y-output"
+          staging = Path(sys.argv[1])
+          sources = {
+              "evidence-bundle.json": output / "evidence-bundle.json",
+              "accessibility-validation-manifest.json": output / "accessibility-validation-manifest.json",
+              "schema-validation-report.json": output / "schema-validation-report.json",
+          }
+          bundle = json.loads(sources["evidence-bundle.json"].read_text(encoding="utf-8"))
+          summary = {
+              "classification": (
+                  "complete"
+                  if bundle["scopeCompleteness"]["automatedCollection"] == "complete"
+                  and bundle["scopeCompleteness"]["reviewerEvidence"] in {"not-required", "complete"}
+                  else "incomplete"
+              ),
+              "bundleDigest": bundle["bundleDigest"],
+              "runId": bundle["runManifest"]["runId"],
+              "scopeCompleteness": bundle["scopeCompleteness"],
+              "nonAttestation": bundle["nonAttestation"],
+          }
+          (staging / "composition-summary.json").write_text(
+              json.dumps(summary, indent=2, sort_keys=True) + "\n",
+              encoding="utf-8",
+          )
+          for name, source in sources.items():
+              if not source.is_file():
+                  raise SystemExit(f"Missing retained evidence: {source}")
+              shutil.copyfile(source, staging / name)
+          allowed = set(sources) | {"composition-summary.json"}
+          staged = {entry.name for entry in staging.iterdir()}
+          if staged != allowed:
+              raise SystemExit(f"Unexpected retained evidence: {sorted(staged - allowed)}")
+          PY
+          rm -rf "$staging"
+          mv "$temp" "$staging"
+
+      - name: Upload harness coverage to Codecov
+        if: always()
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          use_oidc: true
+          files: ${{ env.HARNESS_DIR }}/coverage.xml
+          flags: accessibility-harness
+          fail_ci_if_error: true
+
+      - name: Upload retained accessibility evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: accessibility-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: docs/docusaurus/a11y-output/retained
+          retention-days: 30
+
+      - name: Stop documentation server
+        if: always()
+        run: |
+          if [ -n "${DOCS_SERVER_PID:-}" ]; then
+            kill "${DOCS_SERVER_PID}" 2>/dev/null || true
+          fi

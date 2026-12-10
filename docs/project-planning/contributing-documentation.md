@@ -241,11 +241,11 @@ then carefully refined by our team of discerning human reviewers.*
 <!-- markdownlint-enable MD036 -->
 
 <!-- Reference Links -->
-[capabilities]: ./capabilities/
-[capabilities-folder]: ./capabilities/
+[capabilities]: ./capabilities/README.md
+[capabilities-folder]: ./capabilities/README.md
 [capability-description]: ./templates/capability-description-template.md
 [capability-description-template]: ./templates/capability-description-template.md
 [capability-group-description]: ./templates/capability-group-description-template.md
 [capability-group-description-template]: ./templates/capability-group-description-template.md
-[scenarios]: ./scenarios/
-[scenarios-folder]: ./scenarios/
+[scenarios]: ./scenarios/README.md
+[scenarios-folder]: ./scenarios/README.md

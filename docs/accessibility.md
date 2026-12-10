@@ -1,150 +1,145 @@
 ---
 title: Accessibility Statement
-description: '**Last Updated:** June 2, 2025'
+description: Edge AI documentation accessibility scope, self-assessment, evidence, limitations, and feedback route
 author: Edge AI Team
-ms.date: 2025-06-06
+ms.date: 2026-12-10
 ms.topic: reference
 keywords:
-  - accessibility statement
-  - wcag compliance
-  - web accessibility
-  - screen reader support
+  - accessibility
+  - wcag 2.2 aa
+  - screen reader
   - keyboard navigation
-  - aria labels
-  - digital accessibility
-  - accessibility standards
   - inclusive design
-  - accessibility testing
-  - section 508
-  - ada compliance
-  - accessibility features
   - assistive technology
-estimated_reading_time: 3
+estimated_reading_time: 5
 ---
 
-## Our Commitment to Accessibility
+## Our commitment
 
-The Edge AI Platform Documentation is committed to ensuring digital accessibility for people with accessibility needs. We are continually improving the user experience for everyone and applying the relevant accessibility standards.
+This page records Edge AI's repository-maintained self-assessment of the
+documentation site against Web Content Accessibility Guidelines (WCAG) 2.2 at
+Level AA. It is not an independent audit, Accessibility Conformance Report,
+VPAT, regulatory determination, or a claim that every assistive-technology and
+browser combination has been tested.
 
-## Conformance Status
+For the six scoped surfaces and their declared states, the 2026-12-10 evidence
+bundle records 47 `PASS` cells and one visual-review `CANT_TELL` cell. WCAG 2.2
+AA is claimed only for a criterion with passing evidence for its recorded
+method. The unresolved visual cell is not counted as a pass or a conformance
+claim.
 
-This website strives to conform to the [Web Content Accessibility Guidelines (WCAG) 2.1](https://www.w3.org/WAI/WCAG21/quickref/) at the AA level. These guidelines explain how to make web content more accessible to people with accessibility needs, and make content user-friendly for everyone.
+## Accessibility capabilities
 
-### Compliance Level
+The site includes:
 
-We aim to achieve **WCAG 2.1 Level AA** compliance across all documentation pages.
+- Keyboard-operable navigation, skip link, sidebar disclosures, navbar Topics
+  menu, table of contents, search, tables, Mermaid diagrams, and image zoom.
+- Focus movement to the main landmark after client navigation.
+- Persistent link underlines and a dual-band visible keyboard-focus indicator.
+- Preference-aware light and dark themes, forced-colors support, and reduced
+  motion.
+- Responsive layouts for 320 CSS pixels, browser zoom, and text spacing.
+- Accessible names and roles for search, diagrams, tables, cards, and site
+  landmarks.
+- Search result-count announcements from a status region inside the main
+  landmark.
+- Text alternatives for informational images and descriptions for Mermaid
+  diagrams.
 
-## Accessibility Features
+## Automated validation
 
-### Navigation and Structure
+The repository runs these blocking checks:
 
-- **Skip Navigation Links**: Jump directly to main content, navigation, or table of contents
-- **Keyboard Navigation**: Full keyboard support for all interactive elements
-- **ARIA Landmarks**: Proper semantic markup for screen readers
-- **Heading Hierarchy**: Logical heading structure for easy navigation
+- JSX accessibility lint, type checking, and label-registry consistency.
+- 346 Jest behavior tests across 26 suites with 99.14 percent statement
+  coverage; the accessible `jest-axe` checks exceed the 80 percent global
+  threshold over `src/**/*.{ts,tsx}`.
+- Mermaid source validation for exactly one title and description per diagram.
+- A strict Docusaurus build that fails on broken links, anchors, and Markdown
+  links.
+- 475 Playwright cases passing with five intentional skips. The journeys cover
+  axe, structure, keyboard, focus, color modes, forced colors, contrast,
+  target size, reflow, text zoom, text spacing, search, sidebar behavior,
+  tables, diagrams, and image zoom.
+- The vendored runtime harness passes 600 Python tests at 95.05 percent
+  coverage and 241 Node tests. Its scoped run executes 234 probe runs and emits
+  564 results with no `fail` and no quarantined operational failure.
+- All six design-intent records pass verification. The evidence composer
+  resolves all 48 expected cells with no conflicts.
 
-### Visual Accessibility
+Automated checks detect only what their methods can observe. A pass from one
+automated method is not treated as proof for a criterion that requires human
+judgment.
 
-- **High Contrast Support**: Automatic detection and support for high contrast preferences
-- **Focus Indicators**: Clear visual focus indicators for keyboard navigation
-- **Responsive Design**: Mobile-friendly layout that works across all devices
-- **Scalable Text**: Support for browser zoom up to 200%
+## Visual and interaction parity
 
-### Screen Reader Support
+Paired 2026-12-09 captures compare Edge AI and HVE Core on the home,
+documentation, and search surfaces at desktop and 320 CSS pixel widths in
+light, dark, and forced-colors modes. Both sites retain the same MS Learn
+navigation, hero, card, content, search, and adaptive-mode system. Differences
+are intentional Edge AI content, titles, navigation destinations, and card
+inventory.
 
-- **ARIA Labels**: Comprehensive ARIA labeling for all interactive elements
-- **Alternative Text**: Descriptive alt text for all informational images
-- **Live Regions**: Dynamic content announcements for screen readers
-- **Table Headers**: Proper table markup with headers and captions
+The paired captures are visual review evidence, not a pixel-diff gate. Keyboard,
+focus, responsive, and virtual-screen-reader journeys are covered by the
+Playwright and runtime evidence; real assistive-technology review remains a
+separate local lane.
 
-### Motion and Animation
+## Manual validation
 
-- **Reduced Motion**: Respects `prefers-reduced-motion` settings
-- **Optional Animations**: Non-essential animations can be disabled
+Qualified reviewers use the
+[manual accessibility validation guide](accessibility-manual-validation.md) to
+cover meaning, cognitive load, focus visibility, and visual review.
 
-## Keyboard Shortcuts
+Real NVDA calibration is a local Windows lane and has not been executed for
+this implementation. Follow the
+[real screen-reader calibration guide](accessibility-real-screen-reader.md) and
+retain the schema-valid output with the pull request or release that cites it.
+Linux CI records this lane as local-only evidence; it does not substitute a
+scripted screen reader for a human NVDA session.
 
-The following keyboard shortcuts are available throughout the documentation:
+## Known limitations
 
-- **Alt + S**: Focus on search box
-- **Alt + M**: Jump to main content
-- **Alt + T**: Jump to table of contents
-- **Tab**: Navigate through interactive elements
-- **Enter/Space**: Activate buttons and links
+- The current evidence does not include a real NVDA session. The 17 authored
+  calibration cases support a future pinned Windows, Chrome, NVDA, and profile
+  run; they do not establish behavior on every screen reader, browser,
+  operating system, or mobile platform.
+- Runtime probes that can only inform a criterion are recorded as advisory
+  evidence. Input purpose, use of color, name-in-label, link purpose, and
+  visual meaning require additional review.
+- Third-party services linked from the site are outside this repository's
+  conformance scope.
+- The home-page desktop visual-review cell remains `CANT_TELL`. Its screenshot,
+  trace, and geometry measurements are retained, but clipped-text and overlap
+  candidates are unresolved until a qualified reviewer records an outcome.
 
-## Known Issues and Limitations
+## Evidence and non-attestation
 
-We are aware of the following accessibility issues and are working to address them:
+Runtime evidence is written under the ignored
+`docs/docusaurus/a11y-output/` directory and, in CI, only the allowlisted
+retained evidence bundle, validation manifest, schema report, and composition
+summary are uploaded.
 
-- Some third-party embedded content may not fully conform to WCAG 2.1 AA
-- Code syntax highlighting may have insufficient color contrast in some themes
-- Dynamic content loading may occasionally interrupt screen reader flow
+The evidence tooling and this statement are not a substitute for independent
+expert review. Evidence bundles do not authorize external conformance,
+procurement, regulatory, or customer claims.
 
-## Testing and Validation
+## Report an accessibility issue
 
-This documentation has been tested with:
+Create an
+[accessibility issue](https://github.com/microsoft/edge-ai/issues/new?template=accessibility.yml).
+Include the public page, exact reproduction steps, browser and operating system,
+assistive technology, expected behavior, and the barrier's impact. Remove
+credentials and personal or restricted data before submitting evidence.
 
-### Screen Readers
+Support response targets are documented in
+[SUPPORT.md](https://github.com/microsoft/edge-ai/blob/main/SUPPORT.md).
 
-- **NVDA** (Windows)
-- **JAWS** (Windows)
-- **VoiceOver** (macOS/iOS)
-- **TalkBack** (Android)
+## Standards and resources
 
-### Browsers
-
-- **Chrome** (latest version)
-- **Firefox** (latest version)
-- **Safari** (latest version)
-- **Edge** (latest version)
-
-### Accessibility Tools
-
-- **axe DevTools**
-- **WAVE Web Accessibility Evaluator**
-- **Lighthouse Accessibility Audit**
-- **Keyboard-only navigation testing**
-
-## Feedback and Support
-
-We welcome your feedback on the accessibility of the Edge AI Platform Documentation. Please let us know if you encounter accessibility barriers:
-
-### Report Accessibility Issues
-
-- **GitHub Issues**: [Create an accessibility issue](https://github.com/Microsoft/edge-ai/issues/new?labels=accessibility&template=accessibility.md)
-- **Email**: [accessibility@microsoft.com](mailto:accessibility@microsoft.com)
-
-### Response Timeline
-
-We aim to respond to accessibility feedback within:
-
-- **Critical issues**: 1-2 business days
-- **Major issues**: 3-5 business days
-- **Minor issues**: 1-2 weeks
-
-## Continuous Improvement
-
-We are committed to continuously improving accessibility through:
-
-1. **Regular Audits**: Quarterly accessibility audits using automated and manual testing
-2. **User Testing**: Incorporating feedback from users with accessibility needs
-3. **Staff Training**: Ongoing accessibility training for our core development teams
-4. **Standard Updates**: Staying current with evolving accessibility standards
-
-## Additional Resources
-
-### Microsoft Accessibility
-
-Learn more about Microsoft's commitment to accessibility:
-
+- [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
+- [WAI-ARIA Authoring Practices Guide](https://www.w3.org/WAI/ARIA/apg/)
 - [Microsoft Accessibility](https://www.microsoft.com/accessibility)
-- [Azure Accessibility Conformance Reports](https://learn.microsoft.com/compliance/regulatory/offering-wcag-2-1)
-
-### Accessibility Guides
-
-- [Web Accessibility Initiative (WAI)](https://www.w3.org/WAI/)
-- [WebAIM](https://webaim.org/)
-- [A11y Project](https://www.a11yproject.com/)
 
 ---
 

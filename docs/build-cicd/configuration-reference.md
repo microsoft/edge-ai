@@ -127,9 +127,9 @@ Code quality validation is handled through individual Azure DevOps lint template
 
 ### Configuration files
 
-| File                                      | Purpose                                  | Documentation                        |
-|-------------------------------------------|------------------------------------------|--------------------------------------|
-| [`docsify-url-config.js`][docsify-config] | Docsify documentation site configuration | [Build Scripts Guide][build-scripts] |
+| File                    | Purpose                                  | Documentation                        |
+|-------------------------|------------------------------------------|--------------------------------------|
+| `docsify-url-config.js` | Docsify documentation site configuration | [Build Scripts Guide][build-scripts] |
 
 ### Build automation
 
@@ -173,39 +173,38 @@ Configuration files are automatically used by:
 - [GitHub Actions Guide][github-actions-guide] - GitHub workflow documentation
 
 <!-- Reference Links -->
-[azure-pipelines]: /azure-pipelines.yml
-[azdo-templates]: /.azdo/templates/
-[matrix-template]: /.azdo/templates/matrix-folder-check-template.yml
-[application-build-template]: /.azdo/templates/application-build-template.yaml
-[terraform-test]: /.azdo/templates/cluster-test-terraform-template.yml
-[bicep-docs]: /.azdo/templates/docs-check-bicep-template.yml
-[docs-validation-template]: /.azdo/templates/docs-validation-template.yml
-[checkov-template]: /.azdo/templates/checkov-template.yml
-[aio-version-template]: /.azdo/templates/aio-version-checker-template.yml
-[resource-provider-template]: /.azdo/templates/resource-provider-pwsh-tests-template.yml
-[wiki-update-template]: /.azdo/templates/wiki-update-template.yml
-[github-workflows]: /.github/workflows/
-[github-actions]: /.github/actions/
-[gh-terraform]: /.github/workflows/cluster-test-terraform.yml
-[gh-terraform-docs]: /.github/workflows/docs-check-terraform.yml
-[gh-bicep-docs]: /.github/workflows/docs-check-bicep.yml
-[gh-aio-version]: /.github/workflows/aio-version-checker.yml
-[ps-settings]: /PSScriptAnalyzerSettings.psd1
-[cspell-config]: /.cspell.json
-[checkov-config]: /.checkov.yml
-[container-scan]: /scripts/security/Invoke-ContainerSecurityScan.ps1
-[security-gate]: /scripts/security/Invoke-SecurityGate.ps1
-[report-comp]: /scripts/security/Invoke-SecurityReportCompression.ps1
-[bicep-config]: /bicepconfig.json
-[tf-docs-config]: /.terraform-docs.yml
-[package-json]: /package.json
-[requirements]: /requirements.txt
-[cargo-config]: /src/500-application/**/**/**/Cargo.toml
-[docsify-config]: /docsify-url-config.js
+[azure-pipelines]: https://github.com/microsoft/edge-ai/blob/main/azure-pipelines.yml
+[azdo-templates]: https://github.com/microsoft/edge-ai/tree/main/.azdo/templates
+[matrix-template]: https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/matrix-folder-check-template.yml
+[application-build-template]: https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/application-build-template.yaml
+[terraform-test]: https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/cluster-test-terraform-template.yml
+[bicep-docs]: https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/docs-check-bicep-template.yml
+[docs-validation-template]: https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/docs-validation-template.yml
+[checkov-template]: https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/checkov-template.yml
+[aio-version-template]: https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/aio-version-checker-template.yml
+[resource-provider-template]: https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/resource-provider-pwsh-tests-template.yml
+[wiki-update-template]: https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/wiki-update-template.yml
+[github-workflows]: https://github.com/microsoft/edge-ai/tree/main/.github/workflows
+[github-actions]: https://github.com/microsoft/edge-ai/tree/main/.github/actions
+[gh-terraform]: https://github.com/microsoft/edge-ai/blob/main/.github/workflows/cluster-test-terraform.yml
+[gh-terraform-docs]: https://github.com/microsoft/edge-ai/blob/main/.github/workflows/docs-check-terraform.yml
+[gh-bicep-docs]: https://github.com/microsoft/edge-ai/blob/main/.github/workflows/docs-check-bicep.yml
+[gh-aio-version]: https://github.com/microsoft/edge-ai/blob/main/.github/workflows/aio-version-checker.yml
+[ps-settings]: https://github.com/microsoft/edge-ai/blob/main/PSScriptAnalyzerSettings.psd1
+[cspell-config]: https://github.com/microsoft/edge-ai/blob/main/.cspell.json
+[checkov-config]: https://github.com/microsoft/edge-ai/blob/main/.checkov.yml
+[container-scan]: https://github.com/microsoft/edge-ai/blob/main/scripts/security/Invoke-ContainerSecurityScan.ps1
+[security-gate]: https://github.com/microsoft/edge-ai/blob/main/scripts/security/Invoke-SecurityGate.ps1
+[report-comp]: https://github.com/microsoft/edge-ai/blob/main/scripts/security/Invoke-SecurityReportCompression.ps1
+[bicep-config]: https://github.com/microsoft/edge-ai/blob/main/bicepconfig.json
+[tf-docs-config]: https://github.com/microsoft/edge-ai/blob/main/.terraform-docs.yml
+[package-json]: https://github.com/microsoft/edge-ai/blob/main/package.json
+[requirements]: https://github.com/microsoft/edge-ai/blob/main/requirements.txt
+[cargo-config]: https://github.com/microsoft/edge-ai/tree/main/src/500-application
 [build-scripts]: build-scripts.md
 [best-practices]: ci-cd-best-practices.md
 [security-guide]: security-scanning.md
-[template-docs]: templates/
+[template-docs]: ./templates/README.md
 [azure-devops-guide]: azure-devops.md
 [github-actions-guide]: github-actions.md
 

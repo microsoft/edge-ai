@@ -56,10 +56,10 @@ End-to-end deployment walkthroughs for specific use cases combining multiple com
 
 ## 🎓 Accelerate Your Learning
 
-**New to edge AI development?** Our [Learning Platform](../../learning/) provides hands-on training:
+**New to edge AI development?** Our [Learning Platform](https://github.com/microsoft/edge-ai/tree/cbb8cb91371b739bbec42fef1a167df9ea086b43/learning) provides hands-on training:
 
-- **🥋 [Katas](../../learning/katas/)**: Focused practice exercises (**15-45 minutes**)
-- **🧪 [Training Labs](../../learning/training-labs/)**: Comprehensive hands-on experiences (**2-8 hours**)
+- **🥋 [Katas](https://github.com/microsoft/edge-ai/tree/cbb8cb91371b739bbec42fef1a167df9ea086b43/learning/katas)**: Focused practice exercises (**15-45 minutes**)
+- **🧪 [Training Labs](https://github.com/microsoft/edge-ai/tree/cbb8cb91371b739bbec42fef1a167df9ea086b43/learning/training-labs)**: Comprehensive hands-on experiences (**2-8 hours**)
 - **🤖 AI Coaching**: Built-in VS Code coaching prompts for discovery-based learning
 
 **🚀 Quick Start Documentation & Learning:**
@@ -91,11 +91,11 @@ This opens the documentation with both the main docs and the interactive **Learn
 1. **Explore [Blueprints](https://github.com/microsoft/edge-ai/tree/main/blueprints/)** - Ready-to-deploy solutions
 2. **Browse [Components](https://github.com/microsoft/edge-ai/tree/main/src/)** - Reusable infrastructure building blocks
 3. **Join [Discussions](https://github.com/microsoft/edge-ai/discussions)** - Connect with the community
-4. **Check [Contributing Guide](../contributing/)** - Learn how to contribute
+4. **Check [Contributing Guide](../contributing/README.md)** - Learn how to contribute
 
 ## 🆘 Need Help?
 
-- 📖 [Complete Documentation](../) - Comprehensive guides and references
+- 📖 [Complete Documentation](../README.md) - Comprehensive guides and references
 - 🐛 [Issue Tracker](https://github.com/microsoft/edge-ai/issues) - Report problems
 - 💬 [Discussions](https://github.com/microsoft/edge-ai/discussions) - Ask questions and share ideas
 - 📧 [Support](https://github.com/microsoft/edge-ai/blob/main/SUPPORT.md) - Get additional support

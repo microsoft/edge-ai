@@ -174,8 +174,8 @@ Common issues and their solutions:
 
 ## Related Templates
 
-- Docs Check Template: [YAML](/.azdo/templates/docs-check-terraform-template.yml) | [Documentation](./docs-check-terraform-template.md) - Ensures documentation follows standards
-- Matrix Folder Check Template: [YAML](/.azdo/templates/matrix-folder-check-template.yml) | [Documentation](./matrix-folder-check-template.md) - Detects changes in documentation files
+- Docs Check Template: [YAML](https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/docs-check-terraform-template.yml) | [Documentation](./docs-check-terraform-template.md) - Ensures documentation follows standards
+- Matrix Folder Check Template: [YAML](https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/matrix-folder-check-template.yml) | [Documentation](./matrix-folder-check-template.md) - Detects changes in documentation files
 
 ## Learn More
 
@@ -184,7 +184,7 @@ Common issues and their solutions:
 - [Azure DevOps Pipeline YAML Schema](https://learn.microsoft.com/azure/devops/pipelines/yaml-schema/)
 - [Git Operations in Azure Pipelines](https://learn.microsoft.com/azure/devops/pipelines/scripts/git-commands)
 - [Documentation Best Practices](https://learn.microsoft.com/style-guide/)
-- [Repository Structure Guide](/README.md)
+- [Repository Structure Guide](../../../README.md)
 
 ---
 

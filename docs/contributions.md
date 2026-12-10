@@ -21,6 +21,8 @@ The following chart shows the trend of PRs created and completed each month.
 ``` mermaid
 
 xychart-beta
+    accTitle: Monthly pull request activity
+    accDescr: Line chart of pull requests created and completed per month from April to October 2025. Created: 50, 56, 35, 13, 13, 35, 1. Completed: 49, 47, 27, 11, 14, 23, 5.
     title "Monthly PR Activity Trends"
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#FF6384, #36A2EB"}}}}%%
     x-axis ["Apr 2025", "May 2025", "Jun 2025", "Jul 2025", "Aug 2025", "Sep 2025", "Oct 2025"]
@@ -43,6 +45,8 @@ This chart shows PR completion trends by week (Monday-Friday work weeks).
 ``` mermaid
 
 xychart-beta
+    accTitle: Weekly completed pull requests
+    accDescr: Bar chart of pull requests completed in each of the last 26 weeks, ranging from 0 to 22 per week, with the highest activity in the earlier weeks.
     title "Weekly PR Completion Activity (Last 26 Weeks)"
     x-axis ["13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40"]
     y-axis "Number of PRs"
@@ -56,6 +60,8 @@ The size of a PR significantly impacts how long it takes to review and merge.
 ``` mermaid
 
 xychart-beta
+    accTitle: Average days to complete by pull request size
+    accDescr: Bar chart of average completion time: small pull requests (5 files or fewer) 2.5 days, medium (6 to 20 files) 2.9 days, large (more than 20 files) 6.3 days.
     title "Average Days to Complete by PR Size"
     x-axis ["Small (≤5 files)", "Medium (6-20 files)", "Large (>20 files)"]
     y-axis "Days" 2 --> 7.3
@@ -67,6 +73,8 @@ xychart-beta
 ``` mermaid
 
 pie showData
+    accTitle: Pull request completion time distribution
+    accDescr: Pie chart of completion times: 143 under 1 day, 103 in 1 to 3 days, 62 in 4 to 7 days, and 40 over 7 days.
     title "PR Completion Time Distribution"
     "Under 1 Day" : 143
     "1-3 Days" : 103
@@ -81,6 +89,8 @@ The following chart shows the trend of SLO compliance percentage over time (48 h
 ``` mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#4BC0C0, #FF6384"}}}}%%
 xychart-beta
+    accTitle: Weekly SLO compliance and pull request closure
+    accDescr: Combined chart by week: a line shows SLO compliance, mostly 100 percent with occasional dips to about 88 percent, and bars show the percentage of pull requests closed each week.
     title "Weekly SLO Compliance and PR Closure"
     x-axis ["41", "42", "43", "44", "45", "46", "47", "48", "49", "50", "51", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40"]
     y-axis "Percentage" 0 --> 100
@@ -102,6 +112,8 @@ The following chart shows PR complexity metrics over time:
 ``` mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#4BC0C0, #FF6384, #36A2EB, #9966FF, #FFCE56"}}}}%%
 xychart-beta
+    accTitle: Pull request complexity and contributors
+    accDescr: Line chart by month from October 2024 onward of scaled average files changed, average days to complete, average files per day, average lines per day, and total contributors; the table below the chart lists the values.
     title "PR Complexity and Contributors"
 x-axis ["Oct 2024", "Nov 2024", "Dec 2024", "Jan 2025", "Feb 2025", "Mar 2025", "Apr 2025", "May 2025", "Jun 2025", "Jul 2025", "Aug 2025", "Sep 2025", "Oct 2025"]
 y-axis "Value (scaled)" 0 --> 330
@@ -222,6 +234,8 @@ This chart shows the pattern of new vs. returning contributors over time:
 ``` mermaid
 
 xychart-beta
+    accTitle: New and returning contributors
+    accDescr: Line chart by month from April to October 2025. New contributors: 3, 4, 2, 0, 3, 3, 0. Returning contributors: 8, 14, 7, 5, 6, 8, 1.
     title "Contributor Trends: New vs. Returning"
     x-axis ["Apr 2025", "May 2025", "Jun 2025", "Jul 2025", "Aug 2025", "Sep 2025", "Oct 2025"]
     y-axis "Number of Contributors"
@@ -268,6 +282,8 @@ The xy-chart below tracks how development focus areas have evolved over time in 
 ``` mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#9966FF, #FF6384, #36A2EB, #FF9F40, #4BC0C0, #F58220, #C9CBCF"}}}}%%
 xychart-beta
+    accTitle: Focus area trends
+    accDescr: Line chart of the share of monthly pull requests by focus area from March to October 2025, on a log scale; features stay the largest share, between 54 and 100 percent, and CI/CD rises to 80 percent or more by the end.
     title "Focus Area Trends Over Time (% of monthly PRs)"
     x-axis ["Mar 2025", "Apr 2025", "May 2025", "Jun 2025", "Jul 2025", "Aug 2025", "Sep 2025", "Oct 2025"]
     y-axis "Percentage of PRs (log scale)" 1 --> 100
@@ -299,7 +315,6 @@ Scenarios are weighted by the number of industry customers requiring them. This 
 Scenario -> Capability -> Implementation/Feature
 
 ``` mermaid
-
 ---
 config:
   sankey:
@@ -308,6 +323,8 @@ config:
     height: 1400 # Consider making height dynamic or adjusting per chart
 ---
 sankey-beta
+%% accTitle: Top five scenarios mapped to platform capabilities
+%% accDescr: Sankey diagram linking the five scenarios with the highest customer weighting, including operational performance monitoring, predictive maintenance, yield process optimization, and digital inspection, to the platform capabilities they depend on, weighted by importance.
 %% Top 5 Scenarios (by Customer Weighting) - Mermaid does not render title for sankey-beta directly in diagram
 "Operational Performance Monitoring","Cloud Container Platform Infrastructure",8
 "Predictive Maintenance","Cloud Container Platform Infrastructure",8
@@ -411,7 +428,6 @@ This chart shows other scenarios that have a customer use weighting of 1 or more
 Scenario -> Capability -> Implementation/Feature
 
 ``` mermaid
-
 ---
 config:
   sankey:
@@ -420,6 +436,8 @@ config:
     height: 1400 # Consider making height dynamic or adjusting per chart
 ---
 sankey-beta
+%% accTitle: Other weighted scenarios mapped to platform capabilities
+%% accDescr: Sankey diagram linking scenarios with a customer weighting of 2 or more, outside the top five, to the platform capabilities they depend on, weighted by importance.
 %% Other Scenarios (Customer Weighting >= 2, Excluding Top 5) - Mermaid does not render title for sankey-beta directly in diagram
 "Automated Quality Diagnostics & Simulation","Cloud Container Platform Infrastructure",4
 "Autonomous Cell","Cloud Container Platform Infrastructure",2
@@ -588,7 +606,6 @@ This chart shows scenarios with no direct customer use weighting (value of 0), a
 Scenario -> Capability -> Implementation/Feature
 
 ``` mermaid
-
 ---
 config:
   sankey:
@@ -597,6 +614,8 @@ config:
     height: 1400 # Consider making height dynamic or adjusting per chart
 ---
 sankey-beta
+%% accTitle: Unweighted scenarios mapped to platform capabilities
+%% accDescr: Sankey diagram linking scenarios with no direct customer weighting to the platform capabilities they depend on.
 %% Scenarios with No Direct Customer Weighting (Value <= 1) - Mermaid does not render title for sankey-beta directly in diagram
 "Automated Formula Management","Cloud Data Platform Services",0
 "Automated Product Design","Cloud Data Platform Services",0

@@ -33,6 +33,14 @@ comment:
   layout: "reach,diff,flags,files"
   behavior: default
 flags:
+  docusaurus:
+    paths:
+      - "docs/docusaurus/src/**"
+    carryforward: true
+  accessibility-harness:
+    paths:
+      - ".github/skills/accessibility/accessibility/scripts/runtime_a11y/**"
+    carryforward: true
   rust:
     paths:
       - "src/500-application/501-rust-telemetry/**"
@@ -50,6 +58,14 @@ flag_management:
         threshold: 5%
         informational: true
   individual_flags:
+    - name: docusaurus
+      paths:
+        - docs/docusaurus/src/**
+      carryforward: true
+    - name: accessibility-harness
+      paths:
+        - .github/skills/accessibility/accessibility/scripts/runtime_a11y/**
+      carryforward: true
     # Rust crates (cargo-fuzz)
     - name: fuzz-501
       paths:

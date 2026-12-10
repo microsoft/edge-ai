@@ -46,8 +46,9 @@ consideration for customers. Given that most of the data processed on
 the edge is for streaming or near real-time applications, customers want
 to move older data to the cloud for further processing and consumption.
 
-![A screenshot of a blue and yellow chart Description automatically
-generated](media/data-market-trends.png)
+![Infographic of edge and cloud market trends and matching organization priorities from a commissioned industry study](media/data-market-trends.png)
+
+The figure cites a September 2024 industry study commissioned by Microsoft: 75% of organizations say integrating edge and cloud on a single platform is critical, 68% of data collected at the edge will be sent to the cloud by 2026, and about four times as many companies will integrate cloud and edge teams in the next two years. It pairs these trends with priorities for flexibility and data protection, stronger data analytics, and cross-team collaboration.
 
 ## Hybrid Edge to Cloud Data Processing using Adaptive Cloud Strategies
 
@@ -74,8 +75,7 @@ Edge-Cloud processing.
 Shown below is a simple diagram illustrating the Edge Hybrid Design
 pattern of a shared responsibility between the edge and the cloud:
 
-![A screen shot of a cell phone Description automatically
-generated](media/overview-arch.png)
+![Hybrid edge and cloud diagram: industrial assets connect to Azure IoT Operations and edge workloads on Arc-enabled Kubernetes, which exchange data with cloud workloads and Microsoft Fabric](media/overview-arch.png)
 
 ## Data gravity and analytics at the edge
 
@@ -144,8 +144,9 @@ reduce latency.
 The following diagram shows a decision path one can take to make the
 informed choices for a given scenario
 
-![A diagram of a computer Description automatically generated with
-medium confidence](media/e2e-data-flow.png)
+![Flowchart of edge to cloud data processing with a decision between real-time and batch paths](media/e2e-data-flow.png)
+
+Devices send data over OPC UA to Azure IoT Operations, which pre-processes, schematizes, and contextualizes it before publishing to Azure Event Hubs. Data that needs real-time analytics goes to Fabric Real-Time Intelligence, other data is persisted and refined through medallion stages in a Fabric lakehouse, and both paths feed digital twins or Power BI.
 
 ### Edge Data Storage Options
 
@@ -295,7 +296,7 @@ business and can potentially compromise data availability.
 
 Following is a reference architecture for hybrid edge data processing with Fabric Eventhouse:
 
-![Diagram - Fabric Eventhouse components](media/rti-components.png)
+![Diagram of Fabric Real-Time Intelligence components: data sources feed Eventstream and Eventhouse, with KQL query sets, Real-Time Dashboard, Reflex, Power BI, Real-Time Hub, and OneLake](media/rti-components.png)
 
 Following is an overview of the components shown in the diagram:
 
@@ -308,13 +309,15 @@ Following is an overview of the components shown in the diagram:
 * RTI Dashboards: These provide visual insights and geospatial analysis of real-time data.
 
 A typical data flow for a real-time data processing system using Fabric Eventhouse would look like the following:
-![Diagram - Fabric KQL Data Flow.](media/Description-of-RTI-Components.png)
+![Diagram of a Fabric Real-Time Intelligence data flow in four stages: ingest and process, analyze and transform, train, and visualize and activate](media/Description-of-RTI-Components.png)
+
+IoT Hub and Azure IoT Operations events stream through Eventstream into Eventhouse, while Data Factory mirrors ERP context data into OneLake. Eventhouse enriches and aggregates the events, ML models are trained and scored on the data, and the results feed real-time dashboards, Power BI reports, and Activator alerts and automation.
 
 ## [Fabric Eventhouse][def] for real-time analytics of data from the Edge
 
 Following is a reference architecture for hybrid edge data processing with Fabric Eventhouse:
 
-![Diagram - Fabric Eventhouse Data Flow](media/rta-fabric-aio.png)
+![Real-time analytics architecture: AIO sends asset data through Event Hub to a KQL database with update policies, and KQL query sets serve Power BI, real-time dashboards, and Data Activator, with lakehouse batch and archival paths](media/rta-fabric-aio.png)
 
 The diagram shows how streaming data from Azure IoT Operations can be
 ingested into Eventhouse (KQL) through an EventHub cluster at a high
@@ -356,7 +359,7 @@ of Azure IoT Operations and Microsoft Fabric.
 
 >**NOTE**: This pattern is particularly useful in manufacturing domain as tags (data points) collected/configured on the shop floor are often added/removed by Operational Technology (OT), this pattern will remove dependency on IT to update the corresponding IT constructs e.g. Fabric KQL tables, when such changes are made on the shop floor/edge.
 
-![Diagram - AIO Medallion Design](./media/aio-medallion-design.png)
+![Medallion design diagram: AIO JSON flows through Event Hub and Eventstream into a KQL bronze table, and table policies transform it into silver and gold tables used by Power BI and dashboards](./media/aio-medallion-design.png)
 
 #### Bronze Layer
 
@@ -487,8 +490,7 @@ Also, the records processed in this layer are targeted for the domain specific m
 
 ### Structured Streaming with Spark
 
-![A diagram of a computer Description automatically
-generated](media/cloud-medallion-arch.png)
+![Spark Structured Streaming architecture: sources are ingested through a Spark job into KQL bronze, silver, and gold layers, queried by REST APIs, dashboards, Power BI, and Data Activator, with a lakehouse shortcut](media/cloud-medallion-arch.png)
 
 Following is an overview of the architecture:
 
@@ -526,7 +528,7 @@ allows for lower cost on bandwidth and higher throughput for high
 priority data. Bearing in mind the added operational expense for resources to do
 local processing of the data.
 
-![Diagram - lambda with DataFlows and cold/hot paths](./media/hot-cold-aio-fabric.png)
+![Lambda architecture diagram: leaf device data flows through the OPC UA and MQTT brokers into AIO data flows, which route to an Event Hubs hot path for Fabric Real-Time Intelligence and an ADLS cold path for batch](./media/hot-cold-aio-fabric.png)
 
 ## Data backup, recovery and failover support in Eventhouse
 

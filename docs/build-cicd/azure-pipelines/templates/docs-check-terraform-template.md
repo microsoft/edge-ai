@@ -192,8 +192,8 @@ Common issues and their solutions:
 
 ## Related Templates
 
-- Variable Compliance Terraform Template: [YAML](/.azdo/templates/variable-compliance-terraform-template.yml) | [Documentation](./variable-compliance-terraform-template.md) - Ensures consistent variable definitions
-- Cluster Test Terraform Template: [YAML](/.azdo/templates/cluster-test-terraform-template.yml) | [Documentation](./cluster-test-terraform-template.md) - Tests Terraform component functionality
+- Variable Compliance Terraform Template: [YAML](https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/variable-compliance-terraform-template.yml) | [Documentation](./variable-compliance-terraform-template.md) - Ensures consistent variable definitions
+- Cluster Test Terraform Template: [YAML](https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/cluster-test-terraform-template.yml) | [Documentation](./cluster-test-terraform-template.md) - Tests Terraform component functionality
 
 ## Learn More
 

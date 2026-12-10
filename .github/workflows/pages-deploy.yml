@@ -32,13 +32,20 @@ jobs:
   test:
     permissions:
       contents: read
+      id-token: write
     uses: ./.github/workflows/docusaurus-tests.yml
     with:
       soft-fail: false
 
+  accessibility-runtime:
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/accessibility-runtime.yml
+
   build:
     name: Build Docusaurus Site
-    needs: [test]
+    needs: [test, accessibility-runtime]
     runs-on: ubuntu-24.04
     permissions:
       contents: read

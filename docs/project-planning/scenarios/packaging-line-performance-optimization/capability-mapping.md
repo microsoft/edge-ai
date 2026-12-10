@@ -363,20 +363,20 @@ keywords:
 To implement this scenario, return to the main [Packaging Line Performance Optimization README][packaging-optimization-readme] for implementation details and guidance.
 
 <!-- Reference Links -->
-[edge-data-stream-processing]: /docs/project-planning/capabilities/edge-industrial-application-platform/edge-data-stream-processing
-[opc-ua-data-ingestion]: /docs/project-planning/capabilities/protocol-translation-device-management/opc-ua-data-ingestion
-[real-time-analytics]: /docs/project-planning/capabilities/edge-industrial-application-platform/edge-data-stream-processing
-[advanced-computer-vision-analytics]: /docs/project-planning/capabilities/edge-industrial-application-platform/edge-inferencing-application-framework
-[automated-quality-control-systems]: /docs/project-planning/capabilities/edge-industrial-application-platform/edge-inferencing-application-framework
-[predictive-maintenance-analytics]: /docs/project-planning/capabilities/advanced-simulation-digital-twin-platform/predictive-maintenance-intelligence
-[mes-integration]: /docs/project-planning/capabilities/business-enablement-integration-platform/enterprise-application-integration-hub
-[closed-loop-process-control]: /docs/project-planning/capabilities/protocol-translation-device-management/opc-ua-data-ingestion
-[enterprise-application-integration-hub]: /docs/project-planning/capabilities/business-enablement-integration-platform/enterprise-application-integration-hub
-[federated-learning-framework]: /docs/project-planning/capabilities/cloud-ai-platform/federated-learning-framework
-[multi-site-operations-management]: /docs/project-planning/capabilities/business-enablement-integration-platform/enterprise-application-integration-hub
-[cloud-business-intelligence-analytics-dashboards]: /docs/project-planning/capabilities/developer-experience-platform-services/README
-[ai-model-lifecycle-management]: /docs/project-planning/capabilities/cloud-ai-platform/mlops-toolchain
-[industrial-security-framework]: /docs/project-planning/capabilities/edge-cluster-platform/edge-security-identity-management
+[edge-data-stream-processing]: ../../capabilities/edge-industrial-application-platform/edge-data-stream-processing.md
+[opc-ua-data-ingestion]: ../../capabilities/protocol-translation-device-management/opc-ua-data-ingestion.md
+[real-time-analytics]: ../../capabilities/edge-industrial-application-platform/edge-data-stream-processing.md
+[advanced-computer-vision-analytics]: ../../capabilities/edge-industrial-application-platform/edge-inferencing-application-framework.md
+[automated-quality-control-systems]: ../../capabilities/edge-industrial-application-platform/edge-inferencing-application-framework.md
+[predictive-maintenance-analytics]: ../../capabilities/advanced-simulation-digital-twin-platform/predictive-maintenance-intelligence.md
+[mes-integration]: ../../capabilities/business-enablement-integration-platform/enterprise-application-integration-hub.md
+[closed-loop-process-control]: ../../capabilities/protocol-translation-device-management/opc-ua-data-ingestion.md
+[enterprise-application-integration-hub]: ../../capabilities/business-enablement-integration-platform/enterprise-application-integration-hub.md
+[federated-learning-framework]: ../../capabilities/cloud-ai-platform/federated-learning-framework.md
+[multi-site-operations-management]: ../../capabilities/business-enablement-integration-platform/enterprise-application-integration-hub.md
+[cloud-business-intelligence-analytics-dashboards]: ../../capabilities/developer-experience-platform-services/README.md
+[ai-model-lifecycle-management]: ../../capabilities/cloud-ai-platform/mlops-toolchain.md
+[industrial-security-framework]: ../../capabilities/edge-cluster-platform/README.md
 [packaging-optimization-readme]: ./README.md
 
 ## Conclusion

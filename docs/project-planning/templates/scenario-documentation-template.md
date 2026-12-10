@@ -277,37 +277,37 @@ Strategic multi-scenario deployment maximizes platform investment by building sh
 <!-- Reference Links -->
 
 <!-- Capability Group Links -->
-[protocol-translation-device-management]: /docs/project-planning/capabilities/protocol-translation-device-management/README
-[edge-cluster-platform]: /docs/project-planning/capabilities/edge-cluster-platform/README
-[edge-industrial-application-platform]: /docs/project-planning/capabilities/edge-industrial-application-platform/README
-[cloud-data-platform]: /docs/project-planning/capabilities/cloud-data-platform/README
-[cloud-ai-platform]: /docs/project-planning/capabilities/cloud-ai-platform/README
-[cloud-insights-platform]: /docs/project-planning/capabilities/cloud-insights-platform/README
-[advanced-simulation-digital-twin-platform]: /docs/project-planning/capabilities/advanced-simulation-digital-twin-platform/README
+[protocol-translation-device-management]: ../capabilities/protocol-translation-device-management/README.md
+[edge-cluster-platform]: ../capabilities/edge-cluster-platform/README.md
+[edge-industrial-application-platform]: ../capabilities/edge-industrial-application-platform/README.md
+[cloud-data-platform]: ../capabilities/cloud-data-platform/README.md
+[cloud-ai-platform]: ../capabilities/cloud-ai-platform/README.md
+[cloud-insights-platform]: ../capabilities/cloud-insights-platform/README.md
+[advanced-simulation-digital-twin-platform]: ../capabilities/advanced-simulation-digital-twin-platform/README.md
 
 <!-- Individual Capability Links -->
-[opc-ua-data-ingestion]: /docs/project-planning/capabilities/protocol-translation-device-management/opc-ua-data-ingestion
-[device-twin-management]: /docs/project-planning/capabilities/protocol-translation-device-management/device-twin-management
-[broad-industrial-protocol-support]: /docs/project-planning/capabilities/protocol-translation-device-management/broad-industrial-protocol-support
-[edge-compute-orchestration]: /docs/project-planning/capabilities/edge-cluster-platform/edge-compute-orchestration-platform
-[edge-application-cicd]: /docs/project-planning/capabilities/edge-cluster-platform/edge-application-cicd
-[edge-camera-control]: /docs/project-planning/capabilities/edge-industrial-application-platform/edge-camera-control
-[edge-data-stream-processing]: /docs/project-planning/capabilities/edge-industrial-application-platform/edge-data-stream-processing
-[edge-inferencing-application-framework]: /docs/project-planning/capabilities/edge-industrial-application-platform/edge-inferencing-application-framework
-[edge-dashboard-visualization]: /docs/project-planning/capabilities/edge-industrial-application-platform/edge-dashboard-visualization
-[cloud-data-platform-services]: /docs/project-planning/capabilities/cloud-data-platform/cloud-data-platform-services
-[data-governance-lineage]: /docs/project-planning/capabilities/cloud-data-platform/data-governance-lineage
-[cloud-ai-ml-model-training]: /docs/project-planning/capabilities/cloud-ai-platform/cloud-ai-ml-model-training-management
-[mlops-toolchain]: /docs/project-planning/capabilities/cloud-ai-platform/mlops-toolchain
-[computer-vision-platform]: /docs/project-planning/capabilities/edge-industrial-application-platform/edge-inferencing-application-framework
-[automated-incident-response-remediation]: /docs/project-planning/capabilities/cloud-insights-platform/automated-incident-response-remediation
-[cloud-observability-foundation]: /docs/project-planning/capabilities/cloud-insights-platform/cloud-observability-foundation
+[opc-ua-data-ingestion]: ../capabilities/protocol-translation-device-management/opc-ua-data-ingestion.md
+[device-twin-management]: ../capabilities/protocol-translation-device-management/device-twin-management.md
+[broad-industrial-protocol-support]: ../capabilities/protocol-translation-device-management/broad-industrial-protocol-support.md
+[edge-compute-orchestration]: ../capabilities/edge-cluster-platform/edge-compute-orchestration-platform.md
+[edge-application-cicd]: ../capabilities/edge-cluster-platform/edge-application-cicd.md
+[edge-camera-control]: ../capabilities/edge-industrial-application-platform/edge-camera-control.md
+[edge-data-stream-processing]: ../capabilities/edge-industrial-application-platform/edge-data-stream-processing.md
+[edge-inferencing-application-framework]: ../capabilities/edge-industrial-application-platform/edge-inferencing-application-framework.md
+[edge-dashboard-visualization]: ../capabilities/edge-industrial-application-platform/edge-dashboard-visualization.md
+[cloud-data-platform-services]: ../capabilities/cloud-data-platform/cloud-data-platform-services.md
+[data-governance-lineage]: ../capabilities/cloud-data-platform/data-governance-lineage.md
+[cloud-ai-ml-model-training]: ../capabilities/cloud-ai-platform/cloud-ai-ml-model-training-management.md
+[mlops-toolchain]: ../capabilities/cloud-ai-platform/mlops-toolchain.md
+[computer-vision-platform]: ../capabilities/edge-industrial-application-platform/edge-inferencing-application-framework.md
+[automated-incident-response-remediation]: ../capabilities/cloud-insights-platform/automated-incident-response-remediation.md
+[cloud-observability-foundation]: ../capabilities/cloud-insights-platform/cloud-observability-foundation.md
 
 <!-- Documentation Links -->
-[getting-started]: /docs/getting-started/README
-[blueprints-readme]: /blueprints/README
-[prerequisites]: /docs/project-planning/scenarios/predictive-maintenance/prerequisites
-[capabilities-overview]: /docs/project-planning/capabilities/README
+[getting-started]: ../../getting-started/README.md
+[blueprints-readme]: https://github.com/microsoft/edge-ai/blob/main/blueprints/README.md
+[prerequisites]: ../scenarios/predictive-maintenance/prerequisites.md
+[capabilities-overview]: ../capabilities/README.md
 
 ---
 

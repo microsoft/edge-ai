@@ -67,7 +67,7 @@ az iot ops create --cluster <> --resource-group <> --name <> \
 
 Since the OPC UA Broker utilizes OpenTelemetry, we can simply define an OpenTelemetry overlay configuration to setup a pipeline that emits logs to [loki](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/exporter/lokiexporter#readme).
 
-![Open Telemetry Collector](https://github.com/Azure-Samples/azure-edge-extensions-aio-observability-gitops/raw/main/docs/images/otel-diagram.png)
+![OpenTelemetry Collector pipeline diagram: AIO broker, pod, and Kubernetes telemetry enter receivers, pass through processors, and leave through Prometheus, Loki, Tempo, and debug exporters](https://github.com/Azure-Samples/azure-edge-extensions-aio-observability-gitops/raw/main/docs/images/otel-diagram.png)
 
 A good starting point is the repository [azure-edge-extensions-aio-observability-gitops](https://github.com/Azure-Samples/azure-edge-extensions-aio-observability-gitops) which contains the necessary configuration files to setup the OpenTelemetry Collector and Loki.
 
@@ -96,6 +96,6 @@ sum by(asset) (
 
 An example **Asset Connectivity** panel:
 
-![Asset Connectivity](./media/asset-connectivity-panel.png)
+![Grafana Asset Connectivity bar chart showing a connected value of 1 over time for boiler, fridge, load-generator, and thermostat assets](./media/asset-connectivity-panel.png)
 
 *AI and automation capabilities described in this scenario should be implemented following responsible AI principles, including fairness, reliability, safety, privacy, inclusiveness, transparency, and accountability. Organizations should ensure appropriate governance, monitoring, and human oversight are in place for all AI-powered solutions.*

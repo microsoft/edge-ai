@@ -1,0 +1,1190 @@
+{
+  "schemaVersion": "1.0.0",
+  "bindingProfileId": "edge-ai-site",
+  "catalogId": "edge-ai-screen-reader-cases",
+  "catalogDigest": "sha256:8aeb3927e1efafb0ac06657f8bce984ca90010c70f0042ee39faf35bcb6edfbb",
+  "product": {
+    "name": "Edge AI documentation site",
+    "surfaceProfiles": ["document"]
+  },
+  "routes": {
+    "home": "/edge-ai/",
+    "docs": "/edge-ai/contributions",
+    "search": "/edge-ai/search/",
+    "integrity": "/edge-ai/accessibility/screen-reader-calibration.html",
+    "accessibility": "/edge-ai/accessibility"
+  },
+  "targets": {
+    "positiveControl.checkbox": {
+      "routeRef": "integrity",
+      "selector": "[data-a11y-positive-control=checkbox]",
+      "role": "checkbox",
+      "name": "Accept terms"
+    },
+    "positiveControl.headings": {
+      "routeRef": "integrity",
+      "selector": "h1, h2"
+    },
+    "nav.documentation": {
+      "routeRef": "home",
+      "selector": "a.navbar__link[href$='/getting-started']",
+      "role": "link",
+      "name": "Documentation"
+    },
+    "nav.topics": {
+      "routeRef": "home",
+      "selector": "button.navbar__link[aria-haspopup='menu']",
+      "role": "button",
+      "name": "Topics"
+    },
+    "nav.topics.firstItem": {
+      "routeRef": "home",
+      "selector": "[role='menu'] a:first-of-type",
+      "role": "link"
+    },
+    "main": {
+      "routeRef": "docs",
+      "selector": "main",
+      "role": "main"
+    },
+    "home.banner": {
+      "routeRef": "home",
+      "selector": "header",
+      "role": "banner"
+    },
+    "home.install": {
+      "routeRef": "home",
+      "selector": "a[href$='/getting-started']",
+      "role": "link",
+      "name": "Get started"
+    },
+    "home.collections": {
+      "routeRef": "home",
+      "selector": "a[href$='/overview']",
+      "role": "link",
+      "name": "Read the platform overview"
+    },
+    "home.deepDive": {
+      "routeRef": "home",
+      "selector": "[aria-labelledby='deep-dive-title']",
+      "role": "region",
+      "name": "Deep dive"
+    },
+    "home.collectionsGroup": {
+      "routeRef": "home",
+      "selector": "[aria-labelledby='featured-title']",
+      "role": "region",
+      "name": "Featured resources"
+    },
+    "search.input": {
+      "routeRef": "home",
+      "selector": "input.navbar__search-input",
+      "role": "combobox",
+      "name": "Search"
+    },
+    "search.shortcut": {
+      "routeRef": "home",
+      "selector": "div.ea-sr-only:not([role])",
+      "name": "Keyboard shortcut"
+    },
+    "search.option": {
+      "routeRef": "home",
+      "selector": "[role='option']",
+      "role": "option"
+    },
+    "search.seeAll": {
+      "routeRef": "home",
+      "selector": "a[href*='/search']",
+      "role": "link"
+    },
+    "search.clear": {
+      "routeRef": "home",
+      "selector": "button[aria-label='Clear search']",
+      "role": "button",
+      "name": "Clear search"
+    },
+    "search.status": {
+      "routeRef": "search",
+      "selector": "#search-results-status[role='status']",
+      "role": "status"
+    },
+    "search.pageInput": {
+      "routeRef": "search",
+      "selector": "input[name='q']",
+      "role": "searchbox",
+      "name": "Search documentation"
+    },
+    "search.regionHeading": {
+      "routeRef": "search",
+      "selector": "h1",
+      "role": "heading",
+      "name": "Search"
+    },
+    "docs.table": {
+      "routeRef": "docs",
+      "selector": "table",
+      "role": "table"
+    },
+    "docs.heading": {
+      "routeRef": "docs",
+      "selector": "h1, h2, h3, h4, h5",
+      "role": "heading"
+    },
+    "docs.diagram": {
+      "routeRef": "docs",
+      "selector": "svg[aria-labelledby]",
+      "role": "graphics-document"
+    },
+    "docs.footerGroup": {
+      "routeRef": "docs",
+      "selector": "footer",
+      "role": "contentinfo"
+    },
+    "docs.tocGroup": {
+      "routeRef": "docs",
+      "selector": ".table-of-contents",
+      "role": "navigation"
+    },
+    "docs.sidebar": {
+      "routeRef": "docs",
+      "selector": "nav[aria-label*='Sidebar'], .theme-doc-sidebar-menu",
+      "role": "navigation"
+    }
+  },
+  "caseBindings": {
+    "SR-INTEGRITY-001": {
+      "targetRefs": ["positiveControl.checkbox", "positiveControl.headings"],
+      "representativeAt": true,
+      "executions": [
+        {
+          "id": "screen-reader-integrity",
+          "title": "Named checkbox and heading integrity",
+          "route": "/edge-ai/accessibility/screen-reader-calibration.html",
+          "surfaceId": "screen-reader-integrity",
+          "state": "initial",
+          "captureMode": "action",
+          "triggerAfterDriverStart": true,
+          "trigger": {
+            "action": "click",
+            "target": "[data-a11y-positive-control=checkbox]"
+          },
+          "commands": [
+            {
+              "kind": "pause",
+              "durationMs": 500
+            }
+          ],
+          "assertions": [
+            {
+              "type": "contains",
+              "evidenceType": "actionSpeech",
+              "value": "checked"
+            },
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "checkbox",
+                "name": "Accept terms",
+                "checked": true
+              },
+              "minCount": 1,
+              "maxCount": 1
+            },
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "heading"
+              },
+              "minCount": 2
+            }
+          ]
+        }
+      ]
+    },
+    "EDGE-NVDA-001": {
+      "targetRefs": ["nav.documentation", "main"],
+      "executions": [
+        {
+          "id": "edge-documentation-navigation",
+          "title": "Documentation navigation reaches main content",
+          "route": "/edge-ai/",
+          "surfaceId": "homepage",
+          "state": "activated",
+          "triggerAfterDriverStart": true,
+          "trigger": {
+            "action": "press",
+            "scope": "document",
+            "value": "Enter"
+          },
+          "triggerSequence": [
+            {
+              "action": "focus",
+              "target": "a.navbar__link[href$='/getting-started']"
+            },
+            {
+              "action": "press",
+              "scope": "document",
+              "value": "Enter"
+            }
+          ],
+          "commands": [
+            {
+              "kind": "pause",
+              "durationMs": 1000
+            }
+          ],
+          "assertions": [
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "main"
+              },
+              "minCount": 1,
+              "maxCount": 1
+            },
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "heading",
+                "level": 1
+              },
+              "minCount": 1
+            }
+          ]
+        }
+      ]
+    },
+    "EDGE-NVDA-002": {
+      "targetRefs": ["nav.topics", "nav.topics.firstItem"],
+      "executions": [
+        {
+          "id": "edge-topics-menu",
+          "title": "Topics menu exposes its first item",
+          "route": "/edge-ai/",
+          "surfaceId": "homepage",
+          "state": "open",
+          "triggerAfterDriverStart": true,
+          "trigger": {
+            "action": "press",
+            "scope": "document",
+            "value": "Enter"
+          },
+          "triggerSequence": [
+            {
+              "action": "focus",
+              "target": "button.navbar__link[aria-haspopup='menu']"
+            },
+            {
+              "action": "press",
+              "scope": "document",
+              "value": "Enter"
+            }
+          ],
+          "commands": [
+            {
+              "kind": "pause",
+              "durationMs": 500
+            }
+          ],
+          "assertions": [
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "button",
+                "name": "Topics",
+                "expanded": true
+              }
+            },
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "link"
+              },
+              "minCount": 1
+            }
+          ]
+        },
+        {
+          "id": "edge-topics-menu-closed",
+          "title": "Topics menu collapses under keyboard control",
+          "route": "/edge-ai/",
+          "surfaceId": "homepage",
+          "state": "closed",
+          "triggerAfterDriverStart": true,
+          "trigger": {
+            "action": "press",
+            "scope": "document",
+            "value": "Escape"
+          },
+          "triggerSequence": [
+            {
+              "action": "focus",
+              "target": "button.navbar__link[aria-haspopup='menu']"
+            },
+            {
+              "action": "press",
+              "scope": "document",
+              "value": "Enter"
+            },
+            {
+              "action": "press",
+              "scope": "document",
+              "value": "Escape"
+            }
+          ],
+          "commands": [
+            {
+              "kind": "pause",
+              "durationMs": 500
+            }
+          ],
+          "assertions": [
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "button",
+                "name": "Topics",
+                "expanded": false
+              },
+              "minCount": 1,
+              "maxCount": 1
+            }
+          ]
+        }
+      ]
+    },
+    "EDGE-NVDA-003": {
+      "targetRefs": ["search.seeAll"],
+      "executions": [
+        {
+          "id": "edge-search-see-all-results",
+          "title": "See all results is keyboard reachable from suggestions",
+          "route": "/edge-ai/",
+          "surfaceId": "homepage",
+          "state": "suggestions",
+          "triggerAfterDriverStart": true,
+          "trigger": {
+            "action": "press",
+            "scope": "document",
+            "value": "ArrowDown"
+          },
+          "triggerSequence": [
+            {
+              "action": "focus",
+              "target": "input.navbar__search-input"
+            },
+            {
+              "action": "type",
+              "target": "input.navbar__search-input",
+              "value": "terraform"
+            },
+            {
+              "action": "waitFor",
+              "target": "[role='option']",
+              "durationMs": 15000
+            },
+            {
+              "action": "press",
+              "scope": "document",
+              "value": "ArrowDown"
+            }
+          ],
+          "commands": [
+            {
+              "kind": "key",
+              "value": "End"
+            },
+            {
+              "kind": "pause",
+              "durationMs": 500
+            }
+          ],
+          "assertions": [
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "combobox",
+                "expanded": true
+              },
+              "minCount": 1,
+              "maxCount": 1
+            },
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "option",
+                "selected": true
+              },
+              "minCount": 1,
+              "maxCount": 1
+            }
+          ]
+        }
+      ]
+    },
+    "EDGE-NVDA-004": {
+      "targetRefs": ["home.banner", "home.install", "home.collections"],
+      "executions": [
+        {
+          "id": "edge-home-banner-actions",
+          "title": "Homepage banner and primary actions",
+          "route": "/edge-ai/",
+          "surfaceId": "homepage",
+          "state": "initial",
+          "trigger": {
+            "action": "focus",
+            "target": "header[role='banner']"
+          },
+          "commands": [
+            {
+              "kind": "pause",
+              "durationMs": 500
+            }
+          ],
+          "assertions": [
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "banner"
+              },
+              "minCount": 1,
+              "maxCount": 1
+            },
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "link",
+                "name": "Get started"
+              }
+            },
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "link",
+                "name": "Read the platform overview"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "EDGE-NVDA-005": {
+      "targetRefs": ["home.deepDive", "home.collectionsGroup"],
+      "executions": [
+        {
+          "id": "edge-home-content-groups",
+          "title": "Homepage content group names",
+          "route": "/edge-ai/",
+          "surfaceId": "homepage",
+          "state": "initial",
+          "trigger": {
+            "action": "focus",
+            "target": "[aria-labelledby='deep-dive-title']"
+          },
+          "commands": [
+            {
+              "kind": "pause",
+              "durationMs": 500
+            }
+          ],
+          "assertions": [
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "region",
+                "name": "Deep dive"
+              }
+            },
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "region",
+                "name": "Featured resources"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "EDGE-NVDA-006": {
+      "targetRefs": ["docs.table"],
+      "executions": [
+        {
+          "id": "edge-table-navigation",
+          "title": "Documentation table navigation",
+          "route": "/edge-ai/contributions",
+          "surfaceId": "documentation",
+          "state": "initial",
+          "captureMode": "action",
+          "triggerAfterDriverStart": true,
+          "trigger": {
+            "action": "focus",
+            "target": "table[aria-labelledby='when-to-use']"
+          },
+          "commands": [
+            {
+              "kind": "perform",
+              "value": "moveToNextColumn"
+            },
+            {
+              "kind": "pause",
+              "durationMs": 500
+            }
+          ],
+          "assertions": [
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "table"
+              },
+              "minCount": 1
+            },
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "columnheader"
+              },
+              "minCount": 1
+            },
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "cell"
+              },
+              "minCount": 1
+            },
+            {
+              "type": "contains",
+              "evidenceType": "actionSpeech",
+              "value": "column"
+            }
+          ]
+        }
+      ]
+    },
+    "EDGE-NVDA-007": {
+      "targetRefs": ["search.input"],
+      "executions": [
+        {
+          "id": "edge-search-empty-state",
+          "title": "Search input truthful empty state",
+          "route": "/edge-ai/",
+          "surfaceId": "homepage",
+          "state": "empty",
+          "trigger": {
+            "action": "focus",
+            "target": "input.navbar__search-input"
+          },
+          "commands": [
+            {
+              "kind": "pause",
+              "durationMs": 500
+            }
+          ],
+          "assertions": [
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "textbox",
+                "name": "Search"
+              },
+              "minCount": 1,
+              "maxCount": 1
+            },
+            {
+              "type": "nodeAbsent",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "combobox",
+                "expanded": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "edge-search-suggestions-state",
+          "title": "Expanded search exposes no stale empty state",
+          "route": "/edge-ai/",
+          "surfaceId": "homepage",
+          "state": "suggestions",
+          "trigger": {
+            "action": "focus",
+            "target": "input.navbar__search-input"
+          },
+          "triggerSequence": [
+            {
+              "action": "focus",
+              "target": "input.navbar__search-input"
+            },
+            {
+              "action": "type",
+              "target": "input.navbar__search-input",
+              "value": "terraform"
+            },
+            {
+              "action": "waitFor",
+              "target": "[role='option']",
+              "durationMs": 15000
+            }
+          ],
+          "commands": [
+            {
+              "kind": "pause",
+              "durationMs": 500
+            }
+          ],
+          "assertions": [
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "combobox",
+                "expanded": true
+              },
+              "minCount": 1,
+              "maxCount": 1
+            },
+            {
+              "type": "nodeAbsent",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "combobox",
+                "expanded": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "EDGE-NVDA-008": {
+      "targetRefs": ["search.option"],
+      "executions": [
+        {
+          "id": "edge-search-option-context",
+          "title": "Search option active context",
+          "route": "/edge-ai/",
+          "surfaceId": "homepage",
+          "state": "suggestions",
+          "captureMode": "action",
+          "triggerAfterDriverStart": true,
+          "trigger": {
+            "action": "press",
+            "scope": "document",
+            "value": "ArrowDown"
+          },
+          "triggerSequence": [
+            {
+              "action": "focus",
+              "target": "input.navbar__search-input"
+            },
+            {
+              "action": "type",
+              "target": "input.navbar__search-input",
+              "value": "terraform"
+            },
+            {
+              "action": "waitFor",
+              "target": "[role='option']",
+              "durationMs": 15000
+            },
+            {
+              "action": "press",
+              "scope": "document",
+              "value": "ArrowDown"
+            }
+          ],
+          "commands": [
+            {
+              "kind": "pause",
+              "durationMs": 500
+            }
+          ],
+          "assertions": [
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "combobox",
+                "expanded": true
+              },
+              "minCount": 1,
+              "maxCount": 1
+            },
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "option",
+                "selected": true
+              },
+              "minCount": 1,
+              "maxCount": 1
+            },
+            {
+              "type": "contains",
+              "evidenceType": "actionSpeech",
+              "value": "option"
+            }
+          ]
+        }
+      ]
+    },
+    "EDGE-NVDA-009": {
+      "targetRefs": ["search.clear"],
+      "executions": [
+        {
+          "id": "edge-search-clear-control",
+          "title": "Search clear control name",
+          "route": "/edge-ai/",
+          "surfaceId": "homepage",
+          "state": "populated",
+          "trigger": {
+            "action": "focus",
+            "target": "input.navbar__search-input"
+          },
+          "commands": [
+            {
+              "kind": "type",
+              "value": "terraform"
+            },
+            {
+              "kind": "waitFor",
+              "value": "button[aria-label='Clear search']",
+              "durationMs": 15000
+            },
+            {
+              "kind": "pause",
+              "durationMs": 500
+            }
+          ],
+          "assertions": [
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "button",
+                "name": "Clear search"
+              },
+              "minCount": 1,
+              "maxCount": 1
+            }
+          ]
+        }
+      ]
+    },
+    "EDGE-NVDA-010": {
+      "targetRefs": ["search.status"],
+      "representativeAt": true,
+      "executions": [
+        {
+          "id": "edge-search-status-results",
+          "title": "Search results status announcement",
+          "route": "/edge-ai/search/?q=terraform",
+          "surfaceId": "search-results",
+          "state": "results",
+          "captureMode": "action",
+          "triggerAfterDriverStart": true,
+          "trigger": {
+            "action": "type",
+            "target": "input[name='q']",
+            "value": "terraform"
+          },
+          "triggerSequence": [
+            {
+              "action": "click",
+              "target": "input[name='q']"
+            },
+            {
+              "action": "type",
+              "target": "input[name='q']",
+              "value": "terraform"
+            },
+            {
+              "action": "waitFor",
+              "target": "#search-results-status[role='status']",
+              "durationMs": 15000
+            }
+          ],
+          "commands": [
+            {
+              "kind": "pause",
+              "durationMs": 4000
+            }
+          ],
+          "assertions": [
+            {
+              "type": "matches",
+              "evidenceType": "actionSpeech",
+              "value": "[0-9]+ documents? found"
+            }
+          ]
+        },
+        {
+          "id": "edge-search-status-no-results",
+          "title": "Empty search result status announcement",
+          "route": "/edge-ai/search/?q=zzzqqq",
+          "surfaceId": "search-results",
+          "state": "no-results",
+          "captureMode": "action",
+          "triggerAfterDriverStart": true,
+          "trigger": {
+            "action": "type",
+            "target": "input[name='q']",
+            "value": "zzzqqq"
+          },
+          "triggerSequence": [
+            {
+              "action": "click",
+              "target": "input[name='q']"
+            },
+            {
+              "action": "type",
+              "target": "input[name='q']",
+              "value": "zzzqqq"
+            },
+            {
+              "action": "waitFor",
+              "target": "#search-results-status[role='status']",
+              "durationMs": 15000
+            }
+          ],
+          "commands": [
+            {
+              "kind": "pause",
+              "durationMs": 4000
+            }
+          ],
+          "assertions": [
+            {
+              "type": "contains",
+              "evidenceType": "actionSpeech",
+              "value": "No documents found"
+            }
+          ]
+        }
+      ]
+    },
+    "EDGE-NVDA-011": {
+      "targetRefs": ["docs.heading"],
+      "executions": [
+        {
+          "id": "edge-heading-navigation",
+          "title": "Documentation heading navigation",
+          "route": "/edge-ai/contributions",
+          "surfaceId": "documentation",
+          "state": "route-inventory",
+          "trigger": {
+            "action": "focus",
+            "target": "main"
+          },
+          "commands": [
+            {
+              "kind": "navigate",
+              "value": "nextHeading"
+            },
+            {
+              "kind": "pause",
+              "durationMs": 500
+            }
+          ],
+          "assertions": [
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "heading"
+              },
+              "minCount": 1
+            }
+          ]
+        }
+      ]
+    },
+    "EDGE-NVDA-012": {
+      "targetRefs": ["docs.diagram"],
+      "executions": [
+        {
+          "id": "edge-diagram-semantics",
+          "title": "Documentation diagram semantics",
+          "route": "/edge-ai/contributions",
+          "surfaceId": "documentation",
+          "state": "diagram",
+          "trigger": {
+            "action": "focus",
+            "target": "svg[role~='graphics-document']"
+          },
+          "commands": [
+            {
+              "kind": "pause",
+              "durationMs": 500
+            }
+          ],
+          "assertions": [
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "graphics-document"
+              },
+              "minCount": 1
+            }
+          ]
+        }
+      ]
+    },
+    "EDGE-NVDA-013": {
+      "targetRefs": ["search.input", "search.shortcut"],
+      "executions": [
+        {
+          "id": "edge-search-shortcut-context",
+          "title": "Search field exposes its shortcut hint",
+          "route": "/edge-ai/",
+          "surfaceId": "homepage",
+          "state": "empty",
+          "trigger": {
+            "action": "focus",
+            "target": "input.navbar__search-input"
+          },
+          "commands": [
+            {
+              "kind": "pause",
+              "durationMs": 500
+            }
+          ],
+          "assertions": [
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "textbox",
+                "name": "Search"
+              },
+              "minCount": 1,
+              "maxCount": 1
+            },
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "nameContains": "Search"
+              },
+              "minCount": 1
+            }
+          ]
+        }
+      ]
+    },
+    "EDGE-NVDA-014": {
+      "targetRefs": ["search.pageInput", "search.regionHeading"],
+      "executions": [
+        {
+          "id": "edge-search-page-context",
+          "title": "Search page heading and field context",
+          "route": "/edge-ai/search/",
+          "surfaceId": "search-results",
+          "state": "refocus",
+          "trigger": {
+            "action": "focus",
+            "target": "body"
+          },
+          "commands": [
+            {
+              "kind": "key",
+              "value": "Tab"
+            },
+            {
+              "kind": "pause",
+              "durationMs": 500
+            }
+          ],
+          "assertions": [
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "heading",
+                "nameContains": "Search"
+              },
+              "minCount": 1
+            },
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "nameContains": "Search"
+              },
+              "minCount": 1
+            }
+          ]
+        }
+      ]
+    },
+    "EDGE-NVDA-015": {
+      "targetRefs": ["docs.footerGroup", "docs.tocGroup"],
+      "executions": [
+        {
+          "id": "edge-doc-content-groups",
+          "title": "Documentation TOC and footer groups",
+          "route": "/edge-ai/contributions",
+          "surfaceId": "documentation",
+          "state": "initial",
+          "trigger": {
+            "action": "focus",
+            "target": ".table-of-contents"
+          },
+          "commands": [
+            {
+              "kind": "pause",
+              "durationMs": 500
+            }
+          ],
+          "assertions": [
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "list"
+              },
+              "minCount": 1
+            },
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "contentinfo"
+              },
+              "minCount": 1,
+              "maxCount": 1
+            }
+          ]
+        }
+      ]
+    },
+    "EDGE-NVDA-016": {
+      "targetRefs": ["docs.sidebar", "main"],
+      "executions": [
+        {
+          "id": "edge-sidebar-main-navigation",
+          "title": "Sidebar navigation preserves main content",
+          "route": "/edge-ai/contributions",
+          "surfaceId": "documentation",
+          "state": "navigation",
+          "triggerAfterDriverStart": true,
+          "trigger": {
+            "action": "press",
+            "scope": "document",
+            "value": "Tab"
+          },
+          "triggerSequence": [
+            {
+              "action": "focus",
+              "target": ".theme-doc-sidebar-menu"
+            },
+            {
+              "action": "press",
+              "scope": "document",
+              "value": "Tab"
+            }
+          ],
+          "commands": [
+            {
+              "kind": "navigate",
+              "value": "nextLandmark"
+            },
+            {
+              "kind": "pause",
+              "durationMs": 500
+            }
+          ],
+          "assertions": [
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "navigation"
+              },
+              "minCount": 1
+            },
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "main"
+              },
+              "minCount": 1,
+              "maxCount": 1
+            }
+          ]
+        },
+        {
+          "id": "edge-sidebar-activated-main",
+          "title": "Sidebar activation reaches the destination main content",
+          "route": "/edge-ai/contributions",
+          "surfaceId": "documentation",
+          "state": "activated",
+          "triggerAfterDriverStart": true,
+          "trigger": {
+            "action": "press",
+            "scope": "document",
+            "value": "Enter"
+          },
+          "triggerSequence": [
+            {
+              "action": "focus",
+              "target": ".theme-doc-sidebar-menu a"
+            },
+            {
+              "action": "press",
+              "scope": "document",
+              "value": "Enter"
+            }
+          ],
+          "commands": [
+            {
+              "kind": "pause",
+              "durationMs": 1000
+            }
+          ],
+          "assertions": [
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "main"
+              },
+              "minCount": 1,
+              "maxCount": 1
+            },
+            {
+              "type": "nodeMatches",
+              "evidenceType": "accessibilityTree",
+              "expected": {
+                "role": "heading",
+                "level": 1
+              },
+              "minCount": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
