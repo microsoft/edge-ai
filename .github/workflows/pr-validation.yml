@@ -320,12 +320,50 @@ jobs:
     uses: ./.github/workflows/rust-tests-read-only.yml
 
   javascript-tests:
-    name: JavaScript Tests
+    name: JavaScript Coverage (${{ matrix.name }})
     if: github.event_name != 'merge_group'
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
-      id-token: write
-    uses: ./.github/workflows/javascript-tests.yml
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: 513-tiered-notification-service
+            path: src/500-application/513-tiered-notification-service
+          - name: 516-chat-with-your-factory
+            path: src/500-application/516-chat-with-your-factory/services/chat-with-your-factory
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: ${{ matrix.path }}/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ${{ matrix.path }}
+        shell: bash
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Run tests with coverage
+        working-directory: ${{ matrix.path }}
+        shell: bash
+        run: npm run test:coverage
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: javascript-coverage-${{ matrix.name }}
+          path: ${{ matrix.path }}/coverage/
+          if-no-files-found: error
+          retention-days: 30
 
   # Dependency advisory audit (cargo-audit + govulncheck) for PRs, scoped to
   # crates and modules changed in the resolved validation range
