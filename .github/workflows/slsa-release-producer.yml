@@ -1,0 +1,744 @@
+---
+name: SLSA Release Producer
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions: {}
+
+concurrency:
+  group: slsa-release-producer-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  authorize:
+    name: Authorize Post-Tag Release
+    runs-on: ubuntu-24.04
+    environment:
+      name: release-governance
+      deployment: false
+    permissions:
+      contents: read
+    outputs:
+      source-sha: ${{ steps.identity.outputs.source-sha }}
+      release-tag: ${{ steps.identity.outputs.release-tag }}
+      version: ${{ steps.identity.outputs.version }}
+      registry: ${{ steps.identity.outputs.registry }}
+    steps:
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: read
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - uses: chainguard-dev/actions/setup-gitsign@c66754a60e304cf975e46082140547262fbe76f4 # v1.8.4
+
+      - name: Validate pinned producer contract
+        shell: bash
+        env:
+          EXPECTED_SIGNER_SHA: 5e1179973fca590d38a6cdf575cbb3866f810c84
+        run: |
+          set -euo pipefail
+          if ! jq -e --arg revision "$EXPECTED_SIGNER_SHA" '
+            .schemaVersion == 1
+            and .repository == "microsoft/edge-ai"
+            and (
+              (.status == "inactive" and .claimPolicy.active == false)
+              or (.status == "active" and .claimPolicy.active == true)
+            )
+            and .releaseIdentity.producerWorkflow
+              == ".github/workflows/slsa-release-producer.yml"
+            and ((.signerFamilies | length) == 4)
+            and all(.signerFamilies[];
+              .revision == $revision
+              and (.allowedCallers | length > 0)
+              and ((.allowedCallers
+                | index(".github/workflows/slsa-release-producer.yml"))
+                != null)
+            )
+            and .publication.verifierWorkflow
+              == ".github/workflows/check-binary-integrity.yml"
+            and .publication.registryPublisherWorkflow
+              == ".github/workflows/slsa-registry-publisher.yml"
+          ' security/slsa/builder-policy.json >/dev/null; then
+            echo '::error::Pinned signer policy is inconsistent.'
+            exit 1
+          fi
+
+      - name: Validate immutable release identity
+        id: identity
+        shell: bash
+        env:
+          EVENT_ACTOR: ${{ github.actor }}
+          EVENT_ACTOR_ID: ${{ github.actor_id }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
+          EVENT_REF_NAME: ${{ github.ref_name }}
+          EVENT_REF_PROTECTED: ${{ github.ref_protected }}
+          EVENT_REF_TYPE: ${{ github.ref_type }}
+          EVENT_SHA: ${{ github.sha }}
+          FINAL_REGISTRY: ${{ vars.SLSA_FINAL_REGISTRY || 'ghcr.io/microsoft/edge-ai' }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          RELEASE_APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          readonly expected_repository='microsoft/edge-ai'
+          readonly expected_app_slug='edge-ai-release-please'
+          readonly expected_actor='edge-ai-release-please[bot]'
+          readonly expected_actor_id='282732779'
+          readonly creation_ruleset='release-tags-creation-by-release-app'
+          readonly immutable_ruleset='release-tags-immutable'
+
+          if [[ "$REPOSITORY" != "$expected_repository" \
+            || "$EVENT_NAME" != 'push' \
+            || "$EVENT_REF_TYPE" != 'tag' \
+            || "$EVENT_REF" != "refs/tags/$EVENT_REF_NAME" ]]; then
+            echo '::error::Producer requires the canonical Edge AI tag push.'
+            exit 1
+          fi
+          if [[ "$EVENT_ACTOR" != "$expected_actor" \
+            || "$EVENT_ACTOR_ID" != "$expected_actor_id" \
+            || "$RELEASE_APP_SLUG" != "$expected_app_slug" ]]; then
+            echo '::error::Release tag was not created by the approved Release App.'
+            exit 1
+          fi
+          if [[ "$EVENT_REF_PROTECTED" != 'true' \
+            || ! "$EVENT_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ \
+            || ! "$EVENT_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo '::error::Release tag identity or protection state is invalid.'
+            exit 1
+          fi
+          version=${BASH_REMATCH[1]}
+
+          if [[ "$FINAL_REGISTRY" != 'ghcr.io/microsoft/edge-ai' \
+            && ! "$FINAL_REGISTRY" =~ \
+              ^[a-z0-9][a-z0-9-]*[.]azurecr[.]io$ ]]; then
+            echo '::error::Configured final registry is not approved.'
+            exit 1
+          fi
+
+          gh api "/repos/$REPOSITORY/releases/tags/$EVENT_REF_NAME" \
+            > "$RUNNER_TEMP/release.json"
+          if ! jq -e --arg tag "$EVENT_REF_NAME" --arg sha "$EVENT_SHA" '
+            .tag_name == $tag
+            and .target_commitish == $sha
+            and .draft == true
+            and .prerelease == false
+          ' "$RUNNER_TEMP/release.json" >/dev/null; then
+            echo '::error::Exact draft release identity does not match the tag.'
+            exit 1
+          fi
+
+          gh api "/repos/$REPOSITORY/git/ref/heads/main" \
+            > "$RUNNER_TEMP/main.json"
+          main_sha=$(jq -er '.object.sha
+            | select(test("^[0-9a-f]{40}$"))' "$RUNNER_TEMP/main.json")
+          gh api "/repos/$REPOSITORY/compare/$EVENT_SHA...$main_sha" \
+            > "$RUNNER_TEMP/compare.json"
+          if ! jq -e '.status == "ahead" or .status == "identical"' \
+            "$RUNNER_TEMP/compare.json" >/dev/null; then
+            echo '::error::Release commit is not contained in main.'
+            exit 1
+          fi
+
+          gh api --paginate --slurp \
+            "/repos/$REPOSITORY/rulesets?includes_parents=true&targets=tag&per_page=100" \
+            > "$RUNNER_TEMP/tag-ruleset-pages.json"
+          jq '[.[][]]' "$RUNNER_TEMP/tag-ruleset-pages.json" \
+            > "$RUNNER_TEMP/tag-rulesets.json"
+
+          for ruleset_name in "$creation_ruleset" "$immutable_ruleset"; do
+            match_count=$(jq --arg name "$ruleset_name" \
+              '[.[] | select(.name == $name)] | length' \
+              "$RUNNER_TEMP/tag-rulesets.json")
+            if (( match_count != 1 )); then
+              echo "::error::$ruleset_name match count is $match_count."
+              exit 1
+            fi
+            ruleset_id=$(jq -er --arg name "$ruleset_name" \
+              '.[] | select(.name == $name)
+              | .id
+              | select(type == "number")' "$RUNNER_TEMP/tag-rulesets.json")
+            gh api \
+              "/repos/$REPOSITORY/rulesets/$ruleset_id?includes_parents=true" \
+              > "$RUNNER_TEMP/$ruleset_name.json"
+          done
+
+          if ! jq -e --arg name "$creation_ruleset" '
+            .name == $name
+            and .target == "tag"
+            and .enforcement == "active"
+            and .source_type == "Repository"
+            and .source == "microsoft/edge-ai"
+            and ((.conditions.ref_name.include | sort)
+              == ["refs/tags/v*"])
+            and .conditions.ref_name.exclude == []
+            and (([.rules[].type] | sort) == ["creation"])
+            and .current_user_can_bypass == "always"
+            and ((.bypass_actors // []) | all(
+              .actor_type == "Integration"
+              and .actor_id == 3638759
+              and .bypass_mode == "always"
+            ))
+          ' "$RUNNER_TEMP/$creation_ruleset.json" >/dev/null; then
+            echo '::error::Release tag creation ruleset is not approved.'
+            exit 1
+          fi
+          if ! jq -e --arg name "$immutable_ruleset" '
+            .name == $name
+            and .target == "tag"
+            and .enforcement == "active"
+            and .source_type == "Repository"
+            and .source == "microsoft/edge-ai"
+            and ((.conditions.ref_name.include | sort)
+              == ["refs/tags/v*"])
+            and .conditions.ref_name.exclude == []
+            and (([.rules[].type] | sort)
+              == ["deletion", "non_fast_forward", "update"])
+            and .current_user_can_bypass == "never"
+            and (.bypass_actors // []) == []
+          ' "$RUNNER_TEMP/$immutable_ruleset.json" >/dev/null; then
+            echo '::error::Release tag immutability ruleset is not approved.'
+            exit 1
+          fi
+
+          {
+            echo "source-sha=$EVENT_SHA"
+            echo "release-tag=$EVENT_REF_NAME"
+            echo "version=$version"
+            echo "registry=$FINAL_REGISTRY"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Verify signed release tag
+        env:
+          RELEASE_TAG: ${{ steps.identity.outputs.release-tag }}
+        run: |
+          set -euo pipefail
+          gitsign verify-tag \
+            --certificate-identity \
+              'https://github.com/microsoft/edge-ai/.github/workflows/release-please.yml@refs/heads/main' \
+            --certificate-oidc-issuer \
+              'https://token.actions.githubusercontent.com' \
+            "$RELEASE_TAG"
+
+  release-evidence:
+    name: Build Release Evidence
+    needs: authorize
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    uses: microsoft/edge-ai/.github/workflows/slsa-release-provenance-signer.yml@5e1179973fca590d38a6cdf575cbb3866f810c84
+    with:
+      source-ref: ${{ needs.authorize.outputs.source-sha }}
+      release-tag: ${{ needs.authorize.outputs.release-tag }}
+      version: ${{ needs.authorize.outputs.version }}
+      artifact-family: release-evidence
+    secrets:
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  application-evidence:
+    name: Build Application Evidence
+    needs: authorize
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+      packages: write
+    uses: microsoft/edge-ai/.github/workflows/slsa-application-provenance-signer.yml@5e1179973fca590d38a6cdf575cbb3866f810c84
+    with:
+      source-ref: ${{ needs.authorize.outputs.source-sha }}
+      release-tag: ${{ needs.authorize.outputs.release-tag }}
+      version: ${{ needs.authorize.outputs.version }}
+      registry: ${{ needs.authorize.outputs.registry }}
+    secrets:
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  wasm-evidence:
+    name: Build WASM Evidence
+    needs: authorize
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+      packages: write
+    uses: microsoft/edge-ai/.github/workflows/slsa-wasm-provenance-signer.yml@5e1179973fca590d38a6cdf575cbb3866f810c84
+    with:
+      source-ref: ${{ needs.authorize.outputs.source-sha }}
+      release-tag: ${{ needs.authorize.outputs.release-tag }}
+      version: ${{ needs.authorize.outputs.version }}
+      registry: ${{ needs.authorize.outputs.registry }}
+    secrets:
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      CARGO_REGISTRIES_AIO_SDKS_TOKEN: ${{ secrets.CARGO_REGISTRIES_AIO_SDKS_TOKEN }}
+
+  prepare-release-assets:
+    name: Prepare Exact Release Assets
+    needs: [authorize, release-evidence]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE_TAG: ${{ needs.authorize.outputs.release-tag }}
+    steps:
+      - name: Download attested release evidence
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-evidence-attested
+          path: release-assets
+          digest-mismatch: error
+
+      - name: Create optional SBOM diff
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p previous-sbom
+          previous_tag=$(gh release list \
+            --repo "$GITHUB_REPOSITORY" \
+            --limit 20 \
+            --json tagName,isDraft \
+            --jq '[.[] | select(.tagName != env.RELEASE_TAG
+              and .isDraft == false)] | first | .tagName // empty')
+          if [[ -n "$previous_tag" ]]; then
+            sbom_count=$(gh release view "$previous_tag" \
+              --repo "$GITHUB_REPOSITORY" \
+              --json assets \
+              --jq '[.assets[] | select(.name == "dep-sbom.spdx.json")]
+                | length')
+            if (( sbom_count == 1 )); then
+              gh release download "$previous_tag" \
+                --repo "$GITHUB_REPOSITORY" \
+                --pattern dep-sbom.spdx.json \
+                --dir previous-sbom
+            elif (( sbom_count > 1 )); then
+              echo "::error::Previous release has duplicate SBOM assets."
+              exit 1
+            fi
+          fi
+
+          if [[ -f previous-sbom/dep-sbom.spdx.json ]]; then
+            set +e
+            diff -u previous-sbom/dep-sbom.spdx.json \
+              release-assets/dep-sbom.spdx.json > sbom-diff.txt
+            diff_status=$?
+            set -e
+            if (( diff_status > 1 )); then
+              echo '::error::Failed to compare dependency SBOMs.'
+              exit "$diff_status"
+            fi
+          else
+            printf 'No previous release SBOM is available.\n' \
+              > sbom-diff.txt
+          fi
+          cp sbom-diff.txt release-assets/sbom-diff.txt
+
+      - name: Validate prepared release asset set
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected_assets=(
+            dep-sbom.spdx.json
+            dep-sbom.spdx.json.intoto.jsonl
+            dep-sbom.spdx.json.sigstore.json
+            manifest.json
+            "source-${RELEASE_TAG}.tar.gz"
+            "source-${RELEASE_TAG}.tar.gz.intoto.jsonl"
+            "source-${RELEASE_TAG}.tar.gz.sigstore.json"
+            sbom-diff.txt
+          )
+          mapfile -t actual_assets < <(
+            find release-assets -maxdepth 1 -type f -printf '%f\n' | sort
+          )
+          mapfile -t expected_sorted < <(
+            printf '%s\n' "${expected_assets[@]}" | sort
+          )
+          if [[ "${actual_assets[*]}" != "${expected_sorted[*]}" ]]; then
+            echo '::error::Prepared release asset inventory is invalid.'
+            exit 1
+          fi
+          for asset in "${expected_assets[@]}"; do
+            [[ -s "release-assets/$asset" ]] || {
+              echo "::error::Prepared release asset is empty: $asset"
+              exit 1
+            }
+          done
+
+      - name: Upload prepared release assets
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-assets-prepared
+          path: release-assets
+          if-no-files-found: error
+          retention-days: 30
+
+  publish-release-assets:
+    name: Populate Draft Release Assets
+    needs: [authorize, prepare-release-assets]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      RELEASE_TAG: ${{ needs.authorize.outputs.release-tag }}
+    steps:
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Download prepared release assets
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets-prepared
+          path: release-assets
+          digest-mismatch: error
+
+      - name: Reconcile draft release occupancy
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          expected_assets=(
+            dep-sbom.spdx.json
+            dep-sbom.spdx.json.intoto.jsonl
+            dep-sbom.spdx.json.sigstore.json
+            manifest.json
+            "source-${RELEASE_TAG}.tar.gz"
+            "source-${RELEASE_TAG}.tar.gz.intoto.jsonl"
+            "source-${RELEASE_TAG}.tar.gz.sigstore.json"
+            sbom-diff.txt
+          )
+          gh release view "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --json isDraft,isPrerelease \
+            --jq '.isDraft == true and .isPrerelease == false' \
+            | grep -Fxq true
+
+          mapfile -t actual_assets < <(
+            gh release view "$RELEASE_TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --json assets \
+              --jq '.assets[].name' \
+              | sort
+          )
+          mkdir -p existing-assets
+          uploads=()
+          for actual in "${actual_assets[@]}"; do
+            recognized=false
+            for expected in "${expected_assets[@]}"; do
+              if [[ "$actual" == "$expected" ]]; then
+                recognized=true
+                break
+              fi
+            done
+            if [[ "$recognized" == 'false' ]]; then
+              echo "::error::Unexpected draft release asset: $actual"
+              exit 1
+            fi
+          done
+
+          for asset in "${expected_assets[@]}"; do
+            matches=$(printf '%s\n' "${actual_assets[@]}" \
+              | awk -v expected="$asset" \
+                '$0 == expected { count++ } END { print count + 0 }')
+            if (( matches == 0 )); then
+              uploads+=("release-assets/$asset")
+            elif (( matches == 1 )); then
+              gh release download "$RELEASE_TAG" \
+                --repo "$GITHUB_REPOSITORY" \
+                --pattern "$asset" \
+                --dir existing-assets
+              if ! cmp -s \
+                "release-assets/$asset" \
+                "existing-assets/$asset"; then
+                echo "::error::Existing draft asset differs: $asset"
+                exit 1
+              fi
+            else
+              echo "::error::Duplicate draft release asset: $asset"
+              exit 1
+            fi
+          done
+
+          if (( ${#uploads[@]} > 0 )); then
+            gh release upload "$RELEASE_TAG" "${uploads[@]}" \
+              --repo "$GITHUB_REPOSITORY"
+          fi
+
+          mapfile -t occupied_assets < <(
+            gh release view "$RELEASE_TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --json assets \
+              --jq '.assets[].name' \
+              | sort
+          )
+          mapfile -t expected_sorted < <(
+            printf '%s\n' "${expected_assets[@]}" | sort
+          )
+          if [[ "${occupied_assets[*]}" != "${expected_sorted[*]}" ]]; then
+            echo '::error::Occupied draft release inventory is incomplete.'
+            exit 1
+          fi
+
+  promote-oci:
+    name: Verify and Promote OCI Evidence
+    needs: [authorize, application-evidence, wasm-evidence]
+    permissions:
+      contents: read
+      attestations: read
+      id-token: write
+      packages: write
+    uses: microsoft/edge-ai/.github/workflows/slsa-registry-publisher.yml@5e1179973fca590d38a6cdf575cbb3866f810c84
+    with:
+      source-ref: ${{ needs.authorize.outputs.source-sha }}
+      release-tag: ${{ needs.authorize.outputs.release-tag }}
+      version: ${{ needs.authorize.outputs.version }}
+      application-signer-sha: 5e1179973fca590d38a6cdf575cbb3866f810c84
+      wasm-signer-sha: 5e1179973fca590d38a6cdf575cbb3866f810c84
+    secrets:
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+  verify-release:
+    name: Verify Draft Release Evidence
+    needs: [authorize, publish-release-assets]
+    permissions:
+      contents: read
+      attestations: read
+    uses: microsoft/edge-ai/.github/workflows/check-binary-integrity.yml@5e1179973fca590d38a6cdf575cbb3866f810c84
+    with:
+      tag: ${{ needs.authorize.outputs.release-tag }}
+
+  publish-release:
+    name: Publish Verified Release
+    needs: [authorize, verify-release, promote-oci]
+    environment:
+      name: production
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      attestations: read
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE_TAG: ${{ needs.authorize.outputs.release-tag }}
+      SOURCE_SHA: ${{ needs.authorize.outputs.source-sha }}
+      SIGNER_SHA: 5e1179973fca590d38a6cdf575cbb3866f810c84
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.authorize.outputs.source-sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Download verified prepared assets
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets-prepared
+          path: release-assets-prepared
+          digest-mismatch: error
+
+      - name: Reverify occupied draft assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets-occupied
+          gh release download "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --dir release-assets-occupied
+
+          mapfile -t prepared_assets < <(
+            find release-assets-prepared -maxdepth 1 -type f \
+              -printf '%f\n' | sort
+          )
+          mapfile -t occupied_assets < <(
+            find release-assets-occupied -maxdepth 1 -type f \
+              -printf '%f\n' | sort
+          )
+          if [[ "${prepared_assets[*]}" != "${occupied_assets[*]}" ]]; then
+            echo '::error::Occupied release assets changed after verification.'
+            exit 1
+          fi
+          for asset in "${prepared_assets[@]}"; do
+            if ! cmp -s \
+              "release-assets-prepared/$asset" \
+              "release-assets-occupied/$asset"; then
+              echo "::error::Occupied release asset changed: $asset"
+              exit 1
+            fi
+          done
+
+          pwsh -NoProfile \
+            -File ./scripts/security/Invoke-SlsaProvenanceVerification.ps1 \
+            -Subject \
+              "release-assets-prepared/source-${RELEASE_TAG}.tar.gz" \
+            -ExpectedSubjectName "source-${RELEASE_TAG}.tar.gz" \
+            -BundlePath \
+              "release-assets-prepared/source-${RELEASE_TAG}.tar.gz.sigstore.json" \
+            -IntotoPath \
+              "release-assets-prepared/source-${RELEASE_TAG}.tar.gz.intoto.jsonl" \
+            -Repository "$GITHUB_REPOSITORY" \
+            -SignerWorkflow \
+              .github/workflows/slsa-release-provenance-signer.yml \
+            -ExpectedSignerSha "$SIGNER_SHA" \
+            -ExpectedSourceSha "$SOURCE_SHA" \
+            -ExpectedSourceRef "refs/tags/$RELEASE_TAG" \
+            -PredicateType 'https://slsa.dev/provenance/v1' \
+            -ProducerWorkflow .github/workflows/slsa-release-producer.yml
+
+          pwsh -NoProfile \
+            -File ./scripts/security/Invoke-SlsaProvenanceVerification.ps1 \
+            -Subject release-assets-prepared/dep-sbom.spdx.json \
+            -ExpectedSubjectName dep-sbom.spdx.json \
+            -BundlePath \
+              release-assets-prepared/dep-sbom.spdx.json.sigstore.json \
+            -IntotoPath \
+              release-assets-prepared/dep-sbom.spdx.json.intoto.jsonl \
+            -Repository "$GITHUB_REPOSITORY" \
+            -SignerWorkflow \
+              .github/workflows/slsa-release-provenance-signer.yml \
+            -ExpectedSignerSha "$SIGNER_SHA" \
+            -ExpectedSourceSha "$SOURCE_SHA" \
+            -ExpectedSourceRef "refs/tags/$RELEASE_TAG" \
+            -PredicateType 'https://spdx.dev/Document/v2.3' \
+            -ProducerWorkflow .github/workflows/slsa-release-producer.yml
+
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Append verification notes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          start_marker='<!-- edge-ai-release-verification:start -->'
+          end_marker='<!-- edge-ai-release-verification:end -->'
+          {
+            printf '%s\n\n' "$start_marker"
+            printf '## Verification\n\n'
+            printf 'The release producer verified the exact attached asset set, '
+            printf 'authenticated SLSA and SPDX predicates, and immutable '
+            printf 'tag/source identity before publication.\n\n'
+            printf 'Verify the source archive:\n\n'
+            printf '```sh\n'
+            printf 'gh release download %s --repo %s \\\n' \
+              "$RELEASE_TAG" "$GITHUB_REPOSITORY"
+            printf "  --pattern 'source-%s.tar.gz*'\n" "$RELEASE_TAG"
+            printf 'gh attestation verify source-%s.tar.gz \\\n' "$RELEASE_TAG"
+            printf '  --repo %s \\\n' "$GITHUB_REPOSITORY"
+            printf '  --bundle source-%s.tar.gz.sigstore.json \\\n' \
+              "$RELEASE_TAG"
+            printf '  --signer-workflow %s/.github/workflows/slsa-release-provenance-signer.yml \\\n' \
+              "$GITHUB_REPOSITORY"
+            printf '  --signer-digest %s \\\n' "$SIGNER_SHA"
+            printf '  --source-ref refs/tags/%s \\\n' "$RELEASE_TAG"
+            printf '  --source-digest %s \\\n' "$SOURCE_SHA"
+            printf "  --predicate-type 'https://slsa.dev/provenance/v1' \\\\\n"
+            printf '  --deny-self-hosted-runners\n'
+            printf '```\n\n'
+            printf 'GitHub-generated source archives are outside the claim. '
+            printf 'Use the explicitly attached source archive above.\n\n'
+            printf '%s\n' "$end_marker"
+          } > verification-notes.md
+
+          gh release view "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --json body \
+            --jq .body > existing-body.md
+          if grep -Fxq "$start_marker" existing-body.md; then
+            awk -v start="$start_marker" -v end="$end_marker" '
+              BEGIN { skipping = 0; inserted = 0 }
+              $0 == start {
+                while ((getline line < "verification-notes.md") > 0) {
+                  print line
+                }
+                close("verification-notes.md")
+                skipping = 1
+                inserted = 1
+                next
+              }
+              skipping && $0 == end { skipping = 0; next }
+              !skipping { print }
+              END {
+                if (skipping) exit 1
+                if (!inserted) exit 2
+              }
+            ' existing-body.md > merged-body.md
+          else
+            cat existing-body.md > merged-body.md
+            if [[ -s merged-body.md ]]; then
+              printf '\n\n' >> merged-body.md
+            fi
+            cat verification-notes.md >> merged-body.md
+          fi
+
+          body_size=$(wc -m < merged-body.md | tr -d '[:space:]')
+          if (( body_size > 110000 )); then
+            echo '::error::Release body exceeds the 110000 character guard.'
+            exit 1
+          fi
+          gh release edit "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --notes-file merged-body.md
+
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          gh release view "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --json isDraft,isPrerelease \
+            --jq '.isDraft == true and .isPrerelease == false' \
+            | grep -Fxq true
+          gh release edit "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --draft=false
+
+  close-milestone:
+    name: Close Release Milestone
+    needs: [authorize, publish-release]
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+    steps:
+      - name: Close matching milestone
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.authorize.outputs.release-tag }}
+        run: |
+          set -euo pipefail
+          milestone=$(gh api \
+            "repos/$GITHUB_REPOSITORY/milestones?state=open" \
+            --jq ".[] | select(.title == \"$RELEASE_TAG\") | .number" \
+            | head -n1)
+          if [[ -n "$milestone" ]]; then
+            gh api -X PATCH \
+              "repos/$GITHUB_REPOSITORY/milestones/$milestone" \
+              -f state=closed
+          fi

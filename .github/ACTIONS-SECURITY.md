@@ -40,17 +40,11 @@ Workflow-level permissions default to read-only (`contents: read`). Write permis
 
 ## Compliance Verification
 
-Verify all actions comply with this policy:
-
-```bash
-# Verify no tag-only pins (except local workflow refs)
-grep -rn "uses:" .github/workflows/ | grep -v "uses:.*\./" | grep -v "@[a-f0-9]\{40\}"
-
-# Verify all SHA pins have version comments
-grep -rn "uses:.*@[a-f0-9]\{40\}" .github/workflows/ | grep -v "#"
-```
-
-Both commands should return empty output.
+Verify all actions with the repository scanner. The scanner permits one narrow
+exception to release-tag comments: same-repository reusable workflows that are
+listed in `security/slsa/builder-policy.json` and use its exact 40-character
+revision. These workflows are controlled signer, verifier, publisher, or
+deployment definitions; product release tags must not be moved to those commits.
 
 CI enforces these rules with the workflow security scans that `PR Validation Gate` requires:
 

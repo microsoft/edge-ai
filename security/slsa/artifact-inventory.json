@@ -33,8 +33,8 @@
       "role": "package",
       "claimScope": "in-scope",
       "status": "active",
-      "sourceProducer": ".github/workflows/release-please.yml",
-      "currentPublisher": ".github/workflows/release-please.yml",
+      "sourceProducer": ".github/workflows/slsa-release-provenance-signer.yml",
+      "currentPublisher": ".github/workflows/slsa-release-producer.yml",
       "distribution": {
         "ecosystem": "github-release",
         "namePattern": "source-v<version>.tar.gz"
@@ -55,8 +55,8 @@
       "role": "attestation-payload-and-release-evidence",
       "claimScope": "in-scope",
       "status": "active",
-      "sourceProducer": ".github/workflows/release-please.yml",
-      "currentPublisher": ".github/workflows/release-please.yml",
+      "sourceProducer": ".github/workflows/slsa-release-provenance-signer.yml",
+      "currentPublisher": ".github/workflows/slsa-release-producer.yml",
       "distribution": {
         "ecosystem": "github-release",
         "namePattern": "dep-sbom.spdx.json"
@@ -99,7 +99,7 @@
       "claimScope": "in-scope-candidate",
       "status": "build-capable-publication-unconfirmed",
       "sourceProducer": ".github/workflows/slsa-application-provenance-signer.yml",
-      "currentPublisher": "No active release caller; .github/workflows/slsa-registry-publisher.yml is the only permitted final publisher",
+      "currentPublisher": ".github/workflows/slsa-release-producer.yml invokes .github/workflows/slsa-registry-publisher.yml",
       "distribution": {
         "ecosystem": "oci-registry",
         "namePattern": "<protected-ghcr-or-acr-root>/<application>/<service>:<version>"
@@ -217,7 +217,7 @@
       "claimScope": "in-scope-candidate",
       "status": "build-capable-publication-unconfirmed",
       "sourceProducer": ".github/workflows/slsa-wasm-provenance-signer.yml",
-      "currentPublisher": "No active release caller; .github/workflows/slsa-registry-publisher.yml is the only permitted final publisher",
+      "currentPublisher": ".github/workflows/slsa-release-producer.yml invokes .github/workflows/slsa-registry-publisher.yml",
       "distribution": {
         "ecosystem": "oci-registry",
         "namePattern": "<protected-ghcr-or-acr-root>/<operator>:<version>"
@@ -244,7 +244,7 @@
       "claimScope": "in-scope-candidate",
       "status": "build-capable-publication-unconfirmed",
       "sourceProducer": ".github/workflows/slsa-wasm-provenance-signer.yml",
-      "currentPublisher": "No active release caller; .github/workflows/slsa-registry-publisher.yml is the only permitted final publisher",
+      "currentPublisher": ".github/workflows/slsa-release-producer.yml invokes .github/workflows/slsa-registry-publisher.yml",
       "distribution": {
         "ecosystem": "oci-registry",
         "namePattern": "<protected-ghcr-or-acr-root>/<operator>:<version>"
@@ -271,7 +271,7 @@
       "claimScope": "in-scope-candidate",
       "status": "build-capable-publication-unconfirmed",
       "sourceProducer": ".github/workflows/slsa-wasm-provenance-signer.yml",
-      "currentPublisher": "No active release caller; .github/workflows/slsa-registry-publisher.yml is the only permitted final publisher",
+      "currentPublisher": ".github/workflows/slsa-release-producer.yml invokes .github/workflows/slsa-registry-publisher.yml",
       "distribution": {
         "ecosystem": "oci-registry",
         "namePattern": "<protected-ghcr-or-acr-root>/<operator>:<version>"
@@ -308,7 +308,7 @@
       "claimScope": "in-scope-candidate",
       "status": "build-capable-publication-unconfirmed",
       "sourceProducer": ".github/workflows/slsa-wasm-provenance-signer.yml",
-      "currentPublisher": "No active release caller; .github/workflows/slsa-registry-publisher.yml is the only permitted final publisher",
+      "currentPublisher": ".github/workflows/slsa-release-producer.yml invokes .github/workflows/slsa-registry-publisher.yml",
       "distribution": {
         "ecosystem": "oci-registry",
         "namePattern": "<protected-ghcr-or-acr-root>/<operator>:<version>"
@@ -335,7 +335,7 @@
       "claimScope": "in-scope-candidate",
       "status": "build-capable-publication-unconfirmed",
       "sourceProducer": ".github/workflows/slsa-wasm-provenance-signer.yml",
-      "currentPublisher": "No active release caller; .github/workflows/slsa-registry-publisher.yml is the only permitted final publisher",
+      "currentPublisher": ".github/workflows/slsa-release-producer.yml invokes .github/workflows/slsa-registry-publisher.yml",
       "distribution": {
         "ecosystem": "oci-registry",
         "namePattern": "<protected-ghcr-or-acr-root>/<operator>:<version>"

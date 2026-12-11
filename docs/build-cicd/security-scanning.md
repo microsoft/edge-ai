@@ -288,15 +288,15 @@ In PowerShell steps read `$env:TARGET_PATH`, and in `actions/github-script` read
 
 Every remote `uses:` must be pinned to a 40-character commit SHA with a comment naming the exact `vX.Y.Z` release tag that points at that commit in the publisher's repository. Tags are read from the publisher's repository with `git ls-remote`, so a commit that exists only in a fork never passes.
 
-| Rule                              | Meaning and fix                                                                                                   |
-|-----------------------------------|-------------------------------------------------------------------------------------------------------------------|
-| `action-pin/not-sha-pinned`       | The ref is a tag or branch. Pin the commit SHA.                                                                   |
-| `action-pin/upstream-unavailable` | The publisher's tags could not be read after 3 attempts. Rerun the job; this cannot be excepted.                  |
-| `action-pin/tag-object`           | The SHA is an annotated tag object. Pin the commit the message names.                                             |
-| `action-pin/untagged-commit`      | No publisher tag points at the commit. Pin a commit from a release.                                               |
-| `action-pin/comment-missing`      | Add the `# vX.Y.Z` comment the message suggests.                                                                  |
-| `action-pin/comment-not-release`  | The comment is a moving tag such as `v1` or `v1.2`. Use the exact release the message lists.                      |
-| `action-pin/comment-mismatch`     | The named tag points at another commit. Correct the comment; changing only the comment changes nothing that runs. |
+| Rule                              | Meaning and fix                                                                                                                                         |
+|-----------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `action-pin/not-sha-pinned`       | The ref is a tag or branch. Pin the commit SHA.                                                                                                         |
+| `action-pin/upstream-unavailable` | The publisher's tags could not be read after 3 attempts. Rerun the job; this cannot be excepted.                                                        |
+| `action-pin/tag-object`           | The SHA is an annotated tag object. Pin the commit the message names.                                                                                   |
+| `action-pin/untagged-commit`      | No publisher tag points at the commit. Pin a release commit, unless the exact same-repository reusable workflow is approved by the SLSA builder policy. |
+| `action-pin/comment-missing`      | Add the `# vX.Y.Z` comment the message suggests.                                                                                                        |
+| `action-pin/comment-not-release`  | The comment is a moving tag such as `v1` or `v1.2`. Use the exact release the message lists.                                                            |
+| `action-pin/comment-mismatch`     | The named tag points at another commit. Correct the comment; changing only the comment changes nothing that runs.                                       |
 
 #### Running the Scans Locally
 

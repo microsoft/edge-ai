@@ -121,7 +121,7 @@
     "publication": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["consumerVerifierScript", "verifierWorkflow", "registryPublisherWorkflow", "consumerPolicy"],
+      "required": ["consumerVerifierScript", "verifierWorkflow", "verifierRevision", "registryPublisherWorkflow", "registryPublisherRevision", "consumerPolicy"],
       "properties": {
         "consumerVerifierScript": {
           "type": "string",
@@ -131,9 +131,17 @@
           "type": "string",
           "pattern": "^\\.github/workflows/.+\\.yml$"
         },
+        "verifierRevision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
         "registryPublisherWorkflow": {
           "type": "string",
           "pattern": "^\\.github/workflows/.+\\.yml$"
+        },
+        "registryPublisherRevision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
         },
         "consumerPolicy": {
           "type": "object",
