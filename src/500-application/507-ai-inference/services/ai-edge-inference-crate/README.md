@@ -451,7 +451,8 @@ async fn process_mqtt_message(
 
 ### Deployment Integration
 
-The application provides complete deployment automation:
+The application provides deployment automation for an image published by the
+protected GitHub workflow:
 
 ```bash
 # Deploy to Kubernetes with monitoring
@@ -518,7 +519,7 @@ cd src/500-application/507-ai-inference
 # Start the complete development environment (includes MQTT broker)
 docker-compose up --build
 
-# In another terminal, run deployment script for Kubernetes testing
+# In another terminal, deploy the image published by the protected workflow
 ./services/ai-edge-inference/scripts/deploy.sh
 
 # Test the inference service with MQTT

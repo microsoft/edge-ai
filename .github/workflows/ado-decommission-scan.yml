@@ -1,0 +1,52 @@
+---
+name: Azure DevOps Decommission Scan
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  scan:
+    name: Azure DevOps Decommission Scan
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify Azure DevOps production paths remain disabled
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if ! grep -Fxq 'trigger: none' azure-pipelines.yml \
+            || ! grep -Fxq 'pr: none' azure-pipelines.yml \
+            || ! grep -Fxq 'schedules: []' azure-pipelines.yml; then
+            echo '::error::azure-pipelines.yml is not fail-closed and decommissioned.'
+            exit 1
+          fi
+
+          if [[ -e .azdo/templates/build-rust-images.yml ]]; then
+            echo '::error::The decommissioned direct Docker push template has returned.'
+            exit 1
+          fi
+
+          if rg -n \
+            '(^|[[:space:]])docker[[:space:]]+push|(^|[[:space:]])oras[[:space:]]+push|az[[:space:]]+acr[[:space:]]+login' \
+            azure-pipelines.yml .azdo .azuredevops; then
+            echo '::error::An Azure DevOps registry publisher remains active.'
+            exit 1
+          fi
+
+          if ! grep -Fq 'Azure DevOps is decommissioned for microsoft/edge-ai.' \
+            azure-pipelines.yml; then
+            echo '::error::The Azure DevOps decommission guard text is missing.'
+            exit 1
+          fi
+
+          echo 'Azure DevOps production publication is decommissioned and guarded.'

@@ -138,6 +138,12 @@ jobs:
     with:
       soft-fail: false
 
+  ado-decommission-scan-main:
+    name: Azure DevOps Decommission Scan
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ado-decommission-scan.yml
+
   # YAML and container linting (main)
   yaml-lint-main:
     name: YAML Lint
@@ -228,6 +234,7 @@ jobs:
       contents: read
       id-token: write
       attestations: write
+      artifact-metadata: write
     # Only deploy if there are documentation changes
     if: success()
     uses: ./.github/workflows/pages-deploy.yml

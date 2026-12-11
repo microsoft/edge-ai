@@ -976,7 +976,8 @@ Kubernetes cluster with:
 * Service (`ClusterIP`)
 * ConfigMap for non-secret environment values
 
-Use this guide for cluster deployments after image build and push.
+Use this guide after the protected GitHub workflow has published the image.
+Workstation registry publication is not part of the supported release path.
 
 ### Helm Prerequisites
 

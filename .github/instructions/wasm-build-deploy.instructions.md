@@ -14,6 +14,7 @@ All graph definitions validate against schema: `https://www.schemastore.org/aio-
 ### Required Sections
 
 #### Metadata
+
 ```yaml
 metadata:
   $schema: "https://www.schemastore.org/aio-wasm-graph-config-1.0.0.json"
@@ -175,31 +176,15 @@ cargo build --release \
   --manifest-path "operators/{operator-name}/Cargo.toml"
 ```
 
-### ORAS Push to ACR
+### Protected Publication
 
-Push WASM module:
+Do not publish WASM modules or graph definitions from a workstation. The direct
+`push-to-acr.sh` entry point fails closed, and repository-managed release
+workflows must build the immutable subject, stage it in GHCR, attach
+provenance, verify the exact digest, and promote it with the protected publisher.
 
-```bash
-oras push "${ACR_NAME}.azurecr.io/{module-name}:1.0.0" \
-  --artifact-type application/vnd.module.wasm.content.layer.v1+wasm \
-  "{module-name}.wasm:application/wasm" \
-  --disable-path-validation
-```
-
-Push graph definition:
-
-```bash
-oras push "${ACR_NAME}.azurecr.io/{graph-name}:1.0.0" \
-  --config /dev/null:application/vnd.microsoft.aio.graph.v1+yaml \
-  "./graph-{name}.yaml:application/yaml" \
-  --disable-path-validation
-```
-
-Automated push (all modules and graphs):
-
-```bash
-./scripts/push-to-acr.sh {acr-name}
-```
+Operators may build locally with `./scripts/build-wasm.sh`, but they must not
+run `oras push`, `az acr login`, or `docker push` for release artifacts.
 
 ## Testing and Debugging
 
@@ -244,28 +229,28 @@ kubectl logs -n azure-iot-operations deployment/aio-dataflow-operator -f | grep 
 
 #### `Failed to load WASM module`
 
-- Cause: Module not pushed to ACR or wrong version
-- Fix: Verify ORAS push completed successfully, check artifact reference in graph matches pushed version
+* Cause: Module was not published by the protected release workflow or the graph references the wrong version
+* Fix: Verify the release evidence and digest, then check that the graph reference matches the promoted version
 
 #### `Parse error: expected value at line 1`
 
-- Cause: Input JSON structure doesn't match serde struct
-- Fix: Check input message format, verify struct field names match JSON keys exactly
+* Cause: Input JSON structure doesn't match serde struct
+* Fix: Check input message format, verify struct field names match JSON keys exactly
 
 #### `Configuration parameter not found`
 
-- Cause: Parameter name mismatch between graph YAML and operator code
-- Fix: Ensure parameter names in `moduleConfigurations` match exactly what operator reads from `configuration.properties`
+* Cause: Parameter name mismatch between graph YAML and operator code
+* Fix: Ensure parameter names in `moduleConfigurations` match exactly what operator reads from `configuration.properties`
 
 #### `Init function returned false`
 
-- Cause: Required configuration parameter missing or failed to parse
-- Fix: Check logs for specific init error, verify all required parameters provided in graph configuration
+* Cause: Required configuration parameter missing or failed to parse
+* Fix: Check logs for specific init error, verify all required parameters provided in graph configuration
 
 #### `No output messages received`
 
-- Cause: Operator returning Err() or filter returning false
-- Fix: Check operator logs for errors, verify filter logic, confirm operator returns Ok() for test data
+* Cause: Operator returning Err() or filter returning false
+* Fix: Check operator logs for errors, verify filter logic, confirm operator returns Ok() for test data
 
 ### Metrics Collection Verification
 
@@ -278,9 +263,10 @@ kubectl port-forward -n azure-iot-operations svc/aio-dataflow-operator-metrics 9
 Then access Prometheus metrics at `http://localhost:9090/metrics`
 
 Expected metrics:
-- `{operator_name}_requests_total` - Request counter
-- `{operator_name}_processing_time_ms` - Processing gauge
-- Custom metrics defined in operator code
+
+* `{operator_name}_requests_total` - Request counter
+* `{operator_name}_processing_time_ms` - Processing gauge
+* Custom metrics defined in operator code
 
 ## Naming Conventions
 
@@ -317,29 +303,29 @@ Schema URL: `https://www.schemastore.org/aio-wasm-graph-config-1.0.0.json`
 
 Required fields:
 
-- `metadata.$schema`
-- `metadata.name`
-- `metadata.version`
-- `moduleRequirements.apiVersion` = "1.1.0"
-- `moduleRequirements.runtimeVersion` = "1.1.0"
-- `operations` (at least source and sink)
-- `connections` (connect all operations)
+* `metadata.$schema`
+* `metadata.name`
+* `metadata.version`
+* `moduleRequirements.apiVersion` = "1.1.0"
+* `moduleRequirements.runtimeVersion` = "1.1.0"
+* `operations` (at least source and sink)
+* `connections` (connect all operations)
 
 ONNX-specific:
 
-- Include `moduleRequirements.features` with `wasi-nn`
+* Include `moduleRequirements.features` with `wasi-nn`
 
 ### Cargo.toml Dependencies
 
 Required exact versions:
 
-- `wasm_graph_sdk = { version = "=1.1.3", registry = "aio-sdks" }`
-- `wit-bindgen = "0.22"`
+* `wasm_graph_sdk = { version = "=1.1.3", registry = "aio-sdks" }`
+* `wit-bindgen = "0.22"`
 
 Required dependencies:
 
-- `serde` with `derive` feature
-- `serde_json` with `alloc` feature, `default-features = false`
+* `serde` with `derive` feature
+* `serde_json` with `alloc` feature, `default-features = false`
 
 Build target: Compile to `wasm32-wasip2`
 
@@ -347,9 +333,9 @@ Build target: Compile to `wasm32-wasip2`
 
 Automatic discovery requirements:
 
-- Operator is in `operators/*/` directory
-- `Cargo.toml` exists at `operators/{name}/Cargo.toml`
-- `src/lib.rs` exists at `operators/{name}/src/lib.rs`
+* Operator is in `operators/*/` directory
+* `Cargo.toml` exists at `operators/{name}/Cargo.toml`
+* `src/lib.rs` exists at `operators/{name}/src/lib.rs`
 
 Registry configuration: `.cargo/config.toml` has `aio-sdks` registry configured
 

@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "repository": "microsoft/edge-ai",
+  "status": "bootstrap-pending",
+  "platform": {
+    "name": "github-actions",
+    "runner": "github-hosted",
+    "runnerLabel": "ubuntu-24.04",
+    "cacheMode": "none"
+  },
+  "claimPolicy": {
+    "target": "repository-wide-consumer-facing",
+    "active": false,
+    "activationRequires": ["A full 40-character revision exists for every signer workflow.", "Every production caller pins the signer workflow to its approved full revision.", "The release App and immutable tag rulesets are active and runtime-verified.", "Every in-scope artifact is covered by an authenticated provenance predicate and a consumer verifier.", "A real release rehearsal, platform assurance mapping, and qualified human review are complete."]
+  },
+  "releaseIdentity": {
+    "tagGrammar": "^v[0-9]+\\.[0-9]+\\.[0-9]+$",
+    "sourceRefType": "tag",
+    "releaseApp": {
+      "slug": "edge-ai-release-please",
+      "id": 3638759,
+      "actorLogin": "edge-ai-release-please[bot]",
+      "actorId": 282732779
+    },
+    "creationRuleset": "release-tags-creation-by-release-app",
+    "immutableRuleset": "release-tags-immutable",
+    "governanceEnvironment": "release-governance",
+    "producerWorkflow": ".github/workflows/slsa-release-producer.yml"
+  },
+  "signerFamilies": [
+    {
+      "id": "release-evidence",
+      "workflow": ".github/workflows/slsa-release-provenance-signer.yml",
+      "revision": null,
+      "revisionPolicy": "full-40-character-lowercase-commit-sha",
+      "artifactFamilyIds": ["github-release-source", "release-dependency-sbom"],
+      "allowedCallers": [".github/workflows/slsa-release-producer.yml"],
+      "permissionBoundary": {
+        "package": ["contents: read"],
+        "authorize": ["contents: read"],
+        "attest": ["contents: read", "id-token: write", "attestations: write", "artifact-metadata: write"]
+      }
+    },
+    {
+      "id": "application-containers",
+      "workflow": ".github/workflows/slsa-application-provenance-signer.yml",
+      "revision": null,
+      "revisionPolicy": "full-40-character-lowercase-commit-sha",
+      "artifactFamilyIds": ["application-containers"],
+      "allowedCallers": [".github/workflows/slsa-release-producer.yml"],
+      "permissionBoundary": {
+        "package": ["contents: read", "packages: write"],
+        "authorize": ["contents: read"],
+        "attest": ["contents: read", "id-token: write", "attestations: write", "artifact-metadata: write"]
+      }
+    },
+    {
+      "id": "wasm-oci",
+      "workflow": ".github/workflows/slsa-wasm-provenance-signer.yml",
+      "revision": null,
+      "revisionPolicy": "full-40-character-lowercase-commit-sha",
+      "artifactFamilyIds": ["wasm-operators-511", "wasm-operators-512", "wasm-operators-514", "wasm-operators-515", "wasm-operators-521"],
+      "allowedCallers": [".github/workflows/slsa-release-producer.yml"],
+      "permissionBoundary": {
+        "package": ["contents: read", "packages: write"],
+        "authorize": ["contents: read"],
+        "attest": ["contents: read", "id-token: write", "attestations: write", "artifact-metadata: write"]
+      }
+    },
+    {
+      "id": "documentation-site",
+      "workflow": ".github/workflows/pages-deploy.yml",
+      "revision": null,
+      "revisionPolicy": "full-40-character-lowercase-commit-sha-or-dedicated-pages-signer",
+      "artifactFamilyIds": ["documentation-site"],
+      "allowedCallers": [".github/workflows/main.yml", ".github/workflows/slsa-release-producer.yml"],
+      "permissionBoundary": {
+        "build": ["contents: read", "pages: write", "id-token: write"],
+        "attest": ["contents: read", "id-token: write", "attestations: write", "artifact-metadata: write"]
+      }
+    }
+  ],
+  "externalParameters": {
+    "required": ["source-ref", "source-sha", "release-tag", "version", "artifact-family", "registry", "artifact-manifest-sha256"],
+    "forbiddenFreeform": ["shell-command", "docker-command", "oras-command", "runner-selector", "signer-workflow", "signer-revision"]
+  },
+  "publication": {
+    "consumerVerifierScript": "scripts/security/Invoke-SlsaProvenanceVerification.ps1",
+    "verifierWorkflow": ".github/workflows/check-binary-integrity.yml",
+    "registryPublisherWorkflow": ".github/workflows/slsa-registry-publisher.yml",
+    "consumerPolicy": {
+      "predicateTypes": ["https://slsa.dev/provenance/v1", "https://spdx.dev/Document/v2.3"],
+      "requiresHostedRunner": true,
+      "requiresExactSourceDigest": true,
+      "requiresExactSourceRef": true,
+      "requiresExactSignerWorkflow": true,
+      "requiresExactSignerDigest": true,
+      "rejectsUnknownExternalParameters": true
+    }
+  },
+  "legacyPaths": {
+    "azureDevOps": {
+      "status": "decommissioned",
+      "paths": ["azure-pipelines.yml", ".azdo/", ".azuredevops/"],
+      "productionAllowed": false
+    },
+    "manualPublication": {
+      "status": "disabled-fail-closed",
+      "paths": [
+        ".github/workflows/application-matrix-builds.yml",
+        "scripts/build/Application-Builder.ps1",
+        "src/501-ci-cd/scripts/build-leak-detection-images.sh",
+        "src/500-application/503-media-capture-service/scripts/deploy-media-capture-service.sh",
+        "src/500-application/506-ros2-connector/scripts/build-ros-img.sh",
+        "src/500-application/507-ai-inference/services/ai-edge-inference/scripts/deploy.sh",
+        "src/500-application/511-rust-embedded-wasm-provider/scripts/push-to-acr.sh",
+        "src/500-application/512-avro-to-json/scripts/push-to-acr.sh",
+        "src/500-application/514-wasm-msg-to-dss/scripts/push-to-acr.sh",
+        "src/500-application/515-wasm-expressions/scripts/push-to-acr.sh",
+        "src/500-application/516-chat-with-your-factory/scripts/deploy-chat-with-your-factory.sh",
+        "src/500-application/521-acoustic-anomaly-operators/scripts/push-to-acr.sh"
+      ],
+      "productionAllowed": false
+    }
+  },
+  "openImplementationGates": ["Resolve the trusted workflow commit SHA after the first signer workflow merge.", "Configure the Release App tag-creation ruleset and immutable tag ruleset.", "Confirm which container and WASM packages are actively consumed.", "Obtain GitHub platform and qualified human assurance evidence before any Level 3 claim."]
+}

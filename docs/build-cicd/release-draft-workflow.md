@@ -1,8 +1,8 @@
 ---
-title: Release Draft Workflow
-description: Semi-automated draft release creation process using GitHub Actions, providing quality control gates for maintainers before publishing releases
+title: Release Draft and Publication Workflow
+description: Draft release creation, supply-chain verification, production approval, and publication using the Release Please workflow
 author: Edge AI Team
-ms.date: 2025-11-15
+ms.date: 2026-12-10
 ms.topic: how-to-guide
 keywords:
   - release
@@ -16,38 +16,40 @@ keywords:
 estimated_reading_time: 8
 ---
 
-## Release Draft Workflow
+## Release Draft and Publication Workflow
 
-When a release PR merges to `main`, GitHub Actions automatically creates a draft release with version detection, changelog parsing, and maintainer checklist. This provides a quality control gate before public release.
+When a Release Please pull request merges to `main`, GitHub Actions creates a draft release, signs the tag, generates and attests release evidence, verifies the artifact inventory, and waits for production approval before publication.
 
 ## Quick Reference
 
-| Stage               | Action                                         | Automation | Manual Review    |
-|---------------------|------------------------------------------------|------------|------------------|
-| **Release PR**      | Create from AzDO dev                           | ✓ Auto     | ✓ Review & merge |
-| **Draft Creation**  | Extract version, parse changelog, create draft | ✓ Auto     |                  |
-| **Quality Control** | Verify notes, add highlights, attach assets    |            | ✓ Review         |
-| **Publishing**      | Make release public                            |            | ✓ Publish        |
+| Stage               | Action                                                | Automation | Manual Review        |
+|---------------------|-------------------------------------------------------|------------|----------------------|
+| **Release PR**      | Propose version and changelog                         | ✓ Auto     | ✓ Review and merge   |
+| **Draft Creation**  | Create tag, draft release, and signed source evidence | ✓ Auto     |                      |
+| **Integrity Check** | Verify exact assets, attestations, source, and runner | ✓ Auto     |                      |
+| **Production Gate** | Require the protected `production` environment        |            | ✓ Approve deployment |
+| **Publishing**      | Make the verified release public                      | ✓ Auto     |                      |
 
-**Workflow**: Release PR merged → Draft created (auto) → Maintainer reviews → Publish (manual)
+**Workflow**: Release PR merged → Draft and evidence created → Integrity verified → Production approved → Release published
 
-**Rationale**: Automation handles tedious tasks (version extraction, changelog parsing), humans provide quality control (review, enhancement, publish decision).
+**Rationale**: Automation produces and verifies repeatable release evidence; reviewers control the production deployment.
 
 ## Workflow Mechanics
 
-**Trigger**: Release PR merged to `main` (source: `release/*` branch)
+**Trigger**: Push to `main` after a Release Please pull request merge, or a manual workflow run from `main`
 
 **Automation Steps**:
 
-| Step            | Process                                       | Result                                               |
-|-----------------|-----------------------------------------------|------------------------------------------------------|
-| **Version**     | Extract from `release/X.Y.Z`                  | Supports stable (1.2.3) and pre-release (1.2.3-rc.1) |
-| **Pre-release** | Detect `-rc`, `-alpha`, `-beta` suffix        | Sets GitHub pre-release flag                         |
-| **Changelog**   | Parse `CHANGELOG.md` for `## [X.Y.Z]` section | Extracts release notes                               |
-| **Draft**       | Create with tag `vX.Y.Z`, notes, checklist    | Includes changelog + auto-generated notes            |
-| **Comment**     | Post draft link on merged PR                  | Notifies maintainers                                 |
+| Step                | Process                                                      | Result                                             |
+|---------------------|--------------------------------------------------------------|----------------------------------------------------|
+| **Version**         | Release Please derives the version from Conventional Commits | Version, tag, changelog, and draft release         |
+| **Tag signing**     | Dedicated OIDC job signs and verifies the annotated tag      | Gitsign evidence bound to the release workflow     |
+| **SBOM**            | Syft generates SPDX 2.3 JSON from the checked-out tag        | Dependency SBOM and full Sigstore bundle           |
+| **Provenance**      | Separate OIDC job attests the attached source tarball        | SLSA provenance and full Sigstore bundle           |
+| **Integrity**       | Reusable verifier checks the exact assets and certificates   | Draft cannot publish with missing or weak evidence |
+| **Production gate** | Protected environment pauses publication                     | Human approval before public release               |
 
-**Version Formats**: `release/1.2.3` (stable), `release/1.2.3-rc.1` (RC), `release/2.0.0-alpha.1` (alpha)
+**Version Formats**: Release Please chooses the version and creates tags in the `vX.Y.Z` form.
 
 **Changelog Format** (Keep a Changelog):
 
@@ -59,46 +61,28 @@ When a release PR merges to `main`, GitHub Actions automatically creates a draft
 - Bug Y
 ```
 
-Workflow location: `.github/workflows/release-draft-creation.yml`
+Workflow location: `.github/workflows/release-please.yml`
 
 ## Maintainer Actions
 
-### 1. Verify Draft Created
+### 1. Verify the draft and run
 
-- Check merged PR for workflow comment with draft link
-- Or run: `gh release list` (look for DRAFT status)
+- Open the **Release Please** run created by the merge to `main`.
+- Confirm the tag, artifact generation, evidence publication, and reusable integrity jobs succeeded.
+- Inspect the draft with `gh release list` and `gh release view <tag>`.
 
-### 2. Review & Enhance
+### 2. Review the evidence
 
-```markdown
-Checklist:
-[ ] Version/tag correct
-[ ] Pre-release flag appropriate
-[ ] Changelog accurate
-[ ] Add highlights (optional)
-[ ] Add migration guide (if breaking changes)
-[ ] Note known issues
-```
+- Confirm the version and changelog match the release PR.
+- Confirm all five expected release assets are present: the source tarball and bundle, the SPDX SBOM and bundle, and `sbom-diff.txt`.
+- Confirm the **Verification** appendix includes the tag, workflow identity, source digest, hosted-runner policy, and predicate type checks.
+- Add release-specific context only after the automated evidence is complete.
 
-**3. Attach Assets** (if applicable)
+### 3. Approve production
 
-```bash
-gh release upload v1.2.3 build/edge-ai-linux-amd64.tar.gz
-```
-
-Common assets: binaries, installers, docs, config templates
-
-### 4. Publish
-
-```bash
-# Stable release
-gh release edit v1.2.3 --draft=false
-
-# Pre-release
-gh release edit v1.2.3 --draft=false --prerelease
-```
-
-Or via web: Releases → Edit → Publish release
+- Review the waiting `publish-release` deployment in the `production` environment.
+- Approve only when the reusable integrity workflow succeeded.
+- The workflow publishes the release after approval; do not manually flip the draft to public.
 
 ## Configuration
 
@@ -118,7 +102,7 @@ Or via web: Releases → Edit → Publish release
 
 **Versioning**: Semantic versioning (X.Y.Z) with optional pre-release suffixes (`-rc.1`, `-alpha.1`, `-beta.1`)
 
-**Workflow**: `.github/workflows/release-draft-creation.yml` (requires `contents: write` and `pull-requests: write` permissions)
+**Workflow**: `.github/workflows/release-please.yml`. Release operations use the installed GitHub App token; OIDC signing jobs receive only the signing and attestation permissions they need.
 
 ## Best Practices
 
@@ -130,70 +114,89 @@ Or via web: Releases → Edit → Publish release
 
 **Pre-release Workflow**:
 
-1. Create `release/1.2.0-rc.1` → draft with pre-release flag
-2. Publish for testing, gather feedback
-3. Create `release/1.2.0` → stable release
+- Let release-please determine and label prereleases from the configured release strategy.
+- Verify `gh release view <tag> --json isPrerelease` before approval.
+- Do not create a parallel manual release branch or release object when the automated draft already exists.
 
 **Release Review Checklist**:
 
 - [ ] Version follows semver, tag matches
 - [ ] All changes documented, breaking changes highlighted
 - [ ] Tests passing, security scans complete
-- [ ] Assets attached (binaries, installers, docs)
+- [ ] Exact release assets verified
+- [ ] `production` deployment approved
 - [ ] Team notified
 
-**Asset Naming**: `[project]-[version]-[os]-[arch].[ext]` (e.g., `edge-ai-1.2.3-linux-amd64.tar.gz`)
+**Asset Naming**: Keep the verifier's fixed inventory names: `source-<tag>.tar.gz`, `dep-sbom.spdx.json`, their `.intoto.jsonl` bundles, and `sbom-diff.txt`.
+
+**Supply-Chain Boundary**: The current release inventory covers the attached source tarball and SPDX dependency SBOM. Binaries, container images, and unsigned `.slsa-bundles` JSON are not release-covered until the producer, attestation, inventory, and consumer verifier are implemented for each artifact.
 
 ## Troubleshooting
 
-| Issue                          | Solution                                                                                                 |
-|--------------------------------|----------------------------------------------------------------------------------------------------------|
-| **Workflow didn't trigger**    | Verify PR merged (not closed), branch matches `release/*`, workflow file exists on main                  |
-| **Version extraction failed**  | Check branch format: `release/X.Y.Z` or `release/X.Y.Z-rc.N` (no `v` prefix, must be semver)             |
-| **Changelog parsing empty**    | Verify `CHANGELOG.md` exists, header format: `## [X.Y.Z] - YYYY-MM-DD` (with brackets)                   |
-| **Permission error**           | Check workflow permissions: `contents: write`, `pull-requests: write` in Settings → Actions              |
-| **PR comment missing**         | Verify `pull-requests: write` permission; manually comment if needed                                     |
-| **Pre-release flag incorrect** | Suffixes `-rc`, `-alpha`, `-beta` auto-detected; manually fix with `gh release edit vX.Y.Z --prerelease` |
-| **Draft not visible**          | Check if published accidentally with `gh release list`; only write access can see drafts                 |
+### Common Issues
+
+#### The workflow did not run
+
+**Symptoms**: A merged Release Please pull request has no Release Please run or draft release.
+
+**Solutions**:
+
+- Verify the pull request merged into `main`.
+- Confirm `.github/workflows/release-please.yml` exists on `main`.
+- Inspect failed or skipped runs with `gh run list --workflow=release-please.yml`.
+
+#### The integrity gate failed
+
+**Symptoms**: The `publish-release` job does not run, or the reusable integrity job reports a missing asset, invalid bundle, or identity mismatch.
+
+**Solutions**:
+
+- Inspect the `check-binary-integrity.yml` job logs from the Release Please run.
+- Confirm the exact five-asset draft inventory is present.
+- Confirm the full Sigstore bundle contains certificate material; an extracted DSSE envelope is not sufficient.
+- Confirm the signer workflow, OIDC issuer, `refs/heads/main`, source digest, and `github-hosted` runner checks match.
+- Fix the evidence and rerun from `main`; do not publish the draft manually.
+
+#### The release waits indefinitely for production
+
+**Symptoms**: Evidence verification passed, but `publish-release` remains in the waiting state.
+
+**Solutions**:
+
+- Verify the `production` environment has at least one eligible reviewer.
+- Verify administrator bypass is disabled and `main` is an allowed deployment branch.
+- Approve the deployment only after the integrity job succeeds.
+
+#### The expected tag is unsigned or movable
+
+**Symptoms**: Gitsign verification fails, or the release tag changes after the draft was created.
+
+**Solutions**:
+
+- Run the signed-tag verification command below.
+- Confirm the Release Please GitHub App is allowed to create the tag but cannot update or delete it.
+- Configure the `v*` tag ruleset described in the [release workflow owner actions](./release-workflow.md#required-platform-owner-actions).
 
 ### Debugging Commands
 
 ```bash
-# Check workflow status
-gh run list --workflow=release-draft-creation.yml --limit 10
-gh run view [RUN_ID] --log
+# Check release workflow status
+gh run list --workflow=release-please.yml --limit 10
+gh run view [RUN_ID] --log-failed
 
-# Inspect drafts
+# Inspect draft and published releases
 gh release list
 gh release view v1.2.3 --json isDraft,isPrerelease
 
-# Test version extraction
-BRANCH_NAME="release/1.2.3-rc.1"
-[[ $BRANCH_NAME =~ release/([0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?) ]] && echo "Version: ${BASH_REMATCH[1]}"
-
-# Test changelog parsing
-VERSION="1.2.3"
-awk "/^## \[$VERSION\]/,/^## \[/{if(/^## \[/ && !/^## \[$VERSION\]/)exit;print}" CHANGELOG.md
+# Verify a downloaded release asset
+gh attestation verify source-v1.2.3.tar.gz \
+  --repo microsoft/edge-ai \
+  --bundle source-v1.2.3.tar.gz.intoto.jsonl \
+  --deny-self-hosted-runners \
+  --source-ref refs/heads/main
 ```
 
-### Manual Draft Creation
-
-When automation fails:
-
-```bash
-# Extract version, check for existing tag, parse changelog
-gh pr view 123 --json headRefName
-VERSION="${BRANCH_NAME#release/}"
-awk "/^## \[$VERSION\]/,/^## \[/{if(/^## \[/ && !/^## \[$VERSION\]/)exit;print}" CHANGELOG.md > release-notes.md
-
-# Create draft
-gh release create "v$VERSION" --draft --title "v$VERSION" --notes-file release-notes.md --generate-notes
-
-# Comment on PR
-gh pr comment 123 --body "✅ Draft release created: [v$VERSION](https://github.com/microsoft/edge-ai/releases/tag/v$VERSION)"
-```
-
-## Related documentation
+## Related Documentation
 
 - [Release Workflow Overview](./release-workflow.md) - Complete dual-branch release process
 - [GitHub Actions Guide](./github-actions.md) - Workflow configuration and best practices

@@ -303,7 +303,8 @@ Add a handler:
 
 1. Create `services/ros2-connector/src/message_types/<your>_handler.py`
 2. Implement subclass of `BaseMessageHandler` with: `message_type`, `message_class`, `handler_type`, `handle_message`
-3. Rebuild: `docker compose build ros2-connector` (or `./scripts/build-ros-img.sh`)
+3. Rebuild locally: `docker compose build ros2-connector` (or
+   `./scripts/build-ros-img.sh`). The build script never publishes images.
 4. Restart connector – registry auto-discovers by module import
 
 Skeleton:
@@ -340,7 +341,8 @@ Create your own:
 1. Copy example folder to a new sibling (e.g. `my-ros-interface`)
 2. Update `package.xml` & `CMakeLists.txt` names
 3. Add `.msg` / `.srv` / `.action` files under `msg/` (and adjust build lists)
-4. Rebuild images (`./scripts/build-ros-img.sh`) – Dockerfiles collect & build via `colcon`
+4. Rebuild images locally (`./scripts/build-ros-img.sh`) – Dockerfiles collect
+   and build via `colcon`; protected release automation owns publication.
 5. Implement handler(s) if publishing to MQTT
 
 ## 8. Cyclone DDS

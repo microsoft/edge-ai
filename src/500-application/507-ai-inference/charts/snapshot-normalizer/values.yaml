@@ -1,10 +1,11 @@
+---
 # The adapter keeps deduplication state in memory and subscribes without a
 # shared subscription, so the chart always runs a single-replica StatefulSet.
 # Run one release per input topic to scale out.
 
 image:
-  # Placeholder. Build the image from services/snapshot-normalizer and push it
-  # to a registry you own.
+  # Placeholder. Use the image reference published by the protected GitHub
+  # workflow; workstation registry publication is not supported.
   repository: your-registry.azurecr.io/snapshot-normalizer
   pullPolicy: IfNotPresent
   tag: ""

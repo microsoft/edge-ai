@@ -9,7 +9,7 @@
 # - Consumes application matrix data from matrix-folder-check workflow
 # - Builds each application service using generic Docker build patterns
 # - Supports both single-service and multi-service applications
-# - Integrates with Azure Container Registry for image storage
+# - Builds local validation images without mutating a registry
 # - Generates SLSA-style security bundles per application
 # - Provides structured logging and build metrics
 #
@@ -19,7 +19,7 @@
 # - Each service must have a Dockerfile in its service directory
 #
 # Output Artifacts:
-# - Built container images tagged and pushed to registry
+# - Locally tagged container images from the build environment
 # - SLSA security bundles for dependency tracking
 # - Build logs and performance metrics
 #
@@ -45,7 +45,6 @@
 #         }
 #       securityConfig: |
 #         {
-#           "pushImages": true,
 #           "enableSLSA": true,
 #           "enableSecurityScan": true,
 #           "securityThreshold": "high"
@@ -55,7 +54,7 @@
 # # In GitHub UI, provide these as JSON strings in the input fields:
 # # applicationMatrix: {"app1": {"path": "src/500-application/500-basic-inference", "directory": "500-basic-inference", "services": ["inference-service"], "has_services": true}}
 # # buildConfig: {"dockerComposeVersion": "2.24.5"}
-# # securityConfig: {"pushImages": true, "enableSLSA": false, "enableSecurityScan": true, "securityThreshold": "critical"}
+# # securityConfig: {"enableSLSA": false, "enableSecurityScan": true, "securityThreshold": "critical"}
 # ```
 ---
 name: Application Matrix Builds
@@ -84,7 +83,7 @@ on:  # yamllint disable-line rule:truthy
         default: '{}'
         type: string
       securityConfig:
-        description: 'JSON object with security configuration: {"enableSLSA":true,"enableSecurityScan":true,"securityThreshold":"critical|high|medium|low|negligible","pushImages":false}'
+        description: 'JSON object with security configuration: {"enableSLSA":true,"enableSecurityScan":true,"securityThreshold":"critical|high|medium|low|negligible"}'
         required: false
         default: '{}'
         type: string
@@ -124,7 +123,7 @@ on:  # yamllint disable-line rule:truthy
         default: '{"baseImageTag":"manual"}'
         type: string
       securityConfig:
-        description: 'JSON: {"enableSLSA":true,"enableSecurityScan":true,"securityThreshold":"critical","pushImages":false}'
+        description: 'JSON: {"enableSLSA":true,"enableSecurityScan":true,"securityThreshold":"critical"}'
         required: false
         default: '{}'
         type: string
@@ -155,7 +154,6 @@ jobs:
       enableSLSA: ${{ steps.parse.outputs.enableSLSA }}
       enableSecurityScan: ${{ steps.parse.outputs.enableSecurityScan }}
       securityThreshold: ${{ steps.parse.outputs.securityThreshold }}
-      pushImages: ${{ steps.parse.outputs.pushImages }}
       applicationMatrix: ${{ steps.parse.outputs.applicationMatrix }}
       includeApplications: ${{ steps.parse.outputs.includeApplications }}
     steps:
@@ -228,27 +226,27 @@ jobs:
             SECURITY_THRESHOLD="critical"
           fi
 
-          PUSH_IMAGES=$(echo "$SECURITY_CONFIG" | jq -r '.pushImages // empty')
-          if [ -z "$PUSH_IMAGES" ] || [ "$PUSH_IMAGES" = "null" ]; then
-            PUSH_IMAGES="false"
+          if echo "$SECURITY_CONFIG" | jq -e 'has("pushImages")' >/dev/null; then
+            echo "::error::Direct registry publication input is not accepted."
+            exit 1
           fi
 
           # Pass through matrix inputs unchanged
           APPLICATION_MATRIX="${APPLICATION_MATRIX_INPUT}"
           INCLUDE_APPLICATIONS='${{ inputs.includeApplications }}'
 
-          # Set outputs
-          echo "registryName=${REGISTRY_NAME}" >> $GITHUB_OUTPUT
-          echo "buildEnvironment=${BUILD_ENVIRONMENT}" >> $GITHUB_OUTPUT
-          echo "baseImageTag=${BASE_IMAGE_TAG}" >> $GITHUB_OUTPUT
-          echo "dockerBuildArgs=${DOCKER_BUILD_ARGS}" >> $GITHUB_OUTPUT
-          echo "dockerComposeVersion=${DOCKER_COMPOSE_VERSION}" >> $GITHUB_OUTPUT
-          echo "enableSLSA=${ENABLE_SLSA}" >> $GITHUB_OUTPUT
-          echo "enableSecurityScan=${ENABLE_SECURITY_SCAN}" >> $GITHUB_OUTPUT
-          echo "securityThreshold=${SECURITY_THRESHOLD}" >> $GITHUB_OUTPUT
-          echo "pushImages=${PUSH_IMAGES}" >> $GITHUB_OUTPUT
-          echo "applicationMatrix=${APPLICATION_MATRIX}" >> $GITHUB_OUTPUT
-          echo "includeApplications=${INCLUDE_APPLICATIONS}" >> $GITHUB_OUTPUT
+          {
+            echo "registryName=${REGISTRY_NAME}"
+            echo "buildEnvironment=${BUILD_ENVIRONMENT}"
+            echo "baseImageTag=${BASE_IMAGE_TAG}"
+            echo "dockerBuildArgs=${DOCKER_BUILD_ARGS}"
+            echo "dockerComposeVersion=${DOCKER_COMPOSE_VERSION}"
+            echo "enableSLSA=${ENABLE_SLSA}"
+            echo "enableSecurityScan=${ENABLE_SECURITY_SCAN}"
+            echo "securityThreshold=${SECURITY_THRESHOLD}"
+            echo "applicationMatrix=${APPLICATION_MATRIX}"
+            echo "includeApplications=${INCLUDE_APPLICATIONS}"
+          } >> "$GITHUB_OUTPUT"
 
           echo "Configuration parsing complete"
 
@@ -272,7 +270,7 @@ jobs:
         id: generate-id
         run: |
           BUILD_ID="build-$(date +%Y%m%d-%H%M%S)-${{ github.run_id }}"
-          echo "buildId=${BUILD_ID}" >> $GITHUB_OUTPUT
+          echo "buildId=${BUILD_ID}" >> "$GITHUB_OUTPUT"
           echo "Generated build ID: ${BUILD_ID}"
 
       - name: Parse application matrix
@@ -307,10 +305,10 @@ jobs:
           }]}')
 
           echo "Transformed matrix: ${BUILD_MATRIX}"
-          echo "matrix=${BUILD_MATRIX}" >> $GITHUB_OUTPUT
+          echo "matrix=${BUILD_MATRIX}" >> "$GITHUB_OUTPUT"
 
   # Build applications in parallel using the matrix strategy
-  # Uses parsed configuration from parse-configuration job (pushImages, enableSLSA, enableSecurityScan, etc.)
+  # Uses parsed configuration from parse-configuration job.
   # and matrix from prepare-builds job
   build-applications:
     needs: [parse-configuration, prepare-builds]
@@ -325,14 +323,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Log in to Container Registry
-        if: ${{ needs.parse-configuration.outputs.pushImages == 'true' }}
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ secrets.REGISTRY_USERNAME }}
-          password: ${{ secrets.REGISTRY_PASSWORD }}
 
       - name: Install PowerShell and Dependencies
         run: |
@@ -446,10 +436,6 @@ jobs:
             "-CommitSha", "${{ github.sha }}"
           )
 
-          # Add optional switches
-          if ([bool]::Parse("${{ needs.parse-configuration.outputs.pushImages }}")) {
-            $builderArgs += "-PushImages"
-          }
           if ([bool]::Parse("${{ needs.parse-configuration.outputs.enableSLSA }}")) {
             $builderArgs += "-GenerateSlsa"
           }
@@ -625,7 +611,6 @@ jobs:
           echo "=== Summarizing Build and Security Results ==="
 
           # Initialize counters
-          SUMMARY_START=$(date +%s)
           TOTAL_IMAGES=0
           SUCCESSFUL_APPS=0
           FAILED_APPS=0
@@ -679,10 +664,12 @@ jobs:
 
           echo "Build Summary: ${BUILD_SUMMARY}"
           echo "Security Summary: ${SECURITY_SUMMARY}"
-          echo "buildResults=${BUILD_SUMMARY}" >> $GITHUB_OUTPUT
-          echo "imagesBuilt=${TOTAL_IMAGES}" >> $GITHUB_OUTPUT
-          echo "buildDuration=0" >> $GITHUB_OUTPUT
-          echo "securityScanResults=${SECURITY_SUMMARY}" >> $GITHUB_OUTPUT
+          {
+            echo "buildResults=${BUILD_SUMMARY}"
+            echo "imagesBuilt=${TOTAL_IMAGES}"
+            echo "buildDuration=0"
+            echo "securityScanResults=${SECURITY_SUMMARY}"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Upload consolidated build summary
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
