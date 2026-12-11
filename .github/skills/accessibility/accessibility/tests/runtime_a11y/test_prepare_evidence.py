@@ -183,6 +183,7 @@ def prepared(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Pat
         ("--run-results", runs),
         ("--visual-summary", summary),
         ("--output-root", output),
+        ("--source-revision", _REVISION),
         ("--run-id", "run-test"),
         ("--campaign-id", "campaign-test"),
         ("--composed-at", "2026-12-10T00:00:00Z"),
