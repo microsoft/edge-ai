@@ -82,10 +82,7 @@ param(
     [string]$Branch = "",
 
     [Parameter(Mandatory = $false)]
-    [string]$Checks = "",
-
-    [Parameter(Mandatory = $false)]
-    [switch]$Verbose
+    [string]$Checks = ""
 )
 
 # Set error action preference for consistent error handling
@@ -106,7 +103,7 @@ function Write-SecurityLog {
     )
 
     $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
-    Write-Output "[$timestamp] [$Level] $Message"
+    Write-Information "[$timestamp] [$Level] $Message" -InformationAction Continue
 }
 
 function Get-OSSFScorecard {
@@ -115,7 +112,7 @@ function Get-OSSFScorecard {
     Downloads and installs OSSF Scorecard tool with checksum verification.
     #>
 
-    Write-Output "Downloading OSSF Scorecard $ScorecardVersion..."
+    Write-SecurityLog "Downloading OSSF Scorecard $ScorecardVersion..." -Level Info
 
     # Determine platform-specific binary
     $os = if ($IsWindows -or $env:OS -eq 'Windows_NT') { 'windows' }
@@ -139,10 +136,10 @@ function Get-OSSFScorecard {
         $binaryPath = Join-Path $tempDir $binaryName
         $checksumPath = Join-Path $tempDir "$binaryName.sha256"
 
-        Write-Output "Downloading from: $downloadUrl" -Level Info
+        Write-SecurityLog "Downloading from: $downloadUrl" -Level Info
         Invoke-WebRequest -Uri $downloadUrl -OutFile $binaryPath -UseBasicParsing
 
-        Write-Output "Downloading checksum from: $checksumUrl" -Level Info
+        Write-SecurityLog "Downloading checksum from: $checksumUrl" -Level Info
         Invoke-WebRequest -Uri $checksumUrl -OutFile $checksumPath -UseBasicParsing
 
         # Verify checksum
@@ -153,7 +150,7 @@ function Get-OSSFScorecard {
             throw "Checksum verification failed! Expected: $expectedChecksum, Got: $actualChecksum"
         }
 
-        Write-Output "Checksum verification passed: $expectedChecksum" -Level Success
+        Write-SecurityLog "Checksum verification passed: $expectedChecksum" -Level Success
 
         # Make executable on Unix-like systems
         if ($os -ne 'windows') {
@@ -169,7 +166,7 @@ function Get-OSSFScorecard {
             chmod +x $targetPath
         }
 
-        Write-Output "OSSF Scorecard installed to: $targetPath" -Level Success
+        Write-SecurityLog "OSSF Scorecard installed to: $targetPath" -Level Success
         return $targetPath
 
     }
@@ -194,12 +191,12 @@ function Initialize-GitHubToken {
             $Token = $env:GH_TOKEN
         }
         if ([string]::IsNullOrWhiteSpace($Token)) {
-            Write-Output "No GitHub token provided. Analysis may be limited for private repositories." -Level Warning
+            Write-SecurityLog "No GitHub token provided. Analysis may be limited for private repositories." -Level Warning
             return $null
         }
     }
 
-    Write-Output "GitHub token configured for API access" -Level Success
+    Write-SecurityLog "GitHub token configured for API access" -Level Success
     return $Token
 }
 
@@ -216,15 +213,15 @@ function Get-RepositoryInfo {
             if ($gitRemote) {
                 if ($gitRemote -match 'github\.com[:/]([^/]+/[^/.]+)') {
                     $Repository = $matches[1]
-                    Write-Output "Detected repository from git remote: $Repository" -Level Info
+                    Write-SecurityLog "Detected repository from git remote: $Repository" -Level Info
                 }
                 else {
-                    Write-Output "Could not parse GitHub repository from git remote: $gitRemote" -Level Warning
+                    Write-SecurityLog "Could not parse GitHub repository from git remote: $gitRemote" -Level Warning
                 }
             }
         }
         catch {
-            Write-Output "Could not detect repository from git remote" -Level Warning
+            Write-SecurityLog "Could not detect repository from git remote" -Level Warning
         }
 
         # Fallback to environment variables (common in CI/CD)
@@ -237,7 +234,7 @@ function Get-RepositoryInfo {
         }
     }
 
-    Write-Output "Analyzing repository: $Repository" -Level Info
+    Write-SecurityLog "Analyzing repository: $Repository" -Level Info
     return $Repository
 }
 
@@ -264,7 +261,7 @@ function Invoke-ScorecardAnalysis {
         $commandArgs += @('--checks', $Checks)
     }
 
-    if ($Verbose) {
+    if ($VerbosePreference -eq 'Continue') {
         $commandArgs += '--verbosity', 'debug'
     }
 
@@ -286,25 +283,25 @@ function Invoke-ScorecardAnalysis {
 
         # Save results to file
         $result | Out-File -FilePath $OutputPath -Encoding UTF8
-        Write-Output "Scorecard results saved to: $OutputPath" -Level Success
+        Write-SecurityLog "Scorecard results saved to: $OutputPath" -Level Success
 
         # Display summary for immediate feedback
         if ($Format -eq 'json') {
             try {
                 $jsonResult = $result | ConvertFrom-Json
-                Write-Output "Repository Score: $($jsonResult.score)/10" -Level Info
-                Write-Output "Scorecard Version: $($jsonResult.scorecard.version)" -Level Info
-                Write-Output "Analysis Date: $($jsonResult.date)" -Level Info
+                Write-SecurityLog "Repository Score: $($jsonResult.score)/10" -Level Info
+                Write-SecurityLog "Scorecard Version: $($jsonResult.scorecard.version)" -Level Info
+                Write-SecurityLog "Analysis Date: $($jsonResult.date)" -Level Info
 
                 # Show check results summary
-                Write-Output "Security Check Results:" -Level Info
+                Write-SecurityLog "Security Check Results:" -Level Info
                 foreach ($check in $jsonResult.checks) {
                     $status = if ($check.score -eq 10) { "✓" } elseif ($check.score -ge 7) { "⚠" } else { "✗" }
-                    Write-Output "  $status $($check.name): $($check.score)/10" -Level Info
+                    Write-SecurityLog "  $status $($check.name): $($check.score)/10" -Level Info
                 }
             }
             catch {
-                Write-Output "Could not parse JSON results for summary display" -Level Warning
+                Write-SecurityLog "Could not parse JSON results for summary display" -Level Warning
             }
         }
 
@@ -312,7 +309,7 @@ function Invoke-ScorecardAnalysis {
 
     }
     catch {
-        Write-Output "Error during OSSF Scorecard execution: $($_.Exception.Message)" -Level Error
+        Write-SecurityLog "Error during OSSF Scorecard execution: $($_.Exception.Message)" -Level Error
         throw
     }
     finally {
@@ -333,15 +330,15 @@ function Export-ScorecardArtifact {
     )
 
     if (!(Test-Path $ResultsPath)) {
-        Write-Output "Results file not found: $ResultsPath" -Level Warning
+        Write-SecurityLog "Results file not found: $ResultsPath" -Level Warning
         return
     }
 
-    Write-Output "Preparing scorecard artifacts for CI/CD systems..." -Level Info
+    Write-SecurityLog "Preparing scorecard artifacts for CI/CD systems..." -Level Info
 
     # GitHub Actions artifact export
     if ($env:GITHUB_ACTIONS -eq 'true') {
-        Write-Output "Detected GitHub Actions environment - setting up artifacts" -Level Info
+        Write-SecurityLog "Detected GitHub Actions environment - setting up artifacts" -Level Info
 
         # Set output for GitHub Actions
         if ($env:GITHUB_OUTPUT) {
@@ -353,14 +350,14 @@ function Export-ScorecardArtifact {
         New-Item -ItemType Directory -Path $artifactDir -Force | Out-Null
         Copy-Item -Path $ResultsPath -Destination $artifactDir -Force
 
-        Write-Output "##[group]Scorecard Results Summary" -Level Info
+        Write-Information "##[group]Scorecard Results Summary" -InformationAction Continue
         Get-Content $ResultsPath | Write-Output
-        Write-Output "##[endgroup]" -Level Info
+        Write-Information "##[endgroup]" -InformationAction Continue
     }
 
     # Azure DevOps artifact export
     if ($env:TF_BUILD -eq 'True' -or $env:AZURE_PIPELINES -eq 'True') {
-        Write-Output "Detected Azure DevOps environment - setting up artifacts" -Level Info
+        Write-SecurityLog "Detected Azure DevOps environment - setting up artifacts" -Level Info
 
         # Set Azure DevOps variables
         Write-Output "##vso[task.setvariable variable=scorecardResults;isOutput=true]$ResultsPath"
@@ -373,14 +370,13 @@ function Export-ScorecardArtifact {
         Get-Content $ResultsPath | Write-Output
     }
 
-    Write-Output "Scorecard artifacts prepared for CI/CD consumption" -Level Success
+    Write-SecurityLog "Scorecard artifacts prepared for CI/CD consumption" -Level Success
 }
 
 # Main execution
-try {
-    Write-Output "Starting OSSF Scorecard security analysis..." -Level Info
-    Write-Output "PowerShell Version: $($PSVersionTable.PSVersion)" -Level Info
-    Write-Output "Platform: $($PSVersionTable.Platform)" -Level Info
+if ($MyInvocation.InvocationName -ne '.') { try { Write-SecurityLog "Starting OSSF Scorecard security analysis..." -Level Info
+    Write-SecurityLog "PowerShell Version: $($PSVersionTable.PSVersion)" -Level Info
+    Write-SecurityLog "Platform: $($PSVersionTable.Platform)" -Level Info
 
     # Initialize components
     $githubToken = Initialize-GitHubToken
@@ -390,16 +386,17 @@ try {
     $scorecardPath = Get-OSSFScorecard
 
     # Execute analysis
-    Invoke-ScorecardAnalysis -ScorecardPath $scorecardPath -RepoToAnalyze $repository -GitHubToken $Token -Format $Format -Branch $Branch -Checks $Checks -Verbose:$Verbose
+    Invoke-ScorecardAnalysis -ScorecardPath $scorecardPath -RepoToAnalyze $repository -GitHubToken $Token
 
     # Export artifacts for CI/CD
     Export-ScorecardArtifact -ResultsPath $OutputPath
 
-    Write-Output "OSSF Scorecard analysis completed successfully!" -Level Success
+    Write-SecurityLog "OSSF Scorecard analysis completed successfully!" -Level Success
 
 }
 catch {
-    Write-Output "OSSF Scorecard analysis failed: $($_.Exception.Message)" -Level Error
-    Write-Output "Stack trace: $($_.ScriptStackTrace)" -Level Error
+    Write-SecurityLog "OSSF Scorecard analysis failed: $($_.Exception.Message)" -Level Error
+    Write-SecurityLog "Stack trace: $($_.ScriptStackTrace)" -Level Error
     exit 1
+}
 }

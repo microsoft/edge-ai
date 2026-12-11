@@ -8,62 +8,129 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-Import-Module (Join-Path $PSScriptRoot '../ci/Modules/CIHelpers.psm1') -Force
-Import-Module (Join-Path $PSScriptRoot 'Modules/LintingHelpers.psm1') -Force
+function Initialize-PSScriptAnalyzer {
+    [CmdletBinding()]
+    param()
 
-if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer)) {
-    Install-Module -Name PSScriptAnalyzer -RequiredVersion '1.23.0' -Force -Scope CurrentUser -AllowClobber
-}
-Import-Module PSScriptAnalyzer -Force
+    Import-Module (Join-Path $PSScriptRoot '../ci/Modules/CIHelpers.psm1') -Force
+    Import-Module (Join-Path $PSScriptRoot 'Modules/LintingHelpers.psm1') -Force
 
-if ($ChangedOnly) {
-    $files = Get-ChangedFilesFromGit -Extension @('.ps1', '.psm1', '.psd1')
-    if ($files.Count -eq 0) {
-        Write-Host 'No changed PowerShell files found.'
-        Write-CIStepSummary '## PSScriptAnalyzer Results\n\nNo changed PowerShell files to scan.'
-        Set-CIOutput -Name 'has-findings' -Value 'false'
-        exit 0
+    if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer)) {
+        Install-Module -Name PSScriptAnalyzer -RequiredVersion '1.23.0' -Force -Scope CurrentUser -AllowClobber
     }
-} else {
-    $files = Get-FilesRecursive -Extension @('.ps1', '.psm1', '.psd1')
+    Import-Module PSScriptAnalyzer -Force
 }
 
-Write-Host "Scanning $($files.Count) file(s)..."
+function Get-PSScriptAnalyzerFiles {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $false)]
+        [switch]$ChangedOnly
+    )
 
-$allResults = @()
-$crashedFiles = @()
-foreach ($file in $files) {
-    try {
-        $results = Invoke-ScriptAnalyzer -Path $file -Settings $SettingsPath -ReportSummary -ErrorAction Stop
-        $allResults += $results
-    } catch {
-        $crashedFiles += $file
-        Write-Warning "PSScriptAnalyzer internal error on file '$file': $($_.Exception.Message)"
+    if ($ChangedOnly) {
+        return @(Get-ChangedFilesFromGit -Extension @('.ps1', '.psm1', '.psd1'))
+    }
+
+    return @(Get-FilesRecursive -Extension @('.ps1', '.psm1', '.psd1'))
+}
+
+function Invoke-PSScriptAnalyzerFile {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Path,
+
+        [Parameter(Mandatory = $true)]
+        [string]$SettingsPath
+    )
+
+    return @(Invoke-ScriptAnalyzer `
+            -Path $Path `
+            -Settings $SettingsPath `
+            -ReportSummary `
+            -ErrorAction Stop)
+}
+
+function Invoke-PSScriptAnalyzerScan {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string[]]$Files,
+
+        [Parameter(Mandatory = $true)]
+        [string]$SettingsPath
+    )
+
+    $allResults = @()
+    $crashedFiles = @()
+    foreach ($file in $Files) {
+        try {
+            $results = @(Invoke-PSScriptAnalyzerFile -Path $file -SettingsPath $SettingsPath)
+            $allResults += $results
+        }
+        catch {
+            $crashedFiles += $file
+            Write-Warning "PSScriptAnalyzer internal error on file '$file': $($_.Exception.Message)"
+        }
+    }
+
+    return [pscustomobject]@{
+        Results      = @($allResults)
+        CrashedFiles = @($crashedFiles)
     }
 }
 
-if (-not (Test-Path $OutputPath)) {
-    New-Item -ItemType Directory -Path $OutputPath -Force | Out-Null
-}
+function ConvertTo-PSScriptAnalyzerAnnotationLevel {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Severity
+    )
 
-$allResults | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $OutputPath 'psscriptanalyzer-results.json')
-
-foreach ($result in $allResults) {
-    $type = switch ($result.Severity) {
+    $level = switch ($Severity) {
         'Error'       { 'Error' }
         'Warning'     { 'Warning' }
         'Information' { 'Notice' }
         default       { 'Notice' }
     }
-    Write-CIAnnotation -Level $type -Message "$($result.RuleName): $($result.Message)" `
-        -File $result.ScriptPath -Line $result.Line -Column $result.Column
+
+    return $level
 }
 
-$errorCount = ($allResults | Where-Object Severity -eq 'Error').Count
-$warningCount = ($allResults | Where-Object Severity -eq 'Warning').Count
-$infoCount = ($allResults | Where-Object Severity -eq 'Information').Count
+function Write-PSScriptAnalyzerReport {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [object[]]$Results,
 
-$summary = @"
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [object[]]$Files,
+
+        [Parameter(Mandatory = $true)]
+        [string]$OutputPath
+    )
+
+    if (-not (Test-Path $OutputPath)) {
+        New-Item -ItemType Directory -Path $OutputPath -Force | Out-Null
+    }
+
+    $Results | ConvertTo-Json -Depth 5 |
+        Set-Content (Join-Path $OutputPath 'psscriptanalyzer-results.json')
+
+    foreach ($result in $Results) {
+        $type = ConvertTo-PSScriptAnalyzerAnnotationLevel -Severity $result.Severity
+        Write-CIAnnotation -Level $type -Message "$($result.RuleName): $($result.Message)" `
+            -File $result.ScriptPath -Line $result.Line -Column $result.Column
+    }
+
+    $errorCount = @($Results | Where-Object Severity -eq 'Error').Count
+    $warningCount = @($Results | Where-Object Severity -eq 'Warning').Count
+    $infoCount = @($Results | Where-Object Severity -eq 'Information').Count
+
+    $summary = @"
 ## PSScriptAnalyzer Results
 
 | Severity | Count |
@@ -71,15 +138,69 @@ $summary = @"
 | Error | $errorCount |
 | Warning | $warningCount |
 | Information | $infoCount |
-| **Total** | **$($allResults.Count)** |
+| **Total** | **$($Results.Count)** |
 
-Files scanned: $($files.Count)
+Files scanned: $($Files.Count)
 "@
 
-Write-CIStepSummary $summary
-Set-CIOutput -Name 'has-findings' -Value ($allResults.Count -gt 0).ToString().ToLower()
+    Write-CIStepSummary $summary
+    Set-CIOutput -Name 'has-findings' -Value ($Results.Count -gt 0).ToString().ToLower()
 
-if ($allResults.Count -gt 0 -and -not $SoftFail) {
-    Write-Host "Found $($allResults.Count) issue(s)."
-    exit 1
+    return [pscustomobject]@{
+        ErrorCount       = $errorCount
+        WarningCount     = $warningCount
+        InformationCount = $infoCount
+        TotalCount       = $Results.Count
+        Summary          = $summary
+    }
+}
+
+function Invoke-PSScriptAnalyzerLint {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $false)]
+        [switch]$ChangedOnly,
+
+        [Parameter(Mandatory = $false)]
+        [switch]$SoftFail,
+
+        [Parameter(Mandatory = $true)]
+        [string]$SettingsPath,
+
+        [Parameter(Mandatory = $true)]
+        [string]$OutputPath
+    )
+
+    Initialize-PSScriptAnalyzer
+
+    $files = @(Get-PSScriptAnalyzerFiles -ChangedOnly:$ChangedOnly)
+    if ($ChangedOnly -and $files.Count -eq 0) {
+        Write-Host 'No changed PowerShell files found.'
+        Write-CIStepSummary '## PSScriptAnalyzer Results\n\nNo changed PowerShell files to scan.'
+        Set-CIOutput -Name 'has-findings' -Value 'false'
+        return 0
+    }
+
+    Write-Host "Scanning $($files.Count) file(s)..."
+
+    $scan = Invoke-PSScriptAnalyzerScan -Files $files -SettingsPath $SettingsPath
+    $report = Write-PSScriptAnalyzerReport `
+        -Results $scan.Results `
+        -Files $files `
+        -OutputPath $OutputPath
+
+    if ($report.TotalCount -gt 0 -and -not $SoftFail) {
+        Write-Host "Found $($report.TotalCount) issue(s)."
+        return 1
+    }
+
+    return 0
+}
+
+if ($MyInvocation.InvocationName -ne '.') {
+    exit (Invoke-PSScriptAnalyzerLint `
+        -ChangedOnly:$ChangedOnly `
+        -SoftFail:$SoftFail `
+        -SettingsPath $SettingsPath `
+        -OutputPath $OutputPath)
 }

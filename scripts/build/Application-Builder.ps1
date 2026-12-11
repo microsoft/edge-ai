@@ -182,8 +182,7 @@ if ($VerboseLogging) {
 # Main script execution
 ####
 
-try {
-    Write-BuildLog "Starting application build process"
+if ($MyInvocation.InvocationName -ne '.') { try { Write-BuildLog "Starting application build process"
     Write-BuildLog "Application: $AppName"
     Write-BuildLog "Path: $AppPath"
     Write-BuildLog "Registry: $Registry"
@@ -413,4 +412,5 @@ catch {
     $errorRecord = $_
     Write-BuildError "Script execution failed: $errorRecord"
     exit 1
+}
 }

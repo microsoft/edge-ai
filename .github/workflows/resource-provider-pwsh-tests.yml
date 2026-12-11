@@ -56,6 +56,11 @@ on:  # yamllint disable-line rule:truthy
         required: false
         type: string
         default: 'test-results'
+      upload-coverage:
+        description: 'Upload PowerShell coverage to Codecov using OIDC'
+        required: false
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -81,7 +86,9 @@ jobs:
         env:
           TEST_RESULTS_OUTPUT: ${{ inputs.test-results-output }}
         run: |
-          ../../scripts/Invoke-Pester.ps1 -CI -Path '.' -OutputPath $env:TEST_RESULTS_OUTPUT
+          ../../scripts/Invoke-Pester.ps1 -CI -CodeCoverage `
+            -Path '.' `
+            -OutputPath $env:TEST_RESULTS_OUTPUT
 
       # Publish the Pester test results
       - name: Publish Test Results
@@ -152,3 +159,32 @@ jobs:
             }
 
             await core.summary.addRaw(summary).write();
+
+  upload-coverage:
+    name: Upload PowerShell Resource Provider Coverage
+    needs: resource-provider-pwsh-test
+    if: inputs.upload-coverage
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download coverage report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rp-pester-test-results
+          path: coverage-report
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          files: coverage-report/coverage.xml
+          flags: powershell-resource-providers
+          name: powershell-resource-provider-coverage
+          use_oidc: true
+          fail_ci_if_error: true

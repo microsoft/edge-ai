@@ -815,5 +815,5 @@ function Main {
     }
 }
 
-# Execute main function with all parameters
-Main -SecurityResultsPath $SecurityResultsPath -VulnerabilityThreshold $VulnerabilityThreshold -MaxCriticalVulnerabilities $MaxCriticalVulnerabilities -MaxHighVulnerabilities $MaxHighVulnerabilities -MaxMediumVulnerabilities $MaxMediumVulnerabilities -EnforceIaCSecurity $EnforceIaCSecurity -FailOnDependencyVulnerabilities $FailOnDependencyVulnerabilities -OutputFormat $OutputFormat -ExitOnFailure $ExitOnFailure -ConfigFile $ConfigFile -Environment $Environment -EnableVerboseLogging $EnableVerboseLogging
+# Execute main only when invoked as a script, not when dot-sourced for tests.
+if ($MyInvocation.InvocationName -ne '.') { Main -SecurityResultsPath $SecurityResultsPath -VulnerabilityThreshold $VulnerabilityThreshold -MaxCriticalVulnerabilities $MaxCriticalVulnerabilities -MaxHighVulnerabilities $MaxHighVulnerabilities -MaxMediumVulnerabilities $MaxMediumVulnerabilities -EnforceIaCSecurity $EnforceIaCSecurity -FailOnDependencyVulnerabilities $FailOnDependencyVulnerabilities -OutputFormat $OutputFormat -ExitOnFailure $ExitOnFailure -ConfigFile $ConfigFile -Environment $Environment -EnableVerboseLogging $EnableVerboseLogging }

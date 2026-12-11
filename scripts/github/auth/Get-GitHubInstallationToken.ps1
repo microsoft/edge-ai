@@ -163,7 +163,7 @@ function New-GitHubAppJWT {
         [string]$PrivateKeyContent
     )
 
-    try {
+    if ($MyInvocation.InvocationName -ne '.') { try {
         # Parse the private key
         # Convert from Key Vault storage format to proper PEM format
         $PrivateKeyContent = ConvertTo-ProperPemFormat -PemContent $PrivateKeyContent
@@ -288,4 +288,5 @@ try {
 catch {
     Write-Error "Failed to obtain GitHub installation token: $_"
     throw
+}
 }

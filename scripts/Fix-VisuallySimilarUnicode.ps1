@@ -411,7 +411,7 @@ function Set-FixViolation {
 }
 
 
-$repoRoot = (Get-Location).Path
+if ($MyInvocation.InvocationName -ne '.') { $repoRoot = (Get-Location).Path
 
 $script:definitions = Get-Definition
 $charKeys = @($script:definitions.chars.Keys)
@@ -442,3 +442,4 @@ $filesFixed = 0
 if (-not $OutputOnly) { $filesFixed = Set-FixViolation -ViolatingFiles $violatingFiles }
 
 Write-Information ("Scanned: {0} files; Violating files: {1}; Fixed: {2}" -f $filesScanned, $filesWithViolations, $filesFixed)
+}

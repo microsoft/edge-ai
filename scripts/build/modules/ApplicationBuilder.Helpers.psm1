@@ -603,7 +603,9 @@ function Resolve-AppRelativePath {
     [OutputType([string])]
     param(
         [Parameter(Mandatory = $true)][string]$BasePath,
-        [Parameter(Mandatory = $true)][string]$RelativePath
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyString()]
+        [string]$RelativePath
     )
 
     process {
@@ -1080,7 +1082,7 @@ function ConvertTo-SafeFileName {
     )
 
     process {
-        $invalidChars = [System.IO.Path]::GetInvalidFileNameChars()
+        $invalidChars = @([System.IO.Path]::GetInvalidFileNameChars()) + [char[]]'<>:"/\|?*'
         $result = $InputString
 
         foreach ($char in $invalidChars) {
@@ -1993,6 +1995,7 @@ Export-ModuleMember -Function @(
     'Get-ApplicationStructure',
     'Get-CommonBuildArgument',
     'Get-AdditionalDockerBuildArgument',
+    'Resolve-AppRelativePath',
     'Get-ServiceBuildTag',
     'Get-SafeProperty'
 )

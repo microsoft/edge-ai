@@ -10,6 +10,8 @@
 #   fuzz-<NNN>     -> Rust crates fuzzed with cargo-fuzz
 #   fuzz-py-<NNN>  -> Python connectors fuzzed with Atheris
 #   fuzz-js-<NNN>  -> JavaScript harnesses fuzzed with Jazzer.js
+#   javascript-NNN -> Vitest component coverage
+#   powershell     -> Repository PowerShell script coverage
 codecov:
   notify:
     wait_for_ci: true
@@ -40,6 +42,22 @@ flags:
       - "src/500-application/503-media-capture-service/**"
       - "src/500-application/504-mqtt-otel-trace-exporter/**"
       - "src/500-application/507-ai-inference/**"
+    carryforward: true
+  javascript-513:
+    paths:
+      - "src/500-application/513-tiered-notification-service/**"
+    carryforward: true
+  javascript-516:
+    paths:
+      - "src/500-application/516-chat-with-your-factory/**"
+    carryforward: true
+  powershell:
+    paths:
+      - "scripts/**"
+    carryforward: true
+  powershell-resource-providers:
+    paths:
+      - "src/azure-resource-providers/**"
     carryforward: true
 flag_management:
   default_rules:

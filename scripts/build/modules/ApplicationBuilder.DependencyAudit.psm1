@@ -133,11 +133,11 @@ function Test-DependencyAudit {
                                 $hasFrameworks = $project.PSObject.Properties.Name -contains 'frameworks'
                                 if ($hasFrameworks -and $null -ne $project.frameworks) {
                                     foreach ($framework in $project.frameworks) {
-                                        if ($null -ne $framework.topLevelPackages) {
-                                            $vulnerablePackages += $framework.topLevelPackages | Where-Object { $null -ne $_.vulnerabilities }
+                                        if (($topLevelProperty = $framework.PSObject.Properties['topLevelPackages']) -and $null -ne $topLevelProperty.Value) {
+                                            $vulnerablePackages += $topLevelProperty.Value | Where-Object { $null -ne $_.vulnerabilities }
                                         }
-                                        if ($null -ne $framework.transitivePackages) {
-                                            $vulnerablePackages += $framework.transitivePackages | Where-Object { $null -ne $_.vulnerabilities }
+                                        if (($transitiveProperty = $framework.PSObject.Properties['transitivePackages']) -and $null -ne $transitiveProperty.Value) {
+                                            $vulnerablePackages += $transitiveProperty.Value | Where-Object { $null -ne $_.vulnerabilities }
                                         }
                                     }
                                 }
@@ -206,7 +206,7 @@ function Test-DependencyAudit {
                 $cargoAuditAvailable = $false
 
                 try {
-                    & $cargoExecutable audit --version 2>$null
+                    $null = & $cargoExecutable audit --version 2>$null
                     $cargoAuditAvailable = ($LASTEXITCODE -eq 0)
                 }
                 catch {
@@ -221,7 +221,7 @@ function Test-DependencyAudit {
                             throw "cargo-audit installation failed: $($installOutput -join '`n')"
                         }
 
-                        & $cargoExecutable audit --version 2>$null
+                        $null = & $cargoExecutable audit --version 2>$null
                         $cargoAuditAvailable = ($LASTEXITCODE -eq 0)
                     }
                     catch {
@@ -409,8 +409,8 @@ function Test-DependencyAudit {
                         if ($null -eq $auditJson) {
                             $auditResults += [PSCustomObject]@{
                                 Language = "Node.js"
-                                Status   = "CLEAN"
-                                Details  = "No parseable audit data returned"
+                                Status   = if ($LASTEXITCODE -ne 0) { "ERROR" } else { "CLEAN" }
+                                Details  = if ($LASTEXITCODE -ne 0) { $npmAuditOutput } else { "No parseable audit data returned" }
                                 Project  = $projectDir
                             }
                             continue
@@ -493,7 +493,7 @@ function Test-DependencyAudit {
                     $currentPipVersion = [Version]$pipVersionMatch.Groups[1].Value
                     if ($currentPipVersion -lt $minimumPipVersion) {
                         Write-Info "Upgrading pip to $minimumPipVersion..."
-                        & $pythonExecutable -m pip install --quiet "pip==$($minimumPipVersion.ToString())"
+                        $null = & $pythonExecutable -m pip install --quiet "pip==$($minimumPipVersion.ToString())"
                         $pipVersionOutput = & $pythonExecutable -m pip --version 2>&1
                         if ($LASTEXITCODE -ne 0) {
                             throw "pip upgrade failed"
@@ -516,7 +516,7 @@ function Test-DependencyAudit {
                 }
 
                 try {
-                    & $pythonExecutable -m pip_audit --version 2>$null
+                    $null = & $pythonExecutable -m pip_audit --version 2>$null
                     $pipAuditReady = ($LASTEXITCODE -eq 0)
                 }
                 catch {
@@ -525,11 +525,11 @@ function Test-DependencyAudit {
 
                 if (-not $pipAuditReady) {
                     Write-Info "Installing pip-audit..."
-                    & $pythonExecutable -m pip install pip-audit --quiet
+                    $null = & $pythonExecutable -m pip install pip-audit --quiet
                     if ($LASTEXITCODE -ne 0) {
                         throw "pip-audit installation failed with exit code $LASTEXITCODE"
                     }
-                    & $pythonExecutable -m pip_audit --version 2>$null
+                    $null = & $pythonExecutable -m pip_audit --version 2>$null
                     if ($LASTEXITCODE -ne 0) {
                         throw "pip-audit installation verification failed"
                     }

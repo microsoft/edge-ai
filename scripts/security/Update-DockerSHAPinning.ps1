@@ -865,11 +865,11 @@ function Main {
 }
 
 # Execute main function
-try {
-    Main
+if ($MyInvocation.InvocationName -ne '.') { try { Main
     exit 0
 }
 catch {
     Write-SecurityLog -Level 'Error' -Message "Script failed: $_"
     exit 1
+}
 }

@@ -2,7 +2,7 @@
 title: Solution Security Plan Library
 description: Comprehensive collection of pre-constructed security plans and frameworks extracted from ISE customer projects for edge computing solutions, featuring threat analysis methodologies, security decision-making frameworks, identity management strategies, compliance guidelines, and reusable security architecture templates with contribution guidelines for extending the library
 author: Edge AI Team
-ms.date: 2025-06-06
+ms.date: 2026-12-10
 ms.topic: hub-page
 estimated_reading_time: 5
 keywords:
@@ -27,6 +27,11 @@ keywords:
 
 The Solution Security Plan Library is a collection of pre-constructed security plans that have been extracted and generalized from ISE's own customer projects. These security plans expose the decision making factors, constraints, threat analysis and context for a breadth of security/identity concerns that must be considered when building edge computing solutions.
 The maintainers of this repository encourage wholesale reuse of this content, extension of existing security plans with common customer requirements/concerns, and contribution back to the library.
+
+## Project Assurance Evidence
+
+- [Edge AI Security Assurance Case](./edge-ai-security-assurance-case.md) - Project-level claims, trust boundaries, threat model, secure-design argument, evidence map, and residual risks
+- [Security vulnerability reporting](https://github.com/microsoft/edge-ai/blob/main/SECURITY.md) - Microsoft Security Response Center process for private vulnerability reports
 
 ## Contributing
 

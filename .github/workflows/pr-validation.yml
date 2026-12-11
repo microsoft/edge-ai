@@ -313,6 +313,13 @@ jobs:
       contents: read
     uses: ./.github/workflows/rust-tests-read-only.yml
 
+  javascript-tests:
+    name: JavaScript Tests
+    if: github.event_name != 'merge_group'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/javascript-tests.yml
+
   # Dependency advisory audit (cargo-audit + govulncheck) for PRs, scoped to
   # crates and modules changed in the resolved validation range
   dep-audit:
@@ -464,7 +471,10 @@ jobs:
           BASE_SHA: ${{ needs.resolve-validation-range.outputs.base-sha }}
           HEAD_SHA: ${{ needs.resolve-validation-range.outputs.head-sha }}
         run: |
-          ./scripts/Invoke-Pester.ps1 -CI -ChangedOnly -ChangeMode $env:CHANGE_MODE -BaseSha $env:BASE_SHA -HeadSha $env:HEAD_SHA
+          ./scripts/Invoke-Pester.ps1 -CI -ChangedOnly -CodeCoverage `
+            -ChangeMode $env:CHANGE_MODE `
+            -BaseSha $env:BASE_SHA `
+            -HeadSha $env:HEAD_SHA
 
       # Always run so scanner, gate, fixture, and manifest changes are tested even when no test file changed
       - name: Run workflow security scanner tests
@@ -573,6 +583,7 @@ jobs:
       - rust-clippy-merge-group
       - rust-tests
       - rust-tests-merge-group
+      - javascript-tests
       - dep-audit
       - fuzz
       - fuzz-merge-group

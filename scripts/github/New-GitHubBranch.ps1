@@ -63,15 +63,40 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-try {
+function New-GitHubBranchHeaders {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Token
+    )
+
+    return @{
+        'Accept'               = 'application/vnd.github+json'
+        'Authorization'        = "Bearer $Token"
+        'X-GitHub-Api-Version' = '2022-11-28'
+    }
+}
+
+function Invoke-GitHubBranchCreation {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$InstallationToken,
+
+        [Parameter(Mandatory = $true)]
+        [string]$Repository,
+
+        [Parameter(Mandatory = $true)]
+        [string]$BranchName,
+
+        [Parameter(Mandatory = $true)]
+        [string]$SourceBranch
+    )
+
     Write-Host "Creating branch '$BranchName' from '$SourceBranch' in $Repository"
     Write-Host ""
 
-    $headers = @{
-        'Accept'               = 'application/vnd.github+json'
-        'Authorization'        = "Bearer $InstallationToken"
-        'X-GitHub-Api-Version' = '2022-11-28'
-    }
+    $headers = New-GitHubBranchHeaders -Token $InstallationToken
 
     # Get source branch SHA
     $sourceRefUrl = "https://api.github.com/repos/$Repository/git/ref/heads/$SourceBranch"
@@ -81,8 +106,7 @@ try {
     $sourceSha = $sourceRef.object.sha
 
     if (-not $sourceSha) {
-        Write-Error "Failed to retrieve SHA for source branch '$SourceBranch'"
-        exit 2
+        throw "Failed to retrieve SHA for source branch '$SourceBranch'"
     }
     Write-Host "Source branch SHA: $sourceSha"
 
@@ -110,42 +134,87 @@ try {
         Write-Host "##vso[task.setvariable variable=BRANCH_URL;isOutput=true]https://github.com/$Repository/tree/$BranchName"
     }
 
-    exit 0
+    return $response
 }
-catch {
+
+function Get-GitHubBranchExitCode {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [System.Management.Automation.ErrorRecord]$ErrorRecord
+    )
+
+    if ($ErrorRecord.Exception.Response) {
+        $statusCode = [int]$ErrorRecord.Exception.Response.StatusCode
+        if ($statusCode -eq 404) {
+            return 2
+        }
+    }
+
+    return 1
+}
+
+function Write-GitHubBranchFailure {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [System.Management.Automation.ErrorRecord]$ErrorRecord,
+
+        [Parameter(Mandatory = $true)]
+        [string]$BranchName,
+
+        [Parameter(Mandatory = $true)]
+        [string]$SourceBranch
+    )
+
     Write-Host ""
-    Write-Error "✗ Failed to create branch '$BranchName'"
+    Write-Error "✗ Failed to create branch '$BranchName'" -ErrorAction Continue
 
-    if ($_.Exception.Response) {
-        $statusCode = [int]$_.Exception.Response.StatusCode
-        Write-Error "HTTP Status Code: $statusCode"
+    if ($ErrorRecord.Exception.Response) {
+        $statusCode = [int]$ErrorRecord.Exception.Response.StatusCode
+        Write-Error "HTTP Status Code: $statusCode" -ErrorAction Continue
 
-        if ($_.ErrorDetails.Message) {
+        if ($ErrorRecord.ErrorDetails.Message) {
             try {
-                $errorJson = $_.ErrorDetails.Message | ConvertFrom-Json
-                Write-Error "GitHub Error: $($errorJson.message)"
+                $errorJson = $ErrorRecord.ErrorDetails.Message | ConvertFrom-Json
+                Write-Error "GitHub Error: $($errorJson.message)" -ErrorAction Continue
 
                 if ($errorJson.errors) {
                     foreach ($err in $errorJson.errors) {
-                        Write-Error "  - $($err.message)"
+                        Write-Error "  - $($err.message)" -ErrorAction Continue
                     }
                 }
             }
             catch {
-                Write-Error $_.ErrorDetails.Message
+                Write-Error $ErrorRecord.ErrorDetails.Message -ErrorAction Continue
             }
         }
 
-        # Return appropriate exit code
         if ($statusCode -eq 404) {
-            Write-Error "Source branch '$SourceBranch' not found"
-            exit 2
+            Write-Error "Source branch '$SourceBranch' not found" -ErrorAction Continue
         }
     }
     else {
-        Write-Error $_.Exception.Message
+        Write-Error $ErrorRecord.Exception.Message -ErrorAction Continue
     }
 
     Write-Host ""
-    exit 1
+}
+
+if ($MyInvocation.InvocationName -ne '.') {
+    try {
+        $null = Invoke-GitHubBranchCreation `
+            -InstallationToken $InstallationToken `
+            -Repository $Repository `
+            -BranchName $BranchName `
+            -SourceBranch $SourceBranch
+        exit 0
+    }
+    catch {
+        Write-GitHubBranchFailure `
+            -ErrorRecord $_ `
+            -BranchName $BranchName `
+            -SourceBranch $SourceBranch
+        exit (Get-GitHubBranchExitCode -ErrorRecord $_)
+    }
 }

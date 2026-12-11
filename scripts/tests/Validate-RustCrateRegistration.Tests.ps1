@@ -3,15 +3,7 @@
 
 BeforeAll {
     $script:SutPath = (Resolve-Path (Join-Path -Path $PSScriptRoot -ChildPath '../Validate-RustCrateRegistration.ps1')).Path
-    $tokens = $null
-    $errors = $null
-    $ast = [System.Management.Automation.Language.Parser]::ParseFile(
-        $script:SutPath, [ref]$tokens, [ref]$errors)
-    $functionDefs = $ast.FindAll(
-        { param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] },
-        $true)
-    $functionScript = ($functionDefs | ForEach-Object { $_.Extent.Text }) -join "`n"
-    . ([scriptblock]::Create($functionScript))
+    . $script:SutPath -RepoRoot $TestDrive -OutputPath $TestDrive
 
     $script:HasYaml = [bool](Get-Module -ListAvailable -Name 'powershell-yaml')
 }

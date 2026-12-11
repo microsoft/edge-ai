@@ -377,8 +377,8 @@ function Get-DependencyViolation {
                 }
 
                 # Extract dependency information
-                $dependencyName = $match.Groups[($groups.Keys | Where-Object { $groups[$_] -eq 1 })].Value
-                $version = $match.Groups[($groups.Keys | Where-Object { $groups[$_] -eq 2 })].Value
+                $dependencyName = $match.Groups[$groups[($groups.Keys | Where-Object { $groups[$_] -eq 1 })]].Value
+                $version = $match.Groups[$groups[($groups.Keys | Where-Object { $groups[$_] -eq 2 })]].Value
 
                 # Check if properly pinned
                 if (!(Test-SHAPinning -Version $version -Type $fileType)) {
@@ -707,8 +707,7 @@ $(if ($Report.UnpinnedDependencies -gt 0) { "⚠️ **Action Required:** $($Repo
 }
 
 # Main execution
-try {
-    Write-PinningLog "Starting dependency pinning compliance analysis..." -Level Info
+if ($MyInvocation.InvocationName -ne '.') { try { Write-PinningLog "Starting dependency pinning compliance analysis..." -Level Info
     Write-PinningLog "PowerShell Version: $($PSVersionTable.PSVersion)" -Level Info
     Write-PinningLog "Platform: $($PSVersionTable.Platform)" -Level Info
 
@@ -772,4 +771,5 @@ catch {
     Write-PinningLog "Dependency pinning analysis failed: $($_.Exception.Message)" -Level Error
     Write-PinningLog "Stack trace: $($_.ScriptStackTrace)" -Level Error
     exit 1
+}
 }

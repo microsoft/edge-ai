@@ -71,23 +71,38 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-try {
-    Write-Host "=== Creating GitHub Pull Request ==="
-    Write-Host "Repository: $Repository"
-    Write-Host "Head: $Head"
-    Write-Host "Base: $Base"
-    Write-Host "Title: $Title"
-    Write-Host "Draft: $Draft"
-    if ($Labels.Count -gt 0) {
-        Write-Host "Labels: $($Labels -join ', ')"
-    }
-    Write-Host ""
+function New-GitHubPullRequestHeaders {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Token
+    )
 
-    $headers = @{
+    return @{
         'Accept'               = 'application/vnd.github+json'
-        'Authorization'        = "Bearer $InstallationToken"
+        'Authorization'        = "Bearer $Token"
         'X-GitHub-Api-Version' = '2022-11-28'
     }
+}
+
+function New-GitHubPullRequestBody {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Head,
+
+        [Parameter(Mandatory = $true)]
+        [string]$Base,
+
+        [Parameter(Mandatory = $true)]
+        [string]$Title,
+
+        [Parameter(Mandatory = $false)]
+        [string]$Body = '',
+
+        [Parameter(Mandatory = $false)]
+        [bool]$Draft = $false
+    )
 
     $requestBody = @{
         title = $Title
@@ -100,6 +115,89 @@ try {
         $requestBody['body'] = $Body
     }
 
+    return $requestBody
+}
+
+function Add-GitHubPullRequestLabels {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Repository,
+
+        [Parameter(Mandatory = $true)]
+        [int]$PullRequestNumber,
+
+        [Parameter(Mandatory = $true)]
+        [hashtable]$Headers,
+
+        [Parameter(Mandatory = $true)]
+        [string[]]$Labels
+    )
+
+    Write-Host "Applying labels to PR #$PullRequestNumber..."
+    $labelsUri = "https://api.github.com/repos/$Repository/issues/$PullRequestNumber/labels"
+    $labelsBody = @{
+        labels = $Labels
+    } | ConvertTo-Json -Compress
+
+    try {
+        $null = Invoke-RestMethod -Uri $labelsUri -Headers $Headers -Method Post `
+            -Body $labelsBody -ContentType 'application/json'
+        Write-Host "✓ Labels applied: $($Labels -join ', ')"
+        return $true
+    }
+    catch {
+        Write-Warning "Failed to apply labels (PR created successfully): $($_.Exception.Message)"
+        return $false
+    }
+}
+
+function Invoke-GitHubPullRequestCreation {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$InstallationToken,
+
+        [Parameter(Mandatory = $true)]
+        [string]$Repository,
+
+        [Parameter(Mandatory = $true)]
+        [string]$Head,
+
+        [Parameter(Mandatory = $true)]
+        [string]$Base,
+
+        [Parameter(Mandatory = $true)]
+        [string]$Title,
+
+        [Parameter(Mandatory = $false)]
+        [string]$Body = '',
+
+        [Parameter(Mandatory = $false)]
+        [bool]$Draft = $false,
+
+        [Parameter(Mandatory = $false)]
+        [string[]]$Labels = @()
+    )
+
+    Write-Host "=== Creating GitHub Pull Request ==="
+    Write-Host "Repository: $Repository"
+    Write-Host "Head: $Head"
+    Write-Host "Base: $Base"
+    Write-Host "Title: $Title"
+    Write-Host "Draft: $Draft"
+    if ($Labels.Count -gt 0) {
+        Write-Host "Labels: $($Labels -join ', ')"
+    }
+    Write-Host ""
+
+    $headers = New-GitHubPullRequestHeaders -Token $InstallationToken
+    $requestBody = New-GitHubPullRequestBody `
+        -Head $Head `
+        -Base $Base `
+        -Title $Title `
+        -Body $Body `
+        -Draft $Draft
     $jsonBody = $requestBody | ConvertTo-Json -Depth 10 -Compress
 
     $uri = "https://api.github.com/repos/$Repository/pulls"
@@ -124,51 +222,67 @@ try {
 
     # Apply labels if provided
     if ($Labels.Count -gt 0) {
-        Write-Host "Applying labels to PR #$($response.number)..."
-        $labelsUri = "https://api.github.com/repos/$Repository/issues/$($response.number)/labels"
-        $labelsBody = @{
-            labels = $Labels
-        } | ConvertTo-Json -Compress
-
-        try {
-            $null = Invoke-RestMethod -Uri $labelsUri -Headers $headers -Method Post `
-                -Body $labelsBody -ContentType 'application/json'
-            Write-Host "✓ Labels applied: $($Labels -join ', ')"
-        }
-        catch {
-            Write-Warning "Failed to apply labels (PR created successfully): $($_.Exception.Message)"
-        }
+        $null = Add-GitHubPullRequestLabels `
+            -Repository $Repository `
+            -PullRequestNumber $response.number `
+            -Headers $headers `
+            -Labels $Labels
     }
 
-    exit 0
+    return $response
 }
-catch {
+
+function Write-GitHubPullRequestFailure {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [System.Management.Automation.ErrorRecord]$ErrorRecord
+    )
+
     Write-Host ""
-    Write-Error "✗ Failed to create pull request"
+    Write-Error "✗ Failed to create pull request" -ErrorAction Continue
 
-    if ($_.Exception.Response) {
-        $statusCode = [int]$_.Exception.Response.StatusCode
-        Write-Error "HTTP Status Code: $statusCode"
+    if ($ErrorRecord.Exception.Response) {
+        $statusCode = [int]$ErrorRecord.Exception.Response.StatusCode
+        Write-Error "HTTP Status Code: $statusCode" -ErrorAction Continue
 
-        if ($_.ErrorDetails.Message) {
+        if ($ErrorRecord.ErrorDetails.Message) {
             try {
-                $errorJson = $_.ErrorDetails.Message | ConvertFrom-Json
-                Write-Error "GitHub Error: $($errorJson.message)"
+                $errorJson = $ErrorRecord.ErrorDetails.Message | ConvertFrom-Json
+                Write-Error "GitHub Error: $($errorJson.message)" -ErrorAction Continue
                 if ($errorJson.errors) {
                     foreach ($err in $errorJson.errors) {
-                        Write-Error "  - $($err.message)"
+                        Write-Error "  - $($err.message)" -ErrorAction Continue
                     }
                 }
             }
             catch {
-                Write-Error $_.ErrorDetails.Message
+                Write-Error $ErrorRecord.ErrorDetails.Message -ErrorAction Continue
             }
         }
     }
     else {
-        Write-Error $_.Exception.Message
+        Write-Error $ErrorRecord.Exception.Message -ErrorAction Continue
     }
 
     Write-Host ""
-    exit 1
+}
+
+if ($MyInvocation.InvocationName -ne '.') {
+    try {
+        $null = Invoke-GitHubPullRequestCreation `
+            -InstallationToken $InstallationToken `
+            -Repository $Repository `
+            -Head $Head `
+            -Base $Base `
+            -Title $Title `
+            -Body $Body `
+            -Draft $Draft `
+            -Labels $Labels
+        exit 0
+    }
+    catch {
+        Write-GitHubPullRequestFailure -ErrorRecord $_
+        exit 1
+    }
 }

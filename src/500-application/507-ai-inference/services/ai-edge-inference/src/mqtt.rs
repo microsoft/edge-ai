@@ -130,13 +130,47 @@ pub struct EnrichmentData {
 }
 
 /// Alert severity levels
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AlertLevel {
     Low,
     Medium,
     High,
     Critical,
+}
+
+fn alert_level_for_confidence(confidence: f32) -> AlertLevel {
+    if confidence >= 0.9 {
+        AlertLevel::Critical
+    } else if confidence >= 0.7 {
+        AlertLevel::High
+    } else if confidence >= 0.5 {
+        AlertLevel::Medium
+    } else {
+        AlertLevel::Low
+    }
+}
+
+fn recommended_actions(alert_level: AlertLevel) -> Vec<String> {
+    match alert_level {
+        AlertLevel::Critical => vec![
+            "Immediate manual inspection required".to_string(),
+            "Alert operations team".to_string(),
+            "Consider shutting down affected equipment".to_string(),
+        ],
+        AlertLevel::High => vec![
+            "Schedule inspection within 1 hour".to_string(),
+            "Notify maintenance team".to_string(),
+        ],
+        AlertLevel::Medium => vec![
+            "Schedule inspection within 4 hours".to_string(),
+            "Log for trending analysis".to_string(),
+        ],
+        AlertLevel::Low => vec![
+            "Continue monitoring".to_string(),
+            "Log for trending analysis".to_string(),
+        ],
+    }
 }
 
 impl MqttPublisher {
@@ -512,37 +546,8 @@ impl MqttPublisher {
 
     /// Create enrichment data for results
     async fn create_enrichment_data(&self, result: &InferenceResult) -> EnrichmentData {
-        // Determine alert level based on confidence and predictions
-        let alert_level = if result.confidence >= 0.9 {
-            AlertLevel::Critical
-        } else if result.confidence >= 0.7 {
-            AlertLevel::High
-        } else if result.confidence >= 0.5 {
-            AlertLevel::Medium
-        } else {
-            AlertLevel::Low
-        };
-
-        // Generate recommended actions based on alert level
-        let recommended_actions = match alert_level {
-            AlertLevel::Critical => vec![
-                "Immediate manual inspection required".to_string(),
-                "Alert operations team".to_string(),
-                "Consider shutting down affected equipment".to_string(),
-            ],
-            AlertLevel::High => vec![
-                "Schedule inspection within 1 hour".to_string(),
-                "Notify maintenance team".to_string(),
-            ],
-            AlertLevel::Medium => vec![
-                "Schedule inspection within 4 hours".to_string(),
-                "Log for trending analysis".to_string(),
-            ],
-            AlertLevel::Low => vec![
-                "Continue monitoring".to_string(),
-                "Log for trending analysis".to_string(),
-            ],
-        };
+        let alert_level = alert_level_for_confidence(result.confidence);
+        let recommended_actions = recommended_actions(alert_level);
 
         EnrichmentData {
             site: std::env::var("SITE").unwrap_or_else(|_| "unknown_site".to_string()),
@@ -1062,37 +1067,8 @@ impl MqttProcessingContext {
 
     /// Create enrichment data for results (same as in MqttPublisher)
     async fn create_enrichment_data(&self, result: &InferenceResult) -> EnrichmentData {
-        // Determine alert level based on confidence and predictions
-        let alert_level = if result.confidence >= 0.9 {
-            AlertLevel::Critical
-        } else if result.confidence >= 0.7 {
-            AlertLevel::High
-        } else if result.confidence >= 0.5 {
-            AlertLevel::Medium
-        } else {
-            AlertLevel::Low
-        };
-
-        // Generate recommended actions based on alert level
-        let recommended_actions = match alert_level {
-            AlertLevel::Critical => vec![
-                "Immediate manual inspection required".to_string(),
-                "Alert operations team".to_string(),
-                "Consider shutting down affected equipment".to_string(),
-            ],
-            AlertLevel::High => vec![
-                "Schedule inspection within 1 hour".to_string(),
-                "Notify maintenance team".to_string(),
-            ],
-            AlertLevel::Medium => vec![
-                "Schedule inspection within 4 hours".to_string(),
-                "Log for trending analysis".to_string(),
-            ],
-            AlertLevel::Low => vec![
-                "Continue monitoring".to_string(),
-                "Log for trending analysis".to_string(),
-            ],
-        };
+        let alert_level = alert_level_for_confidence(result.confidence);
+        let recommended_actions = recommended_actions(alert_level);
 
         EnrichmentData {
             site: std::env::var("SITE").unwrap_or_else(|_| "unknown_site".to_string()),
@@ -1365,6 +1341,24 @@ mod tests {
                 check(rejected),
                 Err(PayloadRejection::UnsupportedSchemaVersion)
             );
+        }
+
+    }
+
+    #[test]
+    fn confidence_thresholds_drive_serializable_alert_actions() {
+        let cases = [
+            (0.91, AlertLevel::Critical, 3),
+            (0.90, AlertLevel::Critical, 3),
+            (0.70, AlertLevel::High, 2),
+            (0.50, AlertLevel::Medium, 2),
+            (0.49, AlertLevel::Low, 2),
+        ];
+        for (confidence, expected, count) in cases {
+            let level = alert_level_for_confidence(confidence);
+            assert_eq!(level, expected);
+            assert_eq!(recommended_actions(level).len(), count);
+            assert!(serde_json::to_string(&level).is_ok());
         }
     }
 }

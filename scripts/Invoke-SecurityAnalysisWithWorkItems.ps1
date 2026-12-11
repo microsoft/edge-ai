@@ -306,7 +306,7 @@ function Get-KubernetesArcFinding {
         if ($finding.check_name) { $searchFields += $finding.check_name }
         if ($finding.resource) { $searchFields += $finding.resource }
         if ($finding.file_path) { $searchFields += $finding.file_path }
-        if ($finding.repo_file_path) { $searchFields += $finding.repo_file_path }
+        if ($finding.PSObject.Properties['repo_file_path']) { $searchFields += $finding.repo_file_path }
         if ($finding.description) { $searchFields += $finding.description }
 
         foreach ($field in $searchFields) {
@@ -926,8 +926,7 @@ $(
 }
 
 # Main execution
-try {
-    Write-HostWithTimestamp "🚀 Starting Security Analysis with Work Item Planning" -ForegroundColor Green
+if ($MyInvocation.InvocationName -ne '.') { try { Write-HostWithTimestamp "🚀 Starting Security Analysis with Work Item Planning" -ForegroundColor Green
     Write-Host ""
 
     # Initialize environment
@@ -1003,4 +1002,5 @@ catch {
     Write-Host $_.Exception.Message -ForegroundColor Red
     Write-Host $_.ScriptStackTrace -ForegroundColor Red
     exit 1
+}
 }

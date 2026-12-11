@@ -811,7 +811,7 @@ function Write-OutputResult {
 }
 
 # Main execution
-Write-SecurityLog "Starting SHA staleness monitoring..." -Level Info
+if ($MyInvocation.InvocationName -ne '.') { Write-SecurityLog "Starting SHA staleness monitoring..." -Level Info
 Write-SecurityLog "Max age threshold: $MaxAge days" -Level Info
 Write-SecurityLog "Output format: $OutputFormat" -Level Info
 
@@ -837,4 +837,5 @@ elseif ($StaleDependencies.Count -gt 0) {
 }
 else {
     exit 0  # All good
+}
 }

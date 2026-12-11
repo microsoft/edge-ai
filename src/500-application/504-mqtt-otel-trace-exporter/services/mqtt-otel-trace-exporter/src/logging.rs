@@ -15,3 +15,24 @@ pub fn init(config: &LoggingConfig) -> Result<()> {
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn invalid_levels_fail_and_valid_levels_are_idempotent() {
+        assert!(init(&LoggingConfig {
+            level: "info,[".to_string(),
+        })
+        .is_err());
+        assert!(init(&LoggingConfig {
+            level: "info".to_string(),
+        })
+        .is_ok());
+        assert!(init(&LoggingConfig {
+            level: "debug".to_string(),
+        })
+        .is_ok());
+    }
+}

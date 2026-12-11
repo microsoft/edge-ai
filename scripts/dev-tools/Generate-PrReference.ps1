@@ -45,7 +45,8 @@ Runs git rev-parse --show-toplevel and throws when the command fails.
 .OUTPUTS
 System.String
 #>
-    $repoRoot = (& git rev-parse --show-toplevel).Trim()
+    $repoRoot = [string](& git rev-parse --show-toplevel)
+    $repoRoot = $repoRoot.Trim()
     if (-not $repoRoot) {
         throw "Unable to determine repository root."
     }
@@ -138,10 +139,11 @@ System.String
         [string]$Ref
     )
 
-    $commit = (& git rev-parse --short $Ref).Trim()
+    $commit = & git rev-parse --short $Ref
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to resolve ref '$Ref'."
     }
+    $commit = ([string]$commit).Trim()
 
     return $commit
 }
@@ -194,10 +196,11 @@ System.Int32
         [string]$ComparisonRef
     )
 
-    $countText = (& git --no-pager rev-list --count "${ComparisonRef}..HEAD").Trim()
+    $countText = & git --no-pager rev-list --count "${ComparisonRef}..HEAD"
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to count commits."
     }
+    $countText = ([string]$countText).Trim()
 
     if (-not $countText) {
         return 0
@@ -361,10 +364,10 @@ System.Int32
     )
 
     $lineImpact = 0
-    if ($DiffSummary -match '(\d+) insertions') {
+    if ($DiffSummary -match '(\d+) insertion(?:s)?') {
         $lineImpact += [int]$matches[1]
     }
-    if ($DiffSummary -match '(\d+) deletions') {
+    if ($DiffSummary -match '(\d+) deletion(?:s)?') {
         $lineImpact += [int]$matches[1]
     }
 
@@ -405,7 +408,11 @@ System.IO.FileInfo
 
     Push-Location $repoRoot
     try {
-        $currentBranch = (& git --no-pager branch --show-current).Trim()
+        $currentBranch = & git --no-pager branch --show-current
+        if ($LASTEXITCODE -ne 0) {
+            throw "Failed to determine the current branch."
+        }
+        $currentBranch = ([string]$currentBranch).Trim()
         $comparisonInfo = Resolve-ComparisonReference -BaseBranch $BaseBranch
         $baseCommit = Get-ShortCommitHash -Ref $comparisonInfo.Ref
         $commitEntries = Get-CommitEntry -ComparisonRef $comparisonInfo.Ref
@@ -439,4 +446,6 @@ System.IO.FileInfo
     return Get-Item -LiteralPath $prReferencePath
 }
 
-Invoke-PrReferenceGeneration -BaseBranch $BaseBranch -ExcludeMarkdownDiff:$ExcludeMarkdownDiff | Out-Null
+if ($MyInvocation.InvocationName -ne '.') {
+    Invoke-PrReferenceGeneration -BaseBranch $BaseBranch -ExcludeMarkdownDiff:$ExcludeMarkdownDiff | Out-Null
+}
