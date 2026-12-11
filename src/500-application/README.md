@@ -239,7 +239,9 @@ For example:
 - `basic-inference:2023-12-15-a1b2c3d` (single service)
 - `basic-inference.pipeline:2023-12-15-a1b2c3d` (multi-service)
 
-This naming convention is used by the build pipeline to properly tag and push images to the Azure Container Registry.
+This naming convention is used by the protected build pipeline to tag the
+staging image, attach digest-bound provenance, verify it, and promote it to the
+configured final registry.
 
 ### Rust Enterprise Package Feeds
 

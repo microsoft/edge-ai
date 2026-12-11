@@ -141,7 +141,7 @@ Use the automated deployment script for streamlined setup:
 
 This script automatically handles:
 
-- Building and pushing the container image to ACR
+- Deploying an image already published by the protected registry workflow
 - Configuring Azure Container Storage (ACSA)
 - Setting up storage roles and permissions
 - Creating storage containers
@@ -149,7 +149,9 @@ This script automatically handles:
 - Deploying the Helm chart
 - Verifying the deployment
 
-> Note: The initial container image build takes about 71 minutes. This is expected because the Dockerfile compiles the multimedia stack (x264, FFmpeg, and OpenCV) from source with codec support and optimizations, downloading and building toolchain dependencies. Subsequent builds are significantly faster due to Docker layer caching. Pre-built images are intentionally not used due to project security guidelines (supply-chain provenance and vulnerability control).
+> **Note:** Run `./scripts/deploy-media-capture-service.sh --build-only` for
+> local validation. That path can take about 71 minutes because it compiles the
+> multimedia stack, and it never signs or publishes the resulting image.
 
 **To uninstall**:
 
@@ -304,21 +306,18 @@ For advanced users requiring custom configuration or legacy environments:
 > **Note**: This approach is for advanced users who need fine-grained control over each deployment step. For most use cases, the automated deployment is recommended.
 
 1. **Configure the [required environment variables](#required-environment-variables)**
-2. **Build and Push Container Image**:
+2. **Build Container Image Locally for Validation**:
 
    ```bash
    # Navigate to service directory
    cd services/media-capture-service
 
    # Build the Docker image
-   docker build -t $ACR_NAME.azurecr.io/$IMAGE_NAME:$IMAGE_VERSION .
-
-   # Login to Azure Container Registry
-   az acr login --name $ACR_NAME
-
-   # Push the image
-   docker push $ACR_NAME.azurecr.io/$IMAGE_NAME:$IMAGE_VERSION
+   docker build -t $IMAGE_NAME:$IMAGE_VERSION .
    ```
+
+   Do not run `az acr login` or `docker push` for release publication. The
+   protected GitHub release workflow owns registry publication.
 
 3. **Connect to Kubernetes Cluster**:
 

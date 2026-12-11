@@ -1,0 +1,734 @@
+---
+name: WASM Provenance Signer
+
+on:
+  workflow_call:
+    inputs:
+      source-ref:
+        description: Immutable source commit from the protected tag event
+        required: true
+        type: string
+      release-tag:
+        description: Canonical release tag from the protected tag event
+        required: true
+        type: string
+      version:
+        description: Canonical release version
+        required: true
+        type: string
+      registry:
+        description: Final protected GHCR or ACR root
+        required: false
+        default: ghcr.io/microsoft/edge-ai
+        type: string
+    secrets:
+      RELEASE_APP_PRIVATE_KEY:
+        description: Release App key used only to authorize the immutable release identity
+        required: true
+      CARGO_REGISTRIES_AIO_SDKS_TOKEN:
+        description: Token for the Azure IoT Operations Cargo registry when required
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: wasm-provenance-signer-${{ inputs.release-tag }}
+  cancel-in-progress: false
+
+jobs:
+  authorize:
+    name: Authorize WASM Release
+    runs-on: ubuntu-24.04
+    environment:
+      name: release-governance
+      deployment: false
+    permissions:
+      contents: read
+    outputs:
+      source-sha: ${{ steps.identity.outputs.source-sha }}
+      release-tag: ${{ steps.identity.outputs.release-tag }}
+      version: ${{ steps.identity.outputs.version }}
+      workflow-sha: ${{ steps.identity.outputs.workflow-sha }}
+    steps:
+      - name: Create release authorization token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: read
+
+      - name: Authenticate immutable release identity
+        id: identity
+        shell: bash
+        env:
+          EVENT_ACTOR: ${{ github.actor }}
+          EVENT_ACTOR_ID: ${{ github.actor_id }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
+          EVENT_REF_NAME: ${{ github.ref_name }}
+          EVENT_REF_PROTECTED: ${{ github.ref_protected }}
+          EVENT_REF_TYPE: ${{ github.ref_type }}
+          EVENT_SHA: ${{ github.sha }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          INPUT_REGISTRY: ${{ inputs.registry }}
+          INPUT_RELEASE_TAG: ${{ inputs.release-tag }}
+          INPUT_SOURCE_REF: ${{ inputs.source-ref }}
+          INPUT_VERSION: ${{ inputs.version }}
+          RELEASE_APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+          REPOSITORY: ${{ github.repository }}
+          WORKFLOW_SHA: ${{ github.workflow_sha }}
+        run: |
+          set -euo pipefail
+          readonly expected_repository='microsoft/edge-ai'
+          readonly expected_app_slug='edge-ai-release-please'
+          readonly expected_actor='edge-ai-release-please[bot]'
+          readonly expected_actor_id='282732779'
+          readonly creation_ruleset='release-tags-creation-by-release-app'
+          readonly immutable_ruleset='release-tags-immutable'
+
+          if [[ "$REPOSITORY" != "$expected_repository" \
+            || "$EVENT_NAME" != 'push' \
+            || "$EVENT_REF_TYPE" != 'tag' \
+            || "$EVENT_REF" != "refs/tags/$EVENT_REF_NAME" ]]; then
+            echo '::error::Signer requires the canonical Edge AI tag push and registry.'
+            exit 1
+          fi
+          if [[ "$INPUT_REGISTRY" != 'ghcr.io/microsoft/edge-ai' \
+            && ! "$INPUT_REGISTRY" =~ ^[a-z0-9][a-z0-9-]*\.azurecr\.io$ ]]; then
+            echo '::error::Registry must be the Edge AI GHCR root or an ACR login server.'
+            exit 1
+          fi
+          if [[ "$EVENT_ACTOR" != "$expected_actor" \
+            || "$EVENT_ACTOR_ID" != "$expected_actor_id" \
+            || "$RELEASE_APP_SLUG" != "$expected_app_slug" ]]; then
+            echo '::error::Release tag was not created by the expected Release App.'
+            exit 1
+          fi
+          if [[ "$EVENT_REF_PROTECTED" != 'true' ]]; then
+            echo '::error::Release tag is not protected by an active ruleset.'
+            exit 1
+          fi
+          if [[ ! "$EVENT_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo '::error::Release tag is not canonical vMAJOR.MINOR.PATCH.'
+            exit 1
+          fi
+          derived_version=${BASH_REMATCH[1]}
+          if [[ ! "$EVENT_SHA" =~ ^[0-9a-f]{40}$ \
+            || "$INPUT_SOURCE_REF" != "$EVENT_SHA" \
+            || "$INPUT_RELEASE_TAG" != "$EVENT_REF_NAME" \
+            || "$INPUT_VERSION" != "$derived_version" \
+            || ! "$WORKFLOW_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo '::error::Caller inputs do not match the immutable release event.'
+            exit 1
+          fi
+
+          gh api "/repos/$REPOSITORY/releases/tags/$EVENT_REF_NAME" \
+            > "$RUNNER_TEMP/release.json"
+          if ! jq -e --arg tag "$EVENT_REF_NAME" --arg sha "$EVENT_SHA" '
+            .tag_name == $tag
+            and .target_commitish == $sha
+            and .draft == true
+            and .prerelease == false
+          ' "$RUNNER_TEMP/release.json" >/dev/null; then
+            echo '::error::Exact draft release identity does not match the tag event.'
+            exit 1
+          fi
+
+          gh api "/repos/$REPOSITORY/git/ref/heads/main" \
+            > "$RUNNER_TEMP/main.json"
+          main_sha=$(jq -er '.object.sha | select(test("^[0-9a-f]{40}$"))' \
+            "$RUNNER_TEMP/main.json")
+          gh api "/repos/$REPOSITORY/compare/$EVENT_SHA...$main_sha" \
+            > "$RUNNER_TEMP/compare.json"
+          if ! jq -e '.status == "ahead" or .status == "identical"' \
+            "$RUNNER_TEMP/compare.json" >/dev/null; then
+            echo '::error::Release commit is not contained in main.'
+            exit 1
+          fi
+
+          gh api --paginate --slurp \
+            "/repos/$REPOSITORY/rulesets?includes_parents=true&targets=tag&per_page=100" \
+            > "$RUNNER_TEMP/tag-ruleset-pages.json"
+          jq -e \
+            'type == "array" and length > 0 and all(.[]; type == "array")' \
+            "$RUNNER_TEMP/tag-ruleset-pages.json" >/dev/null
+          jq '[.[][]]' "$RUNNER_TEMP/tag-ruleset-pages.json" \
+            > "$RUNNER_TEMP/tag-rulesets.json"
+
+          for ruleset_name in "$creation_ruleset" "$immutable_ruleset"; do
+            match_count=$(jq --arg name "$ruleset_name" \
+              '[.[] | select(.name == $name)] | length' \
+              "$RUNNER_TEMP/tag-rulesets.json")
+            if (( match_count != 1 )); then
+              echo "::error::$ruleset_name match count is $match_count."
+              exit 1
+            fi
+            ruleset_id=$(jq -er --arg name "$ruleset_name" \
+              '.[] | select(.name == $name) | .id | select(type == "number")' \
+              "$RUNNER_TEMP/tag-rulesets.json")
+            gh api \
+              "/repos/$REPOSITORY/rulesets/$ruleset_id?includes_parents=true" \
+              > "$RUNNER_TEMP/$ruleset_name.json"
+          done
+
+          if ! jq -e --arg name "$creation_ruleset" '
+            .name == $name
+            and .target == "tag"
+            and .enforcement == "active"
+            and .source_type == "Repository"
+            and .source == "microsoft/edge-ai"
+            and ((.conditions.ref_name.include | sort) == ["refs/tags/v*"])
+            and .conditions.ref_name.exclude == []
+            and (([.rules[].type] | sort) == ["creation"])
+            and .current_user_can_bypass == "always"
+            and ((.bypass_actors // []) | all(
+              .actor_type == "Integration"
+              and .actor_id == 3638759
+              and .bypass_mode == "always"
+            ))
+          ' "$RUNNER_TEMP/$creation_ruleset.json" >/dev/null; then
+            echo '::error::Release tag creation ruleset does not match the approved boundary.'
+            exit 1
+          fi
+          if ! jq -e --arg name "$immutable_ruleset" '
+            .name == $name
+            and .target == "tag"
+            and .enforcement == "active"
+            and .source_type == "Repository"
+            and .source == "microsoft/edge-ai"
+            and ((.conditions.ref_name.include | sort) == ["refs/tags/v*"])
+            and .conditions.ref_name.exclude == []
+            and (([.rules[].type] | sort) == ["deletion", "non_fast_forward", "update"])
+            and .current_user_can_bypass == "never"
+            and (.bypass_actors // []) == []
+          ' "$RUNNER_TEMP/$immutable_ruleset.json" >/dev/null; then
+            echo '::error::Release tag immutability ruleset does not match the approved boundary.'
+            exit 1
+          fi
+
+          {
+            echo "source-sha=$EVENT_SHA"
+            echo "release-tag=$EVENT_REF_NAME"
+            echo "version=$derived_version"
+            echo "workflow-sha=$WORKFLOW_SHA"
+          } >> "$GITHUB_OUTPUT"
+
+  prepare:
+    name: Prepare WASM Matrix
+    needs: authorize
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Checkout immutable source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.authorize.outputs.source-sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Resolve WASM matrix from policy inventory
+        id: matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          matrix=$(node <<'NODE'
+          const fs = require('fs');
+          const inventory = JSON.parse(
+            fs.readFileSync('security/slsa/artifact-inventory.json', 'utf8')
+          );
+          const families = inventory.artifactFamilies.filter(
+            (item) => item.kind === 'oci-wasm-and-graph-set'
+          );
+          if (families.length !== 5) {
+            throw new Error(`Expected 5 WASM families, found ${families.length}`);
+          }
+          const include = families.map((family) => {
+            const moduleOutput = family.outputs.find((item) => item.kind === 'wasm');
+            if (!moduleOutput) {
+              throw new Error(`No WASM output in ${family.id}`);
+            }
+            const match = moduleOutput.source.match(
+              /^(src\/500-application\/5[0-9]{2}-[^/]+)\//
+            );
+            if (!match) {
+              throw new Error(`Unable to resolve application root for ${family.id}`);
+            }
+            return {
+              family: family.id,
+              appPath: match[1],
+              outputsJson: JSON.stringify(family.outputs)
+            };
+          });
+          process.stdout.write(JSON.stringify({ include }));
+          NODE
+          )
+          jq -e '
+            .include | type == "array" and length == 5
+            and all(.[];
+              (.family | type == "string" and length > 0)
+              and (.appPath | type == "string" and length > 0)
+              and (.outputsJson | fromjson | type == "array" and length > 0)
+            )
+          ' <<< "$matrix" >/dev/null
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  package:
+    name: Package ${{ matrix.family }}
+    needs: [authorize, prepare]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      - name: Checkout immutable source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.authorize.outputs.source-sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Install Rust and WASM target
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v rustc >/dev/null 2>&1; then
+            rustup_dir=$(mktemp -d)
+            rustup_init="${rustup_dir}/rustup-init"
+            rustup_url='https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-gnu/rustup-init'
+            curl --proto '=https' --tlsv1.2 -sSf "$rustup_url" -o "$rustup_init"
+            curl --proto '=https' --tlsv1.2 -sSf \
+              "$rustup_url.sha256" -o "${rustup_init}.sha256"
+            echo "$(awk '{print $1}' "${rustup_init}.sha256")  $rustup_init" \
+              | sha256sum --check --strict
+            chmod +x "$rustup_init"
+            "$rustup_init" -y --default-toolchain stable
+            rm -rf "$rustup_dir"
+          fi
+          rustup target add wasm32-wasip2
+
+      - name: Install wasm-tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          version='1.264.0'
+          archive="wasm-tools-${version}-x86_64-linux.tar.gz"
+          expected='cd8f0476b2cf39b5ea938b1617cfd26b288323049ba623db111b49da718fd4a1'
+          curl -sSfL --retry 3 --retry-delay 2 --retry-all-errors \
+            "https://github.com/bytecodealliance/wasm-tools/releases/download/v${version}/${archive}" \
+            -o "${RUNNER_TEMP}/${archive}"
+          printf '%s  %s\n' "$expected" "${RUNNER_TEMP}/${archive}" \
+            | sha256sum --check --strict
+          tar -xzf "${RUNNER_TEMP}/${archive}" -C "${RUNNER_TEMP}"
+          sudo install -m 0755 "${RUNNER_TEMP}/wasm-tools" /usr/local/bin/wasm-tools
+          wasm-tools --version
+
+      - name: Setup ORAS
+        uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+        with:
+          version: 1.4.0
+
+      - name: Install Protobuf compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          version='26.1'
+          archive="protoc-${version}-linux-x86_64.zip"
+          expected='a7be2928c0454f132c599e25b79b7ad1b57663f2337d7f7e468a1d59b98ec1b0'
+          curl -sSfL --retry 3 --retry-delay 2 --retry-all-errors \
+            "https://github.com/protocolbuffers/protobuf/releases/download/v${version}/${archive}" \
+            -o "${RUNNER_TEMP}/${archive}"
+          printf '%s  %s\n' "$expected" "${RUNNER_TEMP}/${archive}" \
+            | sha256sum --check --strict
+          unzip -q "${RUNNER_TEMP}/${archive}" -d "${RUNNER_TEMP}/protoc"
+          echo "${RUNNER_TEMP}/protoc/bin" >> "$GITHUB_PATH"
+          "${RUNNER_TEMP}/protoc/bin/protoc" --version
+
+      - name: Log in to GHCR staging registry
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$GH_TOKEN" \
+            | oras login ghcr.io --username "${{ github.actor }}" --password-stdin
+
+      - name: Build WASM outputs
+        shell: bash
+        env:
+          APP_PATH: ${{ matrix.appPath }}
+          CARGO_REGISTRIES_AIO_SDKS_TOKEN: ${{ secrets.CARGO_REGISTRIES_AIO_SDKS_TOKEN }}
+          OUTPUTS_JSON: ${{ matrix.outputsJson }}
+          SKIP_AUDIT: 'true'
+        run: |
+          set -euo pipefail
+          while IFS= read -r cargo_toml; do
+            if grep -q 'registry = "aio-sdks"' "$cargo_toml" \
+              && [[ -z "${CARGO_REGISTRIES_AIO_SDKS_TOKEN:-}" ]]; then
+              echo "::error::$cargo_toml requires CARGO_REGISTRIES_AIO_SDKS_TOKEN."
+              exit 1
+            fi
+          done < <(find "$APP_PATH" -name Cargo.toml -type f)
+          bash "$APP_PATH/scripts/build-wasm.sh" "$APP_PATH"
+          jq -e '. | type == "array" and length > 0' <<< "$OUTPUTS_JSON" >/dev/null
+
+      - name: Publish immutable staging WASM subjects
+        shell: bash
+        env:
+          APP_PATH: ${{ matrix.appPath }}
+          OUTPUTS_JSON: ${{ matrix.outputsJson }}
+          REGISTRY: ${{ inputs.registry }}
+          RELEASE_TAG: ${{ needs.authorize.outputs.release-tag }}
+          SOURCE_SHA: ${{ needs.authorize.outputs.source-sha }}
+          STAGING_REGISTRY: ghcr.io/microsoft/edge-ai
+          VERSION: ${{ needs.authorize.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p package-input
+          subjects='[]'
+          while IFS= read -r output; do
+            name=$(jq -r '.name' <<< "$output")
+            kind=$(jq -r '.kind' <<< "$output")
+            source=$(jq -r '.source' <<< "$output")
+            artifact_file="$source"
+            artifact_type=''
+            file_type=''
+            if [[ "$kind" == 'wasm' ]]; then
+              artifact_type='application/vnd.module.wasm.content.layer.v1+wasm'
+              file_type='application/wasm'
+            elif [[ "$kind" == 'graph' ]]; then
+              artifact_type='application/vnd.microsoft.aio.graph.v1+yaml'
+              file_type='application/yaml'
+              artifact_file="${RUNNER_TEMP}/${name}-${VERSION}.yaml"
+              VERSION="$VERSION" python -c \
+                "from pathlib import Path; import os; p=Path('$source'); Path('$artifact_file').write_text(p.read_text().replace('\${VERSION}', os.environ['VERSION']), encoding='utf-8')"
+            else
+              echo "::error::Unsupported WASM artifact kind $kind."
+              exit 1
+            fi
+            if [[ ! -s "$artifact_file" ]]; then
+              echo "::error::Expected WASM artifact is absent or empty: $artifact_file."
+              exit 1
+            fi
+
+            final_ref="$REGISTRY/$name:$VERSION"
+            staging_ref="$STAGING_REGISTRY/slsa-staging/$name:$VERSION"
+            push_args=(
+              "$staging_ref"
+              --artifact-type "$artifact_type"
+              --format json
+            )
+            if [[ "$kind" == 'graph' ]]; then
+              push_args+=(
+                --config
+                /dev/null:application/vnd.microsoft.aio.graph.v1+yaml
+              )
+            fi
+            push_json=$(
+              cd "$(dirname "$artifact_file")"
+              oras push "${push_args[@]}" \
+                "$(basename "$artifact_file"):$file_type"
+            )
+            digest=$(jq -er '.digest | select(test("^sha256:[0-9a-f]{64}$"))' \
+              <<< "$push_json")
+            subjects=$(jq -c \
+              --arg name "$final_ref" \
+              --arg digest "$digest" \
+              --arg staging "$staging_ref" \
+              --arg releaseTag "$RELEASE_TAG" \
+              --arg sourceSha "$SOURCE_SHA" \
+              --arg kind "$kind" \
+              '. + [{
+                name: $name,
+                digest: $digest,
+                staging: $staging,
+                kind: $kind,
+                mediaType: (
+                  if $kind == "wasm"
+                  then "application/vnd.module.wasm.content.layer.v1+wasm"
+                  else "application/vnd.microsoft.aio.graph.v1+yaml"
+                  end
+                ),
+                releaseTag: $releaseTag,
+                sourceSha: $sourceSha
+              }]' <<< "$subjects")
+          done < <(jq -c '.[]' <<< "$OUTPUTS_JSON")
+
+          jq -e '
+            type == "array"
+            and length > 0
+            and all(.[];
+              (.digest | test("^sha256:[0-9a-f]{64}$"))
+              and (.name | test("^(ghcr.io/microsoft/edge-ai/|[a-z0-9][a-z0-9-]*\\\\.azurecr\\\\.io/)"))
+              and (.staging | startswith("ghcr.io/microsoft/edge-ai/slsa-staging/"))
+            )
+          ' <<< "$subjects" >/dev/null
+          printf '%s\n' "$subjects" > package-input/subjects.json
+
+      - name: Upload immutable WASM subjects
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: oci-subjects-wasm-${{ matrix.family }}
+          path: package-input/subjects.json
+          if-no-files-found: error
+          retention-days: 30
+
+  collect:
+    name: Collect WASM Subjects
+    needs: [authorize, prepare, package]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.collect.outputs.matrix }}
+      count: ${{ steps.collect.outputs.count }}
+    steps:
+      - name: Download WASM subject artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: oci-subjects-wasm-*
+          path: subjects
+          merge-multiple: false
+
+      - name: Reconcile exact WASM subject set
+        id: collect
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ needs.authorize.outputs.release-tag }}
+          SOURCE_SHA: ${{ needs.authorize.outputs.source-sha }}
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(
+            find subjects -name subjects.json -type f | sort
+          )
+          if [[ "${#files[@]}" -eq 0 ]]; then
+            echo '::error::No WASM subject manifests were produced.'
+            exit 1
+          fi
+          jq -s 'add' "${files[@]}" > package-manifest.json
+          if ! jq -e \
+            --arg releaseTag "$RELEASE_TAG" \
+            --arg sourceSha "$SOURCE_SHA" '
+              type == "array"
+              and length == 14
+              and ([.[].name] | length == (unique | length))
+              and ([.[].staging] | length == (unique | length))
+              and all(.[];
+                .releaseTag == $releaseTag
+                and .sourceSha == $sourceSha
+                and (.digest | test("^sha256:[0-9a-f]{64}$"))
+              )
+            ' package-manifest.json >/dev/null; then
+            echo '::error::Collected WASM subjects are incomplete or inconsistent.'
+            exit 1
+          fi
+          count=$(jq 'length' package-manifest.json)
+          matrix=$(jq -c '
+            to_entries
+            | map(.value + {ordinal: (.key | tostring)})
+            | {include: .}
+          ' package-manifest.json)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+
+      - name: Upload collected WASM subjects
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wasm-package-manifest
+          path: package-manifest.json
+          if-no-files-found: error
+          retention-days: 30
+
+  attest:
+    name: Attest ${{ matrix.name }}
+    needs: [authorize, collect]
+    if: needs.collect.outputs.count != '0'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.collect.outputs.matrix) }}
+    steps:
+      - name: Attest WASM OCI provenance
+        id: provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ matrix.name }}
+          subject-digest: ${{ matrix.digest }}
+
+      - name: Export WASM provenance sidecars
+        shell: bash
+        env:
+          BUNDLE_PATH: ${{ steps.provenance.outputs.bundle-path }}
+          DIGEST: ${{ matrix.digest }}
+          KIND: ${{ matrix.kind }}
+          MEDIA_TYPE: ${{ matrix.mediaType }}
+          NAME: ${{ matrix.name }}
+          ORDINAL: ${{ matrix.ordinal }}
+          RELEASE_TAG: ${{ matrix.releaseTag }}
+          SOURCE_SHA: ${{ matrix.sourceSha }}
+          STAGING: ${{ matrix.staging }}
+        run: |
+          set -euo pipefail
+          mkdir -p attested
+          bundle="wasm-${ORDINAL}.sigstore.json"
+          intoto="wasm-${ORDINAL}.intoto.jsonl"
+          cp "$BUNDLE_PATH" "attested/$bundle"
+          jq -c '.dsseEnvelope' "$BUNDLE_PATH" > "attested/$intoto"
+          bundle_sha=$(sha256sum "attested/$bundle" | cut -d' ' -f1)
+          intoto_sha=$(sha256sum "attested/$intoto" | cut -d' ' -f1)
+          jq -n \
+            --arg name "$NAME" \
+            --arg digest "$DIGEST" \
+            --arg staging "$STAGING" \
+            --arg kind "$KIND" \
+            --arg mediaType "$MEDIA_TYPE" \
+            --arg releaseTag "$RELEASE_TAG" \
+            --arg sourceSha "$SOURCE_SHA" \
+            --arg bundle "$bundle" \
+            --arg bundleSha "$bundle_sha" \
+            --arg intoto "$intoto" \
+            --arg intotoSha "$intoto_sha" \
+            '{
+              name: $name,
+              digest: $digest,
+              staging: $staging,
+              kind: $kind,
+              mediaType: $mediaType,
+              releaseTag: $releaseTag,
+              sourceSha: $sourceSha,
+              sidecars: [
+                {name: $bundle, kind: "sigstore", digest: {sha256: $bundleSha}},
+                {name: $intoto, kind: "intoto", digest: {sha256: $intotoSha}}
+              ]
+            }' > "attested/wasm-${ORDINAL}.json"
+
+      - name: Upload attested WASM subject
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wasm-attested-${{ matrix.ordinal }}
+          path: attested
+          if-no-files-found: error
+          retention-days: 30
+
+  finalize:
+    name: Finalize Attested WASM Set
+    needs: [authorize, collect, attest]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Download attested WASM subjects
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: wasm-attested-*
+          path: attested
+          merge-multiple: false
+
+      - name: Validate and assemble WASM attestation manifest
+        shell: bash
+        env:
+          EXPECTED_COUNT: ${{ needs.collect.outputs.count }}
+          RELEASE_TAG: ${{ needs.authorize.outputs.release-tag }}
+          SOURCE_SHA: ${{ needs.authorize.outputs.source-sha }}
+          VERSION: ${{ needs.authorize.outputs.version }}
+          REGISTRY: ${{ inputs.registry }}
+          WORKFLOW_SHA: ${{ needs.authorize.outputs.workflow-sha }}
+        run: |
+          set -euo pipefail
+          mapfile -t metadata_files < <(
+            find attested -name 'wasm-*.json' -type f | sort
+          )
+          if [[ "${#metadata_files[@]}" -ne "$EXPECTED_COUNT" ]]; then
+            echo '::error::Attested subject count differs from package subject count.'
+            exit 1
+          fi
+          metadata=$(jq -s '.' "${metadata_files[@]}")
+          if ! jq -e \
+            --arg releaseTag "$RELEASE_TAG" \
+            --arg sourceSha "$SOURCE_SHA" '
+              type == "array"
+              and length == 14
+              and ([.[].name] | length == (unique | length))
+              and all(.[];
+                .releaseTag == $releaseTag
+                and .sourceSha == $sourceSha
+                and (.digest | test("^sha256:[0-9a-f]{64}$"))
+                and (.sidecars | length == 2)
+              )
+            ' <<< "$metadata" >/dev/null; then
+            echo '::error::Attested WASM metadata is incomplete.'
+            exit 1
+          fi
+
+          mkdir -p final-attested
+          for directory in attested/*; do
+            cp "$directory"/*.sigstore.json "$directory"/*.intoto.jsonl \
+              final-attested/
+          done
+          jq -n \
+            --arg sourceSha "$SOURCE_SHA" \
+            --arg releaseTag "$RELEASE_TAG" \
+            --arg version "$VERSION" \
+            --arg registry "$REGISTRY" \
+            --arg signerRevision "$WORKFLOW_SHA" \
+            --argjson artifacts "$metadata" '
+              {
+                schemaVersion: 1,
+                repository: "microsoft/edge-ai",
+                source: {
+                  sha: $sourceSha,
+                  ref: ("refs/tags/" + $releaseTag)
+                },
+                release: {
+                  tag: $releaseTag,
+                  version: $version
+                },
+                artifactFamily: "wasm-oci",
+                producer: {
+                  signerWorkflow: ".github/workflows/slsa-wasm-provenance-signer.yml",
+                  signerRevision: $signerRevision,
+                  eventName: "push",
+                  runnerEnvironment: "github-hosted"
+                },
+                externalParameters: {
+                  releaseTag: $releaseTag,
+                  sourceSha: $sourceSha,
+                  artifactFamily: "wasm-oci",
+                  registry: $registry
+                },
+                artifacts: ($artifacts | map({
+                  name: .name,
+                  kind: .kind,
+                  digest: {sha256: (.digest | sub("^sha256:"; ""))},
+                  mediaType: .mediaType,
+                  distribution: {
+                    ecosystem: "oci-registry",
+                    reference: .name,
+                    stagingReference: .staging
+                  },
+                  sidecars: .sidecars
+                }))
+              }
+            ' > final-attested/manifest.json
+
+          node -e \
+            "const fs=require('fs'); JSON.parse(fs.readFileSync('final-attested/manifest.json','utf8'));"
+
+      - name: Upload attested WASM evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wasm-evidence-attested
+          path: final-attested
+          if-no-files-found: error
+          retention-days: 30

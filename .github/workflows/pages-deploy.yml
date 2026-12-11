@@ -1,3 +1,4 @@
+---
 # Docusaurus GitHub Pages Deployment Workflow
 # Builds and deploys the Docusaurus site at docs/docusaurus/ to GitHub Pages.
 # Reusable workflow invoked via workflow_call.
@@ -57,8 +58,6 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
-          cache: 'npm'
-          cache-dependency-path: docs/docusaurus/package-lock.json
 
       - name: Install dependencies
         working-directory: docs/docusaurus
@@ -103,7 +102,18 @@ jobs:
       contents: read
       id-token: write
       attestations: write
+      artifact-metadata: write
     steps:
+      - name: Sparse checkout verification policy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            .syft.yaml
+            security/slsa/builder-policy.json
+            scripts/security/Invoke-SlsaProvenanceVerification.ps1
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
       - name: Download build artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -111,16 +121,10 @@ jobs:
           path: ./attestation-staging
 
       - name: Attest build provenance
+        id: provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: ./attestation-staging/**
-
-      - name: Sparse checkout for SBOM config
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: |
-            .syft.yaml
-          sparse-checkout-cone-mode: false
+          subject-path: ./attestation-staging/site-artifact.tar.gz
 
       # sbom-action's Syft installer does not retry transient GitHub Releases errors; retry the step once.
       - name: Generate SBOM
@@ -147,11 +151,91 @@ jobs:
           config: .syft.yaml
 
       - name: Attest SBOM
+        id: sbom-attestation
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: documentation-sbom.spdx.json
           predicate-type: https://spdx.dev/Document/v2.3
           predicate-path: documentation-sbom.spdx.json
+
+      - name: Verify documentation provenance and sidecars
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PROVENANCE_BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+          SBOM_BUNDLE: ${{ steps.sbom-attestation.outputs.bundle-path }}
+          SOURCE_SHA: ${{ github.sha }}
+          SOURCE_BRANCH: ${{ inputs.source_branch }}
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.ref }}" != 'refs/heads/main' \
+            || "$SOURCE_BRANCH" != 'main' ]]; then
+            echo '::error::Protected documentation publication requires main.'
+            exit 1
+          fi
+          signer_workflow=$(jq -er '
+            .signerFamilies[]
+            | select(.id == "documentation-site")
+            | .workflow
+            | select(type == "string")
+          ' security/slsa/builder-policy.json)
+          signer_sha=$(jq -er '
+            .signerFamilies[]
+            | select(.id == "documentation-site")
+            | .revision
+            | select(type == "string" and test("^[0-9a-f]{40}$"))
+          ' security/slsa/builder-policy.json)
+          mkdir -p documentation-evidence
+          cp "$PROVENANCE_BUNDLE" \
+            documentation-evidence/site-artifact.tar.gz.sigstore.json
+          jq -c '.dsseEnvelope' "$PROVENANCE_BUNDLE" \
+            > documentation-evidence/site-artifact.tar.gz.intoto.jsonl
+          cp "$SBOM_BUNDLE" \
+            documentation-evidence/documentation-sbom.spdx.json.sigstore.json
+          jq -c '.dsseEnvelope' "$SBOM_BUNDLE" \
+            > documentation-evidence/documentation-sbom.spdx.json.intoto.jsonl
+          cp attestation-staging/site-artifact.tar.gz documentation-evidence/
+          cp documentation-sbom.spdx.json documentation-evidence/
+
+          pwsh -NoProfile \
+            -File ./scripts/security/Invoke-SlsaProvenanceVerification.ps1 \
+            -Subject documentation-evidence/site-artifact.tar.gz \
+            -ExpectedSubjectName site-artifact.tar.gz \
+            -BundlePath \
+              documentation-evidence/site-artifact.tar.gz.sigstore.json \
+            -IntotoPath \
+              documentation-evidence/site-artifact.tar.gz.intoto.jsonl \
+            -Repository "$GITHUB_REPOSITORY" \
+            -SignerWorkflow "$signer_workflow" \
+            -ExpectedSignerSha "$signer_sha" \
+            -ExpectedSourceSha "$SOURCE_SHA" \
+            -ExpectedSourceRef refs/heads/main \
+            -PredicateType 'https://slsa.dev/provenance/v1' \
+            -ProducerWorkflow .github/workflows/main.yml
+
+          pwsh -NoProfile \
+            -File ./scripts/security/Invoke-SlsaProvenanceVerification.ps1 \
+            -Subject documentation-evidence/documentation-sbom.spdx.json \
+            -ExpectedSubjectName documentation-sbom.spdx.json \
+            -BundlePath \
+              documentation-evidence/documentation-sbom.spdx.json.sigstore.json \
+            -IntotoPath \
+              documentation-evidence/documentation-sbom.spdx.json.intoto.jsonl \
+            -Repository "$GITHUB_REPOSITORY" \
+            -SignerWorkflow "$signer_workflow" \
+            -ExpectedSignerSha "$signer_sha" \
+            -ExpectedSourceSha "$SOURCE_SHA" \
+            -ExpectedSourceRef refs/heads/main \
+            -PredicateType 'https://spdx.dev/Document/v2.3' \
+            -ProducerWorkflow .github/workflows/main.yml
+
+      - name: Upload verified documentation evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: documentation-evidence-${{ github.run_number }}
+          path: documentation-evidence
+          if-no-files-found: error
+          retention-days: 30
 
   deploy:
     name: Deploy to GitHub Pages

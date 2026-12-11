@@ -377,7 +377,8 @@ own file using Docker Compose or Kubernetes volumes.
 
 A dedicated Helm chart is available at `charts/sensor-simulator` for production deployments.
 
-1. **Build and push the container image** to Azure Container Registry (ACR).
+1. **Select an image published by the protected GitHub workflow**. Local
+   registry publication is not a supported release path.
 2. **Create an image pull secret** (for example, `acr-auth`) in the
     `azure-iot-operations` namespace.
 3. **Install the chart**:

@@ -81,15 +81,12 @@ Because the lookup key is derived from attacker-influenceable message content, `
 │       └── graph-dss-enricher-key.yaml # Enrich graph definition (OCI artifact)
 └── scripts/
     ├── build-wasm.sh               # Build WASM modules
-    └── push-to-acr.sh             # Push modules and graphs to ACR
+    └── push-to-acr.sh             # Rejects direct registry publication
 ```
 
 ## Prerequisites
 
 * [Rust toolchain](https://rustup.rs/) with `wasm32-wasip2` target
-* [ORAS CLI](https://oras.land/docs/installation) for pushing to container registry
-* [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) with container registry access
-* An Azure Container Registry (ACR) instance
 
 ## Deployment
 
@@ -98,7 +95,9 @@ Because the lookup key is derived from attacker-influenceable message content, `
 Deploy the [Full Multi-Node Cluster](../../../blueprints/full-multi-node-cluster/) blueprint using [dataflow-graphs-msg-to-dss.tfvars.example](../../../blueprints/full-multi-node-cluster/terraform/dataflow-graphs-msg-to-dss.tfvars.example) as the starting point for your `terraform.tfvars`.
 The example defines Pipeline A for the write side (`msg-to-dss-key`) and an optional Pipeline B for the read and enrich side (`dss-enricher-key`). Remove the second pipeline from `dataflow_graphs` to deploy the write side only.
 
-This creates the complete infrastructure including ACR, the AIO cluster, and the dataflow graphs referencing the WASM modules. The graphs will temporarily reference ACR artifacts that do not yet exist. They enter a pending state until Steps 2-4 publish the modules.
+This creates the complete infrastructure including ACR, the AIO cluster, and
+the dataflow graphs referencing the WASM modules. They enter a pending state
+until the protected release workflow publishes the verified artifacts.
 
 > [!NOTE]
 > If the full stack is already deployed from a previous run, skip to Step 2.
@@ -129,29 +128,11 @@ The compiled WASM modules are output to:
 * `operators/msg-to-dss-key/target/wasm32-wasip2/release/msg_to_dss_key.wasm`
 * `operators/dss-enricher-key/target/wasm32-wasip2/release/dss_enricher_key.wasm`
 
-### Step 4: Push to Azure Container Registry
+### Step 4: Protected Publication
 
-Push the compiled modules and graph definitions to your Azure Container Registry using the provided script. Pass your ACR name as an argument (without the `.azurecr.io` suffix). The script tags the artifacts with the version from each operator's `Cargo.toml` and pushes to ACR.
-
-```bash
-./scripts/push-to-acr.sh <acr_name>
-```
-
-To push a single operator, pass its name after the ACR name:
-
-```bash
-./scripts/push-to-acr.sh <acr_name> msg-to-dss-key
-./scripts/push-to-acr.sh <acr_name> dss-enricher-key
-```
-
-This pushes four artifacts:
-
-* `<acr_name>.azurecr.io/msg-to-dss-key:<version>` : write WASM module
-* `<acr_name>.azurecr.io/msg-to-dss-key-graph:<version>` : write graph definition
-* `<acr_name>.azurecr.io/dss-enricher-key:<version>` : enrich WASM module
-* `<acr_name>.azurecr.io/dss-enricher-key-graph:<version>` : enrich graph definition
-
-Once the artifacts are available in ACR, the dataflow graphs resolve and begin processing.
+Direct registry publication is disabled, and `./scripts/push-to-acr.sh`
+intentionally fails closed. The protected GitHub release workflow publishes
+the two module and two graph artifacts after digest and provenance verification.
 
 ## Updating the Version
 
@@ -170,11 +151,10 @@ Each operator is versioned independently from its own `Cargo.toml`. To release a
    artifact = "dss-enricher-key-graph:2.0.0"
    ```
 
-3. Rebuild and push the updated operator:
+3. Rebuild the updated operator for validation:
 
    ```bash
    ./scripts/build-wasm.sh dss-enricher-key
-   ./scripts/push-to-acr.sh <acr_name> dss-enricher-key
    ```
 
 ## Configuration
@@ -405,18 +385,11 @@ The WASM target is not installed:
 rustup target add wasm32-wasip2
 ```
 
-### Build fails with `oras CLI not found`
+### Protected publication is unavailable
 
-Install the ORAS CLI from <https://oras.land/docs/installation>.
-
-### ACR push fails with authentication error
-
-Ensure you are logged in with the Azure CLI:
-
-```bash
-az login
-az acr login --name <acr_name>
-```
+`./scripts/push-to-acr.sh` is intentionally fail-closed. Do not bypass it with
+workstation Azure or ORAS credentials. Use the protected GitHub release
+workflow and resolve verification or production-environment failures there.
 
 ### State store write failures in logs
 

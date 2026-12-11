@@ -1,8 +1,11 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+# SPDX-License-Identifier: MIT
 
 # Deploy Chat With Factory
 #
-# Builds the container image, pushes to ACR, and deploys via Helm.
+# Builds locally for validation or deploys an image published by the protected
+# GitHub workflow. Registry publication is never performed by this script.
 
 set -euo pipefail
 
@@ -17,7 +20,6 @@ readonly DEFAULT_NAMESPACE="default"
 
 required_vars=(
   "ACR_NAME"
-  "RESOURCE_GROUP"
 )
 
 IMAGE_NAME="${IMAGE_NAME:-${DEFAULT_IMAGE_NAME}}"
@@ -34,16 +36,17 @@ FABRIC_LAKEHOUSE_DATABASE="${FABRIC_LAKEHOUSE_DATABASE:-}"
 
 usage() {
   cat <<EOF
-Usage: $0 [--uninstall]
+Usage: $0 [--build-only | --uninstall]
 
-Deploy Chat With Factory to a Kubernetes cluster via Helm.
+Deploy a protected Chat With Factory image to a Kubernetes cluster via Helm.
 
 Options:
-  --uninstall/-u  Remove the deployment
+  --build-only/-b  Build the local image without publishing it
+  --uninstall/-u   Remove the deployment
+  -h, --help       Show this help message
 
 Required environment variables:
-  ACR_NAME        Azure Container Registry name
-  RESOURCE_GROUP  Resource group containing ACR
+  ACR_NAME        Azure Container Registry containing the protected image
 
 Optional environment variables:
   IMAGE_NAME       Docker image name (default: ${DEFAULT_IMAGE_NAME})
@@ -60,23 +63,29 @@ Optional environment variables:
 
 Example:
   export ACR_NAME="myacr"
-  export RESOURCE_GROUP="my-rg"
   $0
 EOF
 }
 
 check_prerequisites() {
+  local mode="${1:-deploy}"
+
   echo "Checking prerequisites..."
 
-  for var in "${required_vars[@]}"; do
-    if [[ -z "${!var:-}" ]]; then
-      echo "ERROR: Required environment variable ${var} is not set"
-      usage
-      exit 1
-    fi
-  done
+  local -a required_tools
+  if [[ "${mode}" == "build" ]]; then
+    required_tools=(docker)
+  else
+    for var in "${required_vars[@]}"; do
+      if [[ -z "${!var:-}" ]]; then
+        echo "ERROR: Required environment variable ${var} is not set"
+        usage
+        exit 1
+      fi
+    done
 
-  local -a required_tools=(docker az kubectl helm)
+    required_tools=(helm)
+  fi
   for tool in "${required_tools[@]}"; do
     if ! command -v "${tool}" &>/dev/null; then
       echo "ERROR: ${tool} is required but not installed"
@@ -87,24 +96,15 @@ check_prerequisites() {
   echo "All prerequisites met."
 }
 
-build_and_push() {
-  local acr_login_server
-  acr_login_server="${ACR_NAME}.azurecr.io"
-
-  echo "Logging in to ACR ${ACR_NAME}..."
-  az acr login --name "${ACR_NAME}"
-
-  local full_image="${acr_login_server}/${IMAGE_NAME}:${IMAGE_VERSION}"
-  echo "Building image ${full_image}..."
+build_local_image() {
+  local local_image="${IMAGE_NAME}:${IMAGE_VERSION}"
+  echo "Building local image ${local_image}..."
   docker build \
     --build-arg "SPEECH_PROVIDER=${SPEECH_PROVIDER}" \
-    -t "${full_image}" \
+    -t "${local_image}" \
     "${SERVICE_DIR}"
 
-  echo "Pushing image ${full_image}..."
-  docker push "${full_image}"
-
-  echo "Image pushed successfully."
+  echo "Local image built successfully; it was not published."
 }
 
 # Provision the Foundry agent when targeting the foundry backend and no agent id
@@ -153,13 +153,29 @@ uninstall() {
 }
 
 main() {
+  if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
+    usage
+    exit 0
+  fi
+
+  if [[ "${1:-}" == "--build-only" || "${1:-}" == "-b" ]]; then
+    check_prerequisites "build"
+    build_local_image
+    exit 0
+  fi
+
   if [[ "${1:-}" == "--uninstall" || "${1:-}" == "-u" ]]; then
     uninstall
     exit 0
   fi
 
-  check_prerequisites
-  build_and_push
+  if [[ $# -gt 0 ]]; then
+    echo "ERROR: Unknown option: $1" >&2
+    usage
+    exit 1
+  fi
+
+  check_prerequisites "deploy"
   provision_agent
   deploy
 }

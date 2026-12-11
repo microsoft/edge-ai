@@ -214,6 +214,12 @@ jobs:
     with:
       soft-fail: false
 
+  ado-decommission-scan:
+    name: Azure DevOps Decommission Scan
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ado-decommission-scan.yml
+
   # YAML and container linting
   yaml-lint:
     name: YAML Lint
@@ -438,7 +444,6 @@ jobs:
         }
       securityConfig: |
         {
-          "pushImages": false,
           "enableSLSA": false,
           "enableSecurityScan": true,
           "securityThreshold": "high"
@@ -573,6 +578,7 @@ jobs:
       - dangerous-workflow-scan
       - workflow-runner-scan
       - action-pin-provenance-scan
+      - ado-decommission-scan
       - yaml-lint
       - docs-automation
       - docusaurus-tests
@@ -612,8 +618,13 @@ jobs:
           DANGEROUS_WORKFLOW_RESULT: ${{ needs.dangerous-workflow-scan.result }}
           WORKFLOW_RUNNER_RESULT: ${{ needs.workflow-runner-scan.result }}
           ACTION_PIN_PROVENANCE_RESULT: ${{ needs.action-pin-provenance-scan.result }}
+          ADO_DECOMMISSION_RESULT: ${{ needs.ado-decommission-scan.result }}
         run: |
-          for result in "${DANGEROUS_WORKFLOW_RESULT}" "${WORKFLOW_RUNNER_RESULT}" "${ACTION_PIN_PROVENANCE_RESULT}"; do
+          for result in \
+            "${DANGEROUS_WORKFLOW_RESULT}" \
+            "${WORKFLOW_RUNNER_RESULT}" \
+            "${ACTION_PIN_PROVENANCE_RESULT}" \
+            "${ADO_DECOMMISSION_RESULT}"; do
             if [[ "${result}" != "success" ]]; then
               echo "::error::A workflow security scan did not succeed (result: ${result})."
               exit 1

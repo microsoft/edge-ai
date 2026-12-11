@@ -1,13 +1,20 @@
 ---
 name: Check Binary Integrity
+
 on:
   release:
     types:
       - published
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag to verify
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag to verify (e.g. v1.2.3)
+        description: Release tag to verify
         required: true
         type: string
 
@@ -18,76 +25,264 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  verify-attestations:
+  verify-release-evidence:
+    name: Verify Release Evidence
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      id-token: write
       attestations: read
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       TAG_NAME: ${{ inputs.tag || github.event.release.tag_name }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout immutable release source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 1
+          ref: ${{ inputs.tag || github.event.release.tag_name }}
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
 
-      - name: Download release assets
+      - name: Download exact release evidence
+        shell: bash
         run: |
           set -euo pipefail
-          mkdir -p release-assets
-          gh release download "${TAG_NAME}" \
-            --repo "${GITHUB_REPOSITORY}" \
-            --dir release-assets \
-            --skip-existing
-
-      - name: Verify provenance attestations
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          assets=(release-assets/*)
-          if [[ ${#assets[@]} -eq 0 ]]; then
-            echo "No release assets downloaded." >&2
+          if [[ ! "$TAG_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo '::error::Release tag is not canonical vMAJOR.MINOR.PATCH.'
             exit 1
           fi
-          verified=0
-          for asset in "${assets[@]}"; do
-            [[ "${asset}" == *.intoto.jsonl ]] && continue
-            bundle="${asset}.intoto.jsonl"
-            if [[ ! -f "${bundle}" ]]; then
-              echo "No attestation bundle found for ${asset}." >&2
+          mkdir -p release-assets
+          gh release download "$TAG_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --dir release-assets
+
+      - name: Validate release identity, policy, and asset inventory
+        id: policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_sha=$(git rev-parse "refs/tags/$TAG_NAME^{commit}")
+          if [[ "$source_sha" != "$(git rev-parse HEAD)" ]]; then
+            echo '::error::Checked-out source does not match the verified release tag.'
+            exit 1
+          fi
+
+          if ! jq -e \
+            --arg source "$source_sha" \
+            '
+              .status == "bootstrap-pending" or
+              .status == "inactive" or
+              .status == "active"
+            ' security/slsa/builder-policy.json >/dev/null; then
+            echo '::error::Builder policy status is invalid.'
+            exit 1
+          fi
+
+          signer_workflow=$(jq -er '
+            .signerFamilies[]
+            | select(.id == "release-evidence")
+            | .workflow
+          ' security/slsa/builder-policy.json)
+          signer_sha=$(jq -er '
+            .signerFamilies[]
+            | select(.id == "release-evidence")
+            | .revision
+            | select(type == "string" and test("^[0-9a-f]{40}$"))
+          ' security/slsa/builder-policy.json)
+
+          required_assets=(
+            "dep-sbom.spdx.json"
+            "dep-sbom.spdx.json.intoto.jsonl"
+            "dep-sbom.spdx.json.sigstore.json"
+            "manifest.json"
+            "source-${TAG_NAME}.tar.gz"
+            "source-${TAG_NAME}.tar.gz.intoto.jsonl"
+            "source-${TAG_NAME}.tar.gz.sigstore.json"
+          )
+          for asset in "${required_assets[@]}"; do
+            if [[ ! -s "release-assets/$asset" ]]; then
+              echo "::error::Required release asset is absent or empty: $asset."
               exit 1
             fi
-            echo "::group::Verifying ${asset}"
-            gh attestation verify "${asset}" \
-              --repo "${GITHUB_REPOSITORY}" \
-              --bundle "${bundle}"
-            echo "::endgroup::"
-            (( verified += 1 ))
           done
-          if [[ ${verified} -eq 0 ]]; then
-            echo "No non-attestation assets found to verify." >&2
+
+          mapfile -t actual_assets < <(
+            find release-assets -maxdepth 1 -type f -printf '%f\n' | sort
+          )
+          mapfile -t expected_assets < <(
+            printf '%s\n' "${required_assets[@]}" | sort
+          )
+          mapfile -t core_assets < <(
+            printf '%s\n' "${actual_assets[@]}" \
+              | grep -Fxv 'sbom-diff.txt' || true
+          )
+          if [[ "${core_assets[*]}" != "${expected_assets[*]}" ]]; then
+            echo '::error::Release asset inventory is incomplete or unexpected.'
+            printf 'Expected core assets:\n%s\nActual:\n%s\n' \
+              "${expected_assets[*]}" "${actual_assets[*]}" >&2
             exit 1
           fi
 
-      - name: Log release asset digests
+          {
+            echo "source-sha=$source_sha"
+            echo "signer-workflow=$signer_workflow"
+            echo "signer-sha=$signer_sha"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Validate release manifest
+        shell: bash
+        env:
+          SIGNER_SHA: ${{ steps.policy.outputs.signer-sha }}
+          SIGNER_WORKFLOW: ${{ steps.policy.outputs.signer-workflow }}
+          SOURCE_SHA: ${{ steps.policy.outputs.source-sha }}
         run: |
           set -euo pipefail
-          shopt -s nullglob
-          assets=(release-assets/*)
-          if [[ ${#assets[@]} -eq 0 ]]; then
-            echo "No release assets downloaded." >&2
+          manifest='release-assets/manifest.json'
+          archive="source-${TAG_NAME}.tar.gz"
+          archive_sha=$(
+            sha256sum "release-assets/$archive" | cut -d' ' -f1
+          )
+          sbom_sha=$(
+            sha256sum release-assets/dep-sbom.spdx.json | cut -d' ' -f1
+          )
+          if ! jq -e \
+            --arg repository "$GITHUB_REPOSITORY" \
+            --arg sourceSha "$SOURCE_SHA" \
+            --arg tag "$TAG_NAME" \
+            --arg version "${TAG_NAME#v}" \
+            --arg signerWorkflow "$SIGNER_WORKFLOW" \
+            --arg signerRevision "$SIGNER_SHA" \
+            --arg archive "$archive" \
+            --arg archiveSha "$archive_sha" \
+            --arg sbomSha "$sbom_sha" '
+              .schemaVersion == 1
+              and .repository == $repository
+              and .source.sha == $sourceSha
+              and .source.ref == ("refs/tags/" + $tag)
+              and .release.tag == $tag
+              and .release.version == $version
+              and .artifactFamily == "release-evidence"
+              and .producer.signerWorkflow == $signerWorkflow
+              and .producer.signerRevision == $signerRevision
+              and .producer.eventName == "push"
+              and .producer.runnerEnvironment == "github-hosted"
+              and ((.externalParameters | keys | sort) == ([
+                "artifactFamily",
+                "releaseTag",
+                "sourceSha"
+              ] | sort))
+              and .externalParameters.releaseTag == $tag
+              and .externalParameters.sourceSha == $sourceSha
+              and .externalParameters.artifactFamily == "release-evidence"
+              and ((keys | sort) == ([
+                "artifactFamily",
+                "artifacts",
+                "externalParameters",
+                "producer",
+                "release",
+                "repository",
+                "schemaVersion",
+                "source"
+              ] | sort))
+              and (.artifacts | length == 2)
+              and ([.artifacts[].name] | sort == ([
+                $archive,
+                "dep-sbom.spdx.json"
+              ] | sort))
+              and ([.artifacts[]
+                | select(.name == $archive)
+                | .digest.sha256
+              ] == [$archiveSha])
+              and ([.artifacts[]
+                | select(.name == "dep-sbom.spdx.json")
+                | .digest.sha256
+              ] == [$sbomSha])
+              and all(.artifacts[];
+                ((keys | sort) == ([
+                  "digest",
+                  "distribution",
+                  "kind",
+                  "mediaType",
+                  "name",
+                  "sidecars"
+                ] | sort))
+                and ((.digest | keys | sort) == ["sha256"])
+                and .distribution.reference == ($tag + "/" + .name)
+                and (.sidecars | length == 2)
+                and (([.sidecars[].kind] | sort) == ["intoto", "sigstore"])
+                and all(.sidecars[];
+                  ((keys | sort) == ["digest", "kind", "name"])
+                  and ((.digest | keys | sort) == ["sha256"])
+                  and (.digest.sha256 | test("^[0-9a-f]{64}$"))
+                )
+              )
+            ' "$manifest" >/dev/null; then
+            echo '::error::Release manifest does not match the immutable source and artifacts.'
             exit 1
           fi
+          while IFS= read -r sidecar; do
+            name=$(jq -er '.name | select(type == "string")' <<< "$sidecar")
+            digest=$(jq -er \
+              '.digest.sha256 | select(test("^[0-9a-f]{64}$"))' \
+              <<< "$sidecar")
+            if [[ "$(sha256sum "release-assets/$name" | cut -d' ' -f1)" \
+              != "$digest" ]]; then
+              echo "::error::Release sidecar digest mismatch: $name."
+              exit 1
+            fi
+          done < <(jq -c '.artifacts[].sidecars[]' "$manifest")
+      - name: Verify release provenance semantics
+        shell: bash
+        env:
+          SIGNER_SHA: ${{ steps.policy.outputs.signer-sha }}
+          SIGNER_WORKFLOW: ${{ steps.policy.outputs.signer-workflow }}
+          SOURCE_SHA: ${{ steps.policy.outputs.source-sha }}
+        run: |
+          set -euo pipefail
+
+          archive="source-${TAG_NAME}.tar.gz"
+          producer_workflow='.github/workflows/slsa-release-producer.yml'
+
+          pwsh -NoProfile \
+            -File ./scripts/security/Invoke-SlsaProvenanceVerification.ps1 \
+            -Subject "release-assets/$archive" \
+            -ExpectedSubjectName "$archive" \
+            -BundlePath "release-assets/$archive.sigstore.json" \
+            -IntotoPath "release-assets/$archive.intoto.jsonl" \
+            -Repository "$GITHUB_REPOSITORY" \
+            -SignerWorkflow "$SIGNER_WORKFLOW" \
+            -ExpectedSignerSha "$SIGNER_SHA" \
+            -ExpectedSourceSha "$SOURCE_SHA" \
+            -ExpectedSourceRef "refs/tags/$TAG_NAME" \
+            -PredicateType 'https://slsa.dev/provenance/v1' \
+            -ProducerWorkflow "$producer_workflow"
+
+          pwsh -NoProfile \
+            -File ./scripts/security/Invoke-SlsaProvenanceVerification.ps1 \
+            -Subject release-assets/dep-sbom.spdx.json \
+            -ExpectedSubjectName dep-sbom.spdx.json \
+            -BundlePath release-assets/dep-sbom.spdx.json.sigstore.json \
+            -IntotoPath release-assets/dep-sbom.spdx.json.intoto.jsonl \
+            -Repository "$GITHUB_REPOSITORY" \
+            -SignerWorkflow "$SIGNER_WORKFLOW" \
+            -ExpectedSignerSha "$SIGNER_SHA" \
+            -ExpectedSourceSha "$SOURCE_SHA" \
+            -ExpectedSourceRef "refs/tags/$TAG_NAME" \
+            -PredicateType 'https://spdx.dev/Document/v2.3' \
+            -ProducerWorkflow "$producer_workflow"
+
+      - name: Log verified release evidence
+        shell: bash
+        run: |
+          set -euo pipefail
           {
-            echo "## Release asset digests (${TAG_NAME})"
+            echo "## Verified release evidence (${TAG_NAME})"
             echo
             echo '| Asset | SHA256 |'
             echo '| --- | --- |'
-          } >> "${GITHUB_STEP_SUMMARY}"
-          for asset in "${assets[@]}"; do
-            [[ "${asset}" == *.intoto.jsonl ]] && continue
-            digest=$(sha256sum "${asset}" | awk '{print $1}')
-            name=$(basename "${asset}")
-            echo "| \`${name}\` | \`${digest}\` |" >> "${GITHUB_STEP_SUMMARY}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for asset in release-assets/*; do
+            name=$(basename "$asset")
+            digest=$(sha256sum "$asset" | cut -d' ' -f1)
+            echo "| \`$name\` | \`$digest\` |" >> "$GITHUB_STEP_SUMMARY"
           done

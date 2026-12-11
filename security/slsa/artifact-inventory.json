@@ -1,0 +1,392 @@
+{
+  "schemaVersion": 1,
+  "repository": "microsoft/edge-ai",
+  "inventoryDate": "2026-12-10",
+  "claim": {
+    "intent": "repository-wide-consumer-facing",
+    "status": "not-claimed",
+    "blockingReason": "Artifact publication ownership, live registry inventory, trusted builders, runtime evidence, and platform assurance are incomplete."
+  },
+  "evidenceState": {
+    "githubRelease": {
+      "status": "observed",
+      "latestPublishedTag": "v4.0.3",
+      "observedAssets": ["source-v4.0.3.tar.gz", "source-v4.0.3.tar.gz.intoto.jsonl", "dep-sbom.spdx.json", "dep-sbom.spdx.json.intoto.jsonl", "sbom-diff.txt"]
+    },
+    "githubPages": {
+      "status": "active-workflow",
+      "workflow": ".github/workflows/pages-deploy.yml"
+    },
+    "containerRegistryPackages": {
+      "status": "owner-evidence-required",
+      "reason": "The connected GitHub token lacks read:packages; ACR package inventory is not available in repository evidence."
+    },
+    "azureDevOps": {
+      "status": "decommissioned",
+      "basis": "Confirmed by the user on 2026-12-10."
+    }
+  },
+  "artifactFamilies": [
+    {
+      "id": "github-release-source",
+      "kind": "source-archive",
+      "role": "package",
+      "claimScope": "in-scope",
+      "status": "active",
+      "sourceProducer": ".github/workflows/release-please.yml",
+      "currentPublisher": ".github/workflows/release-please.yml",
+      "distribution": {
+        "ecosystem": "github-release",
+        "namePattern": "source-v<version>.tar.gz"
+      },
+      "expectedConsumer": "Users who download the explicit source archive attached to a GitHub Release",
+      "owner": "release-maintainers",
+      "outputs": [
+        {
+          "name": "source-v<version>.tar.gz",
+          "sidecars": ["source-v<version>.tar.gz.sigstore.json", "source-v<version>.tar.gz.intoto.jsonl"]
+        }
+      ],
+      "exclusions": ["GitHub-generated Source code (zip) and Source code (tar.gz) archives are not release-attested."]
+    },
+    {
+      "id": "release-dependency-sbom",
+      "kind": "spdx-sbom",
+      "role": "attestation-payload-and-release-evidence",
+      "claimScope": "in-scope",
+      "status": "active",
+      "sourceProducer": ".github/workflows/release-please.yml",
+      "currentPublisher": ".github/workflows/release-please.yml",
+      "distribution": {
+        "ecosystem": "github-release",
+        "namePattern": "dep-sbom.spdx.json"
+      },
+      "expectedConsumer": "Supply-chain consumers verifying release dependencies",
+      "owner": "security-and-release-maintainers",
+      "outputs": [
+        {
+          "name": "dep-sbom.spdx.json",
+          "sidecars": ["dep-sbom.spdx.json.sigstore.json", "dep-sbom.spdx.json.intoto.jsonl"]
+        }
+      ],
+      "exclusions": ["sbom-diff.txt is informational release evidence, not a software subject."]
+    },
+    {
+      "id": "documentation-site",
+      "kind": "static-site",
+      "role": "deployed-package",
+      "claimScope": "in-scope-if-consumed",
+      "status": "active",
+      "sourceProducer": ".github/workflows/pages-deploy.yml",
+      "currentPublisher": ".github/workflows/pages-deploy.yml",
+      "distribution": {
+        "ecosystem": "github-pages",
+        "namePattern": "site-artifact.tar.gz"
+      },
+      "expectedConsumer": "Documentation site consumers",
+      "owner": "documentation-and-platform-maintainers",
+      "outputs": [
+        {
+          "name": "site-artifact.tar.gz",
+          "sidecars": ["documentation-sbom.spdx.json"]
+        }
+      ]
+    },
+    {
+      "id": "application-containers",
+      "kind": "container-image-set",
+      "role": "package-set",
+      "claimScope": "in-scope-candidate",
+      "status": "build-capable-publication-unconfirmed",
+      "sourceProducer": ".github/workflows/slsa-application-provenance-signer.yml",
+      "currentPublisher": "No active release caller; .github/workflows/slsa-registry-publisher.yml is the only permitted final publisher",
+      "distribution": {
+        "ecosystem": "oci-registry",
+        "namePattern": "<protected-ghcr-or-acr-root>/<application>/<service>:<version>"
+      },
+      "expectedConsumer": "Helm, Kubernetes, and container deployment users",
+      "owner": "application-owners-and-release-maintainers",
+      "outputs": [
+        {
+          "name": "basic-inference/inference-pipeline",
+          "source": "src/500-application/500-basic-inference/services/pipeline"
+        },
+        {
+          "name": "rust-telemetry/sender",
+          "source": "src/500-application/501-rust-telemetry/services/sender"
+        },
+        {
+          "name": "rust-telemetry/receiver",
+          "source": "src/500-application/501-rust-telemetry/services/receiver"
+        },
+        {
+          "name": "rust-http-connector/broker",
+          "source": "src/500-application/502-rust-http-connector/services/broker"
+        },
+        {
+          "name": "rust-http-connector/subscriber",
+          "source": "src/500-application/502-rust-http-connector/services/subscriber"
+        },
+        {
+          "name": "rust-http-connector/device-simulator",
+          "source": "src/500-application/502-rust-http-connector/services/sensor-simulator"
+        },
+        {
+          "name": "media-capture-service/media-capture-service",
+          "source": "src/500-application/503-media-capture-service/services/media-capture-service"
+        },
+        {
+          "name": "mqtt-otel-trace-exporter/mqtt-otel-trace-exporter",
+          "source": "src/500-application/504-mqtt-otel-trace-exporter/services/mqtt-otel-trace-exporter"
+        },
+        {
+          "name": "akri-rest-http-connector/weather-station",
+          "source": "src/500-application/505-akri-rest-http-connector/services/weather-station"
+        },
+        {
+          "name": "akri-rest-http-connector/sensor-simulator",
+          "source": "src/500-application/505-akri-rest-http-connector/services/sensor-simulator"
+        },
+        {
+          "name": "akri-rest-http-connector/authenticated-device",
+          "source": "src/500-application/505-akri-rest-http-connector/services/authenticated-device"
+        },
+        {
+          "name": "akri-rest-http-connector/connector-test-client",
+          "source": "src/500-application/505-akri-rest-http-connector/services/connector-test-client"
+        },
+        {
+          "name": "ros2-connector/ros2-connector",
+          "source": "src/500-application/506-ros2-connector/services/ros2-connector"
+        },
+        {
+          "name": "ros2-connector/ros2-simulator",
+          "source": "src/500-application/506-ros2-connector/services/ros2-simulator"
+        },
+        {
+          "name": "ai-inference/ai-edge-inference",
+          "source": "src/500-application/507-ai-inference/services/ai-edge-inference"
+        },
+        {
+          "name": "ai-inference/snapshot-normalizer",
+          "source": "src/500-application/507-ai-inference/services/snapshot-normalizer"
+        },
+        {
+          "name": "sse-connector/sse-server",
+          "source": "src/500-application/509-sse-connector/services/sse-server"
+        },
+        {
+          "name": "sse-connector/connector-test-client",
+          "source": "src/500-application/509-sse-connector/services/connector-test-client"
+        },
+        {
+          "name": "onvif-connector/onvif-camera-simulator",
+          "source": "src/500-application/510-onvif-connector/services/onvif-camera-simulator"
+        },
+        {
+          "name": "onvif-connector/onvif-connector-client",
+          "source": "src/500-application/510-onvif-connector/services/onvif-connector-client"
+        },
+        {
+          "name": "onvif-connector/camera-dashboard",
+          "source": "src/500-application/510-onvif-connector/services/camera-dashboard"
+        },
+        {
+          "name": "chat-with-your-factory/chat-with-your-factory",
+          "source": "src/500-application/516-chat-with-your-factory/services/chat-with-your-factory"
+        },
+        {
+          "name": "sensor-simulator/sensor-simulator",
+          "source": "src/500-application/517-sensor-simulator/services/sensor-simulator"
+        },
+        {
+          "name": "mqtt-predict-adapter/predict-adapter",
+          "source": "src/500-application/518-mqtt-predict-adapter/services/predict-adapter",
+          "alsoBuiltBy": ["src/500-application/519-model-orchestrator/docker-compose.yml"]
+        },
+        {
+          "name": "model-orchestrator/model-orchestrator",
+          "source": "src/500-application/519-model-orchestrator/services/model-orchestrator"
+        }
+      ]
+    },
+    {
+      "id": "wasm-operators-511",
+      "kind": "oci-wasm-and-graph-set",
+      "role": "package-set",
+      "claimScope": "in-scope-candidate",
+      "status": "build-capable-publication-unconfirmed",
+      "sourceProducer": ".github/workflows/slsa-wasm-provenance-signer.yml",
+      "currentPublisher": "No active release caller; .github/workflows/slsa-registry-publisher.yml is the only permitted final publisher",
+      "distribution": {
+        "ecosystem": "oci-registry",
+        "namePattern": "<protected-ghcr-or-acr-root>/<operator>:<version>"
+      },
+      "expectedConsumer": "Azure IoT Operations dataflow graph users",
+      "owner": "wasm-operator-owners-and-release-maintainers",
+      "outputs": [
+        {
+          "name": "map-custom",
+          "kind": "wasm",
+          "source": "src/500-application/511-rust-embedded-wasm-provider/operators/map/target/wasm32-wasip2/release/composed_map_custom.wasm"
+        },
+        {
+          "name": "graph-simple-map-custom",
+          "kind": "graph",
+          "source": "src/500-application/511-rust-embedded-wasm-provider/resources/graphs/graph-simple-map-custom.yaml"
+        }
+      ]
+    },
+    {
+      "id": "wasm-operators-512",
+      "kind": "oci-wasm-and-graph-set",
+      "role": "package-set",
+      "claimScope": "in-scope-candidate",
+      "status": "build-capable-publication-unconfirmed",
+      "sourceProducer": ".github/workflows/slsa-wasm-provenance-signer.yml",
+      "currentPublisher": "No active release caller; .github/workflows/slsa-registry-publisher.yml is the only permitted final publisher",
+      "distribution": {
+        "ecosystem": "oci-registry",
+        "namePattern": "<protected-ghcr-or-acr-root>/<operator>:<version>"
+      },
+      "expectedConsumer": "Azure IoT Operations dataflow graph users",
+      "owner": "wasm-operator-owners-and-release-maintainers",
+      "outputs": [
+        {
+          "name": "avro-to-json",
+          "kind": "wasm",
+          "source": "src/500-application/512-avro-to-json/operators/avro-to-json/target/wasm32-wasip2/release/avro_to_json.wasm"
+        },
+        {
+          "name": "avro-to-json-graph",
+          "kind": "graph",
+          "source": "src/500-application/512-avro-to-json/resources/graphs/graph-avro-to-json.yaml"
+        }
+      ]
+    },
+    {
+      "id": "wasm-operators-514",
+      "kind": "oci-wasm-and-graph-set",
+      "role": "package-set",
+      "claimScope": "in-scope-candidate",
+      "status": "build-capable-publication-unconfirmed",
+      "sourceProducer": ".github/workflows/slsa-wasm-provenance-signer.yml",
+      "currentPublisher": "No active release caller; .github/workflows/slsa-registry-publisher.yml is the only permitted final publisher",
+      "distribution": {
+        "ecosystem": "oci-registry",
+        "namePattern": "<protected-ghcr-or-acr-root>/<operator>:<version>"
+      },
+      "expectedConsumer": "Azure IoT Operations dataflow graph users",
+      "owner": "wasm-operator-owners-and-release-maintainers",
+      "outputs": [
+        {
+          "name": "msg-to-dss-key",
+          "kind": "wasm",
+          "source": "src/500-application/514-wasm-msg-to-dss/operators/msg-to-dss-key/target/wasm32-wasip2/release/msg_to_dss_key.wasm"
+        },
+        {
+          "name": "msg-to-dss-key-graph",
+          "kind": "graph",
+          "source": "src/500-application/514-wasm-msg-to-dss/resources/graphs/graph-msg-to-dss-key.yaml"
+        },
+        {
+          "name": "dss-enricher-key",
+          "kind": "wasm",
+          "source": "src/500-application/514-wasm-msg-to-dss/operators/dss-enricher-key/target/wasm32-wasip2/release/dss_enricher_key.wasm"
+        },
+        {
+          "name": "dss-enricher-key-graph",
+          "kind": "graph",
+          "source": "src/500-application/514-wasm-msg-to-dss/resources/graphs/graph-dss-enricher-key.yaml"
+        }
+      ]
+    },
+    {
+      "id": "wasm-operators-515",
+      "kind": "oci-wasm-and-graph-set",
+      "role": "package-set",
+      "claimScope": "in-scope-candidate",
+      "status": "build-capable-publication-unconfirmed",
+      "sourceProducer": ".github/workflows/slsa-wasm-provenance-signer.yml",
+      "currentPublisher": "No active release caller; .github/workflows/slsa-registry-publisher.yml is the only permitted final publisher",
+      "distribution": {
+        "ecosystem": "oci-registry",
+        "namePattern": "<protected-ghcr-or-acr-root>/<operator>:<version>"
+      },
+      "expectedConsumer": "Azure IoT Operations dataflow graph users",
+      "owner": "wasm-operator-owners-and-release-maintainers",
+      "outputs": [
+        {
+          "name": "datetime",
+          "kind": "wasm",
+          "source": "src/500-application/515-wasm-expressions/operators/datetime/target/wasm32-wasip2/release/datetime.wasm"
+        },
+        {
+          "name": "datetime-graph",
+          "kind": "graph",
+          "source": "src/500-application/515-wasm-expressions/resources/graphs/graph-datetime.yaml"
+        }
+      ]
+    },
+    {
+      "id": "wasm-operators-521",
+      "kind": "oci-wasm-and-graph-set",
+      "role": "package-set",
+      "claimScope": "in-scope-candidate",
+      "status": "build-capable-publication-unconfirmed",
+      "sourceProducer": ".github/workflows/slsa-wasm-provenance-signer.yml",
+      "currentPublisher": "No active release caller; .github/workflows/slsa-registry-publisher.yml is the only permitted final publisher",
+      "distribution": {
+        "ecosystem": "oci-registry",
+        "namePattern": "<protected-ghcr-or-acr-root>/<operator>:<version>"
+      },
+      "expectedConsumer": "Azure IoT Operations dataflow graph users",
+      "owner": "wasm-operator-owners-and-release-maintainers",
+      "outputs": [
+        {
+          "name": "featurize-acoustic",
+          "kind": "wasm",
+          "source": "src/500-application/521-acoustic-anomaly-operators/operators/featurize-acoustic/target/wasm32-wasip2/release/featurize_acoustic.wasm"
+        },
+        {
+          "name": "featurize-acoustic-graph",
+          "kind": "graph",
+          "source": "src/500-application/521-acoustic-anomaly-operators/resources/graphs/graph-featurize-acoustic.yaml"
+        },
+        {
+          "name": "threshold-anomaly",
+          "kind": "wasm",
+          "source": "src/500-application/521-acoustic-anomaly-operators/operators/threshold-anomaly/target/wasm32-wasip2/release/threshold_anomaly.wasm"
+        },
+        {
+          "name": "threshold-anomaly-graph",
+          "kind": "graph",
+          "source": "src/500-application/521-acoustic-anomaly-operators/resources/graphs/graph-threshold-anomaly.yaml"
+        }
+      ]
+    }
+  ],
+  "excludedArtifactClasses": [
+    {
+      "id": "github-generated-source-archives",
+      "reason": "GitHub's automatically generated Source code archives are not produced or attested by the Edge AI trusted builder."
+    },
+    {
+      "id": "ci-reports-and-test-artifacts",
+      "reason": "SARIF, logs, coverage, and test reports are not consumer packages unless a future distribution path makes them so."
+    },
+    {
+      "id": "helm-and-kubernetes-source",
+      "reason": "Charts and manifests are deployment inputs consumed from the repository unless a Helm/package registry publication path is confirmed."
+    },
+    {
+      "id": "unsigned-slsa-bundles",
+      "reason": "Application .slsa-bundles JSON files are custom unsigned metadata, not authenticated SLSA provenance."
+    },
+    {
+      "id": "azure-devops-production",
+      "reason": "Azure DevOps was confirmed decommissioned and is not an active production trust boundary."
+    }
+  ],
+  "ownerEvidenceRequired": ["Live GHCR and ACR package inventory and repository-to-package ownership.", "Confirmation of which candidate container and WASM outputs are currently consumed.", "Confirmation of whether GitHub Pages is part of the Build L3 claim scope.", "Confirmation that no active Azure DevOps service connection, agent pool, or registry identity can publish Edge AI artifacts."]
+}

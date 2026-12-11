@@ -1,19 +1,14 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+# SPDX-License-Identifier: MIT
 
 # Deploy Media Capture Service
 #
 # This script is the complete solution for deploying the Media Capture Service
 # to your Azure Arc-enabled Kubernetes cluster. It handles ALL deployment steps.
 #
-# The script automates steps 1-8 from the Manual Deployment section in the README:
-# 1. Generate and Configure environment variables
-# 2. Build and push container image to ACR
-# 3. Connect to Kubernetes cluster
-# 4. Configure Azure Container Storage (ACSA)
-# 5. Assign storage roles
-# 6. Create storage container
-# 7. Apply subvolume configuration
-# 8. Deploy with Helm chart
+# Release publication is owned by the protected GitHub workflow. This script only
+# deploys an image that is already available from the configured registry.
 #
 # It automatically:
 # - Connects to your Arc-enabled cluster via proxy
@@ -52,7 +47,7 @@ FIELD_NAMESPACE="${FIELD_NAMESPACE:-${DEFAULT_FIELD_NAMESPACE}}"
 
 usage() {
   cat <<EOF
-Usage: $0 [--uninstall]
+Usage: $0 [--build-only | --uninstall]
 
 🚀 COMPLETE MEDIA CAPTURE SERVICE DEPLOYMENT SCRIPT 🚀
 
@@ -60,19 +55,19 @@ This script is your one-stop solution for deploying the Media Capture Service
 to Azure Arc-enabled Kubernetes clusters. It handles EVERYTHING automatically:
 
 ✅ Automatic cluster proxy management (no manual az connectedk8s proxy needed)
-✅ Container image building and registry push
 ✅ Azure storage configuration and permissions
 ✅ Kubernetes deployment via Helm
 ✅ Complete deployment verification
 ✅ Automatic cleanup of connections
 
-This script automates steps 1-8 from the Manual Deployment section in the README.
+Use --build-only for local validation. It builds without signing or publishing.
 
 Options:
+  --build-only/-b             - Build the local image without publishing it
   --uninstall/-u              - Remove the media capture service deployment
 
 Required environment variables:
-  ACR_NAME                  - Azure Container Registry name
+  ACR_NAME                  - Registry name containing the protected image
   STORAGE_ACCOUNT_NAME      - Azure Storage Account name
   ST_ACCOUNT_RESOURCE_GROUP - Storage Account resource group
   CLUSTER_NAME              - Kubernetes cluster name
@@ -95,9 +90,25 @@ EOF
 }
 
 check_prerequisites() {
+  local mode="${1:-deploy}"
+
   echo "Checking prerequisites..."
 
-  # Check for required environment variables
+  if [[ "${mode}" == "build" ]]; then
+    if ! command -v docker &>/dev/null; then
+      echo "ERROR: Required command 'docker' not found"
+      exit 1
+    fi
+
+    if [[ ! -d "${COMPONENT_DIR}" ]]; then
+      echo "ERROR: Component directory not found: ${COMPONENT_DIR}"
+      exit 1
+    fi
+
+    echo "Build prerequisites check passed"
+    return 0
+  fi
+
   for var in "${required_vars[@]}"; do
     if [[ -z "${!var:-}" ]]; then
       echo "ERROR: Required environment variable ${var} is not set"
@@ -106,8 +117,7 @@ check_prerequisites() {
     fi
   done
 
-  # Check for required commands
-  local commands=("docker" "az" "kubectl" "helm")
+  local commands=("az" "kubectl" "helm" "jq" "envsubst")
   for cmd in "${commands[@]}"; do
     if ! command -v "${cmd}" &>/dev/null; then
       echo "ERROR: Required command '${cmd}' not found"
@@ -198,21 +208,15 @@ connect_to_cluster() {
   fi
 }
 
-step1_build_and_push_image() {
-  echo "Step 1: Building and pushing container image..."
+build_local_image() {
+  echo "Building the container image locally without publishing it..."
 
   cd "${COMPONENT_ROOT}"
 
-  local image_tag="${ACR_NAME}.azurecr.io/${IMAGE_NAME}:${IMAGE_VERSION}"
+  local image_tag="${IMAGE_NAME}:${IMAGE_VERSION}"
 
   echo "Building Docker image: ${image_tag}"
   docker build -f "${COMPONENT_DIR}/Dockerfile" -t "${image_tag}" .
-
-  echo "Logging into Azure Container Registry..."
-  az acr login --name "${ACR_NAME}"
-
-  echo "Pushing image to registry..."
-  docker push "${image_tag}"
 }
 
 step2_configure_acsa() {
@@ -522,7 +526,6 @@ main() {
   echo ""
   echo "ℹ️  This script handles ALL deployment steps automatically including:"
   echo "   • Azure Arc cluster proxy management"
-  echo "   • Container image building and pushing"
   echo "   • Azure storage configuration and permissions"
   echo "   • Kubernetes deployment via Helm"
   echo "   • Deployment verification and cleanup"
@@ -532,7 +535,6 @@ main() {
   trap disconnect_from_cluster EXIT
 
   check_prerequisites
-  step1_build_and_push_image
   connect_to_cluster
   step2_configure_acsa
   step3_assign_storage_roles
@@ -552,10 +554,23 @@ if [[ "${1:-}" == "-h" ]] || [[ "${1:-}" == "--help" ]]; then
   exit 0
 fi
 
+# Build locally without contacting or mutating a registry.
+if [[ "${1:-}" == "-b" ]] || [[ "${1:-}" == "--build-only" ]]; then
+  check_prerequisites "build"
+  build_local_image
+  exit 0
+fi
+
 # Handle uninstall option
 if [[ "${1:-}" == "-u" ]] || [[ "${1:-}" == "--uninstall" ]]; then
   uninstall_media_capture_service
   exit 0
+fi
+
+if [[ $# -gt 0 ]]; then
+  echo "ERROR: Unknown option: $1" >&2
+  usage
+  exit 1
 fi
 
 main "$@"

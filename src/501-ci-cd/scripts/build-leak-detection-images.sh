@@ -1,87 +1,56 @@
-#!/bin/bash
-set -euo pipefail
+#!/usr/bin/env bash
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+# SPDX-License-Identifier: MIT
 
-###########################################################################
-# Build and Push Leak Detection Images to ACR
-###########################################################################
-#
-# Builds and pushes the complete set of container images required by the
-# leak-detection vision pipeline scenario. Each image corresponds to one
-# application component deployed at the edge:
-#
-#   - ai-edge-inference    ONNX-based vision inference service
-#   - sse-server            Server-Sent Events connector
-#   - media-capture-service Video capture and storage service
-#
-# All three images are built in a single invocation to ensure version
-# consistency across the pipeline components.
-#
-# Usage:
-#   ./build-leak-detection-images.sh --acr-name <acr> --resource-group <rg> \
-#     [--tag <version>]
-#
-###########################################################################
+# Build Leak Detection Images
+# Builds the leak-detection pipeline images locally without publishing them.
+
+set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly SCRIPT_DIR
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 readonly REPO_ROOT
+IMAGE_TAG="latest"
 
 usage() {
   cat <<EOF
 Usage: $(basename "$0") [OPTIONS]
 
-Build and push the leak-detection pipeline container images to ACR.
-Builds all three component images as a versioned set.
+Build the leak-detection pipeline container images for local validation.
+This script never signs or publishes images.
 
-Required:
-  --acr-name NAME        Azure Container Registry name
-  --resource-group RG    Resource group containing the ACR
-
-Optional:
-  --tag TAG              Image tag (default: latest)
-  -h, --help             Show this help message
+Options:
+  --tag TAG   Local image tag (default: latest)
+  -h, --help  Show this help message
 EOF
-  exit "${1:-0}"
 }
 
-ACR_NAME=""
-RESOURCE_GROUP=""
-IMAGE_TAG="latest"
+parse_args() {
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --tag)
+        [[ -n "${2:-}" && "${2}" != --* ]] || {
+          echo "ERROR: --tag requires a value" >&2
+          usage
+          exit 1
+        }
+        IMAGE_TAG="$2"
+        shift 2
+        ;;
+      -h | --help)
+        usage
+        exit 0
+        ;;
+      *)
+        echo "ERROR: Unknown option: $1" >&2
+        usage
+        exit 1
+        ;;
+    esac
+  done
+}
 
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --acr-name)
-      ACR_NAME="$2"
-      shift 2
-      ;;
-    --resource-group)
-      RESOURCE_GROUP="$2"
-      shift 2
-      ;;
-    --tag)
-      IMAGE_TAG="$2"
-      shift 2
-      ;;
-    -h | --help)
-      usage 0
-      ;;
-    *)
-      echo "ERROR: Unknown option: $1" >&2
-      usage 1
-      ;;
-  esac
-done
-
-if [[ -z "${ACR_NAME}" || -z "${RESOURCE_GROUP}" ]]; then
-  echo "ERROR: --acr-name and --resource-group are required" >&2
-  usage 1
-fi
-
-readonly ACR_LOGIN="${ACR_NAME}.azurecr.io"
-
-# Leak-detection pipeline component images: name|dockerfile|context
-# All components are built together to maintain version consistency.
 readonly -a COMPONENTS=(
   "ai-edge-inference|\
 src/500-application/507-ai-inference/\
@@ -100,49 +69,60 @@ src/500-application/503-media-capture-service/\
 services/media-capture-service"
 )
 
-build_count=0
-fail_count=0
+build_images() {
+  local build_count=0
+  local fail_count=0
+  local entry
+  local img_name
+  local dockerfile
+  local context
+  local dockerfile_path
+  local context_path
 
-echo "=== Logging into ACR: ${ACR_NAME} ==="
-az acr login \
-  --name "${ACR_NAME}" \
-  --resource-group "${RESOURCE_GROUP}"
+  command -v docker &>/dev/null || {
+    echo "ERROR: docker is required" >&2
+    exit 1
+  }
 
-for entry in "${COMPONENTS[@]}"; do
-  IFS='|' read -r img_name dockerfile context <<<"${entry}"
+  for entry in "${COMPONENTS[@]}"; do
+    IFS='|' read -r img_name dockerfile context <<<"${entry}"
+    dockerfile_path="${REPO_ROOT}/${dockerfile}"
+    context_path="${REPO_ROOT}/${context}"
 
-  dockerfile_path="${REPO_ROOT}/${dockerfile}"
-  context_path="${REPO_ROOT}/${context}"
+    if [[ ! -f "${dockerfile_path}" ]]; then
+      echo "WARN: Dockerfile not found: ${dockerfile_path}" >&2
+      echo "  Skipping ${img_name}"
+      ((fail_count += 1))
+      continue
+    fi
 
-  if [[ ! -f "${dockerfile_path}" ]]; then
-    echo "WARN: Dockerfile not found: ${dockerfile_path}" >&2
-    echo "  Skipping ${img_name}"
-    continue
+    echo "=== Building ${img_name}:${IMAGE_TAG} ==="
+    if docker build \
+      -t "${img_name}:${IMAGE_TAG}" \
+      -f "${dockerfile_path}" \
+      "${context_path}"; then
+      ((build_count += 1))
+    else
+      echo "ERROR: Build failed for ${img_name}" >&2
+      ((fail_count += 1))
+    fi
+  done
+
+  echo ""
+  echo "=== Build Summary ==="
+  echo "  Succeeded: ${build_count}"
+  echo "  Failed:    ${fail_count}"
+
+  if ((fail_count > 0)); then
+    return 1
   fi
 
-  remote_tag="${ACR_LOGIN}/${img_name}:${IMAGE_TAG}"
-  echo "=== Building ${img_name} (tag: ${IMAGE_TAG}) ==="
+  echo "=== Local image build completed; no images were published ==="
+}
 
-  if docker build \
-    -t "${remote_tag}" \
-    -f "${dockerfile_path}" \
-    "${context_path}"; then
-    echo "=== Pushing ${remote_tag} ==="
-    docker push "${remote_tag}"
-    ((build_count++))
-  else
-    echo "ERROR: Build failed for ${img_name}" >&2
-    ((fail_count++))
-  fi
-done
+main() {
+  parse_args "$@"
+  build_images
+}
 
-echo ""
-echo "=== Build Summary ==="
-echo "  Succeeded: ${build_count}"
-echo "  Failed:    ${fail_count}"
-
-if ((fail_count > 0)); then
-  exit 1
-fi
-
-echo "=== All images built and pushed successfully ==="
+main "$@"

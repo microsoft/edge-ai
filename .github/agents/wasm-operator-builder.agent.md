@@ -188,7 +188,10 @@ Actions:
    - Confirm `scripts/build-wasm.sh` detects the new operator
    - Check `.cargo/config.toml` registry configuration exists
 
-5. Generate ORAS Push Commands per build tooling instructions
+5. Identify the protected release workflow handoff:
+   - Confirm the operator and graph are represented in the SLSA artifact inventory
+   - Confirm the planned immutable release version
+   - Do not generate registry login or publication commands
 
 Validation:
 
@@ -212,7 +215,9 @@ cd src/500-application/{wasm-provider-folder}
 
 Run the build command in the terminal. On build failure, diagnose and fix the error, then rebuild. On success, report the WASM file size and output path.
 
-Ask the user for their ACR name, then push the WASM module and graph definition to ACR using the commands from the Build & Deploy Mode Step 5 section.
+Report the built WASM output and graph path. Registry publication belongs to the
+protected GitHub release workflow; do not collect workstation registry
+credentials or invoke a local publication script.
 
 Provide test commands and debugging per testing workflows in `.github/instructions/wasm-build-deploy.instructions.md`:
 
@@ -223,7 +228,8 @@ Provide test commands and debugging per testing workflows in `.github/instructio
 
 ## Build & Deploy Mode
 
-Use this mode when the operator already exists and the user wants to build, push to ACR, and test it.
+Use this mode when the operator already exists and the user wants to build and
+test it while publication remains owned by the protected GitHub workflow.
 
 ### Step 1: Operator Selection
 
@@ -231,9 +237,11 @@ If the user already specified an operator name, validate it exists in a WASM pro
 
 Otherwise, scan all folders under `src/500-application/` that contain an `operators/` subfolder and list the available operators. If only one operator exists across all folders, select it automatically. If multiple exist, ask the user to choose.
 
-### Step 2: ACR Target
+### Step 2: Protected Publication Preconditions
 
-Ask: "What is your Azure Container Registry name?" (e.g., `myregistry`)
+Confirm that the reviewed operator and graph exist in the SLSA artifact
+inventory and that an immutable release version is available. Do not request or
+use registry credentials.
 
 ### Step 3: Pre-Build Validation
 
@@ -262,46 +270,13 @@ After build completes:
 - On success: report WASM file size and output path
 - On failure: show compiler errors and suggest fixes based on Common Errors and Solutions in `.github/instructions/wasm-build-deploy.instructions.md`
 
-### Step 5: Push to ACR
+### Step 5: Hand Off Protected Publication
 
-Push the compiled WASM module and graph definition to Azure Container Registry.
-
-1. Authenticate:
-
-   ```bash
-   az acr login --name {acr-name}
-   ```
-
-2. Push WASM module:
-
-   ```bash
-   oras push "{acr-name}.azurecr.io/{module-name}:1.0.0" \
-     --artifact-type application/vnd.module.wasm.content.layer.v1+wasm \
-     "{module-name}.wasm:application/wasm" \
-     --disable-path-validation
-   ```
-
-3. Push graph definition:
-
-   ```bash
-   oras push "{acr-name}.azurecr.io/graph-simple-{operator-name}:1.0.0" \
-     --config /dev/null:application/vnd.microsoft.aio.graph.v1+yaml \
-     "./graph-simple-{operator-name}.yaml:application/yaml" \
-     --disable-path-validation
-   ```
-
-4. Verify artifacts exist:
-
-   ```bash
-   oras manifest fetch "{acr-name}.azurecr.io/{module-name}:1.0.0"
-   oras manifest fetch "{acr-name}.azurecr.io/graph-simple-{operator-name}:1.0.0"
-   ```
-
-Alternatively, use the automated push script:
-
-```bash
-./scripts/push-to-acr.sh "${acr-name}"
-```
+Do not run `az acr login`, `oras push`, `docker push`, or
+`./scripts/push-to-acr.sh`. The direct publication script now fails closed.
+Hand the built module and graph to the repository's protected release workflow,
+which must stage the OCI subjects, attach provenance, verify the exact digests,
+and promote them with the governed publisher.
 
 ### Step 6: Test
 
@@ -345,7 +320,7 @@ If auto-generating, read `operators/{operator-name}/src/lib.rs` and generate a s
 
 If issues arise during Build & Deploy Mode:
 
-- Module not loading: verify ORAS push completed, check artifact version matches graph YAML
+- Module not loading: verify the protected publisher completed for the exact digest and that the artifact version matches graph YAML
 - Parse errors: validate input JSON matches serde struct field names exactly
 - No output: check operator returns `Ok()`, verify MQTT topic subscriptions match
 - Config errors: ensure parameter names match between graph YAML `moduleConfigurations` and operator code
@@ -372,6 +347,6 @@ After Phase 5 (Testing), provide a summary including:
 
 - Files created with paths
 - Build command
-- Push to ACR command
+- Protected publication handoff and immutable artifact version
 - Test and output topics
 - Next steps for building and deploying
