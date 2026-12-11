@@ -2111,12 +2111,11 @@ def _cmd_prepare_evidence(args: argparse.Namespace) -> int:
             )
             or "Google Chrome (system channel)"
         )
-    result = prepare_evidence(
+    return prepare_evidence(
         repo_root=_REPO_ROOT,
         package_dir=_PACKAGE_ROOT,
         docs_dir=config_path.parent,
         output_root=output_root,
-        config_path=config_path,
         asset_catalog_path=_resolve_repo_path(
             args.asset_catalog,
             allowed_root=input_root,
@@ -2162,7 +2161,6 @@ def _cmd_prepare_evidence(args: argparse.Namespace) -> int:
         tracked=_git_is_clean(),
         source_binding=_build_source_binding(config_path, source_revision),
     )
-    return result["exitCode"]
 
 
 def _cmd_compose_evidence(args: argparse.Namespace) -> int:

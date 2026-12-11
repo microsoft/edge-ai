@@ -103,7 +103,6 @@ def _run_all_envelope(
     asset_catalog: dict[str, Any],
     requirement_catalog: dict[str, Any],
     state_proofs: list[dict[str, Any]],
-    run_context: dict[str, Any],
 ) -> dict[str, Any]:
     if "schemaVersion" in source:
         raise ScriptError("Unsupported runtime_a11y run-all schema version", EXIT_USAGE)
@@ -238,7 +237,6 @@ def _visual_envelope(
     expected_cells: list[dict[str, Any]],
     asset_catalog: dict[str, Any],
     state_proofs: list[dict[str, Any]],
-    run_context: dict[str, Any],
 ) -> dict[str, Any]:
     if (
         source.get("schemaVersion")
@@ -348,7 +346,6 @@ def normalize_sources(
                 asset_catalog,
                 requirement_catalog,
                 state_proofs or [],
-                run_context,
             )
         elif "probeOutcomes" in source and "evidenceState" in source:
             if expected_cells is None or asset_catalog is None:
@@ -356,7 +353,7 @@ def normalize_sources(
                     "visual adaptation requires catalog context", EXIT_USAGE
                 )
             envelope = _visual_envelope(
-                source, expected_cells, asset_catalog, state_proofs or [], run_context
+                source, expected_cells, asset_catalog, state_proofs or []
             )
         else:
             envelope = source

@@ -29,47 +29,16 @@ restricted transcript paths, or private reviewer identities in any of them.
 Composition rejects secret-bearing keys recursively and rejects
 credential-shaped string values.
 
-### Source envelope shape
+### Custom producer boundary
 
-`run-all` output and visual-review manifests are adapted automatically. Supply this shape directly only when you bring your own runner:
-
-```json
-{
-  "schemaVersion": "1.0.0",
-  "sourceKind": "playwright",
-  "producer": "project tests",
-  "sourceRunId": "source-1",
-  "observedAt": "2026-09-17T11:55:00Z",
-  "sourceDigest": "<canonical digest of this envelope without sourceDigest>",
-  "results": [
-    {
-      "resultId": "result-auto",
-      "requirementId": "req-keyboard",
-      "journeyId": "journey-read",
-      "state": "default",
-      "method": "runtime-automation",
-      "probe": "project-playwright",
-      "disposition": "decides",
-      "status": "PASS",
-      "expected": "The task completes by keyboard",
-      "observed": "The task completed",
-      "stateProofId": "proof-1",
-      "artifactIds": ["proof-record"]
-    }
-  ],
-  "artifacts": [
-    {
-      "artifactId": "proof-record",
-      "path": "proof.json",
-      "mediaType": "application/json",
-      "sizeBytes": 2,
-      "sha256": "<sha256 of proof.json>"
-    }
-  ]
-}
-```
-
-Every artifact a result depends on needs `path`, `sizeBytes`, and `sha256`. Composition verifies those bytes against `--artifact-root`. An artifact that cannot be verified never carries a PASS.
+`prepare-evidence` adapts the current `run-all` and visual-review outputs; it does
+not accept a raw evidence-source envelope. A custom producer belongs on the
+low-level `compose-evidence` path and must satisfy the
+[evidence-source schema](../scripts/runtime_a11y/evidence-source.schema.json),
+including producer-owned `sourceRevision`, `buildDigest`, `configDigest`, and
+`fixtureDigest` values under `boundTo`. Artifact-backed results must also supply
+`path`, `sizeBytes`, and `sha256`; composition verifies those bytes beneath its
+`--artifact-root`.
 
 ## Preparation contract
 

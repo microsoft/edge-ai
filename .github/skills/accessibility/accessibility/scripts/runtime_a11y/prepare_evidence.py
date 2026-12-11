@@ -61,9 +61,7 @@ def _run_context(
     *,
     docs_dir: Path,
     package_dir: Path,
-    config_path: Path,
     mapping_paths: list[Path],
-    source_revision: str,
     run_id: str,
     campaign_id: str,
     composed_at: str,
@@ -163,7 +161,6 @@ def prepare_evidence(
     package_dir: Path,
     docs_dir: Path,
     output_root: Path,
-    config_path: Path,
     asset_catalog_path: Path,
     requirement_catalog_path: Path,
     scope_path: Path,
@@ -181,7 +178,7 @@ def prepare_evidence(
     tool_versions: dict[str, str],
     tracked: bool,
     source_binding: dict[str, str],
-) -> dict[str, Any]:
+) -> int:
     """Build, validate, and retain one complete accessibility evidence run."""
     assets = _read_json(asset_catalog_path)
     requirements = _read_json(requirement_catalog_path)
@@ -191,9 +188,7 @@ def prepare_evidence(
     run_context = _run_context(
         docs_dir=docs_dir,
         package_dir=package_dir,
-        config_path=config_path,
         mapping_paths=[asset_catalog_path, requirement_catalog_path, scope_path],
-        source_revision=source_revision,
         run_id=run_id,
         campaign_id=campaign_id,
         composed_at=composed_at,
@@ -221,7 +216,7 @@ def prepare_evidence(
         verify_artifacts(artifacts, path.parent)
     bundle_path = _write_json(output_root / "evidence-bundle.json", bundle)
     if bundle["scopeCompleteness"]["automatedCollection"] != "complete":
-        return {"exitCode": EXIT_AUTOMATED_INCOMPLETE, "bundle": bundle, "staged": None}
+        return EXIT_AUTOMATED_INCOMPLETE
 
     validation_input = {
         "revision": {
@@ -289,5 +284,5 @@ def prepare_evidence(
         output_root / "composition-summary.json",
         documents["composition-summary.json"],
     )
-    retained = stage_retained_documents(output_root, documents)
-    return {"exitCode": 0, "bundle": bundle, "staged": retained}
+    stage_retained_documents(output_root, documents)
+    return 0

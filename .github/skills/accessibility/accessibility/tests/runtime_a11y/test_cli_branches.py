@@ -144,7 +144,7 @@ def test_run_all_with_shorthand_probe_selects_the_canonical_probe(
 
 
 def test_given_bind_source_when_run_all_then_output_is_producer_bound(
-    monkeypatch, mocker, tmp_path
+    mocker, tmp_path
 ) -> None:
     binding = {
         "sourceRevision": "a" * 40,
