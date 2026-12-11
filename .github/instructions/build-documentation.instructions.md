@@ -10,7 +10,7 @@ These instructions define the content standards enforced for build and CI/CD doc
 
 - **Applies to**: All Markdown files under `docs/build-cicd/` directory
 - **Purpose**: Enforce technical reference documentation standards for CI/CD pipelines, build automation, and deployment processes
-- **Document types**: How-to guides (`ms.topic: how-to-guide`), concepts (`ms.topic: concept`), reference (`ms.topic: reference`)
+- **Document types**: How-to guides (`ms.topic: how-to`), concepts (`ms.topic: concept`), reference (`ms.topic: reference`)
 - **Exceptions**: README.md files may have simplified structure for index pages
 
 ## **HIGHEST PRIORITY**
@@ -44,13 +44,13 @@ All build documentation MUST include YAML frontmatter with these fields:
 title: Document Title (appears as page H1)
 description: Clear description of document scope
 author: Edge AI Team
-ms.date: MM/DD/YYYY
-ms.topic: [how-to-guide|concept|reference]
+ms.date: 2026-12-10
+ms.topic: how-to
 keywords:
   - keyword1
   - keyword2
   - keyword3
-estimated_reading_time: [integer minutes]
+estimated_reading_time: 5
 ---
 ```
 
@@ -59,8 +59,8 @@ estimated_reading_time: [integer minutes]
 - `title`: Document title (will be rendered as H1, do not repeat as `# Title` in body)
 - `description`: Single sentence or brief paragraph explaining document purpose
 - `author`: Team or individual attribution
-- `ms.date`: Date in MM/DD/YYYY format (update when making significant changes)
-- `ms.topic`: Content classification matching document type
+- `ms.date`: Date in `YYYY-MM-DD` format (update when making significant changes)
+- `ms.topic`: One of `concept`, `how-to`, `reference`, `tutorial`, `overview`, or `architecture`
 - `keywords`: Array of 3-10 relevant keywords for search and discovery
 - `estimated_reading_time`: Integer representing minutes to read (no units in value)
 

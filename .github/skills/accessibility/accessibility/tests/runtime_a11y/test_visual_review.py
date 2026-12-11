@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 
 import runtime_a11y.__main__ as cli
+from runtime_a11y._atomic import atomic_write_bytes
 from runtime_a11y._errors import ScriptError
 from runtime_a11y.visual_review import (
     _resolve_evidence_state,
@@ -26,7 +27,6 @@ from runtime_a11y.visual_review import (
     resolve_run_root,
     validate_visual_review_config,
     validate_visual_review_manifest,
-    write_json_atomic,
 )
 
 
@@ -243,6 +243,20 @@ def test_given_manifest_without_required_relative_path_when_validating_then_reje
         validate_visual_review_manifest(manifest, run_root=tmp_path)
 
 
+@pytest.mark.parametrize(
+    "artifact_type",
+    ["screenshots", "traces", "deterministicMeasurements"],
+)
+def test_given_missing_visual_artifact_class_when_validating_then_rejects(
+    tmp_path: Path, artifact_type: str
+) -> None:
+    manifest = _make_manifest(run_root=tmp_path)
+    manifest["artifacts"][artifact_type] = []
+
+    with pytest.raises(ScriptError, match="non-empty"):
+        validate_visual_review_manifest(manifest, run_root=tmp_path)
+
+
 def test_given_manifest_with_invalid_hash_when_validating_then_rejects(
     tmp_path: Path,
 ) -> None:
@@ -419,7 +433,7 @@ def test_given_page_text_when_redacting_then_value_is_hashed() -> None:
     assert redacted["browser"]["name"] == "Chrome"
 
 
-def test_given_replace_failure_when_writing_json_then_temp_file_is_removed(
+def test_given_replace_failure_when_writing_bytes_then_temp_file_is_removed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     output = tmp_path / "manifest.json"
@@ -428,12 +442,12 @@ def test_given_replace_failure_when_writing_json_then_temp_file_is_removed(
     )
 
     with pytest.raises(OSError, match="boom"):
-        write_json_atomic(output, {"schemaVersion": "1.0", "runId": "abc"})
+        atomic_write_bytes(output, b'{"schemaVersion":"1.0","runId":"abc"}\n')
 
-    assert not any(tmp_path.glob("manifest*.tmp"))
+    assert not any(tmp_path.glob(".manifest*.tmp"))
 
 
-def test_given_unlink_failure_when_writing_json_then_original_error_is_reraised(
+def test_given_unlink_failure_when_writing_bytes_then_original_error_is_reraised(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     output = tmp_path / "manifest.json"
@@ -449,7 +463,7 @@ def test_given_unlink_failure_when_writing_json_then_original_error_is_reraised(
     )
 
     with pytest.raises(FileNotFoundError, match="boom"):
-        write_json_atomic(output, {"schemaVersion": "1.0", "runId": "abc"})
+        atomic_write_bytes(output, b'{"schemaVersion":"1.0","runId":"abc"}\n')
 
 
 def test_given_manifest_and_advisory_state_when_merging_then_pass_is_not_promoted(
@@ -543,16 +557,16 @@ def test_given_dirty_workspace_when_collecting_provenance_then_git_is_best_effor
     assert provenance["git"]["dirty"] is False
 
 
-def test_given_manifest_payload_when_writing_atomically_then_file_is_replaced(
+def test_given_bytes_when_writing_atomically_then_file_is_replaced_without_crlf(
     tmp_path: Path,
 ) -> None:
     output = tmp_path / "manifest.json"
-    payload = {"schemaVersion": "1.0", "runId": "abc"}
+    payload = b'{"schemaVersion":"1.0","runId":"abc"}\n'
 
-    write_json_atomic(output, payload)
+    atomic_write_bytes(output, payload)
 
-    loaded = json.loads(output.read_text(encoding="utf-8"))
-    assert loaded == payload
+    assert output.read_bytes() == payload
+    assert b"\r" not in output.read_bytes()
 
 
 def test_given_base_dir_when_resolving_root_then_creates_dated_run_beneath_it(
@@ -596,6 +610,7 @@ def test_given_manifest_when_building_then_hashes_and_rel_paths_are_populated(
         payload["artifacts"]["screenshots"][0]["sha256"]
         == hashlib.sha256(b"screenshot-bytes").hexdigest()
     )
+    assert payload["artifacts"]["screenshots"][0]["sizeBytes"] == 16
     assert payload["artifacts"]["manifestPayload"]["sha256"]
     assert payload["artifacts"]["manifestPayload"]["sizeBytes"] > 0
     assert payload["evidenceState"] == "deterministic-pass"
@@ -705,12 +720,23 @@ def test_given_written_manifest_when_reading_payload_entry_then_digest_matches_d
     _seed_capture_artifacts(run_root)
 
     # Act
-    [manifest_path] = cli._write_visual_review_manifests(_capture_run("docs"), run_root)
+    binding = {
+        "sourceRevision": "a" * 40,
+        "buildDigest": "b" * 64,
+        "configDigest": "c" * 64,
+        "fixtureDigest": "d" * 64,
+    }
+    [manifest_path] = cli._write_visual_review_manifests(
+        _capture_run("docs"), run_root, source_binding=binding
+    )
 
     # Assert
     manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
+    assert manifest["boundTo"] == binding
     entry = manifest["artifacts"]["manifestPayload"]
     on_disk = (Path(manifest_path).parent / entry["path"]).read_bytes()
+    assert b"\r" not in Path(manifest_path).read_bytes()
+    assert b"\r" not in on_disk
     assert (entry["sha256"], entry["sizeBytes"]) == (
         hashlib.sha256(on_disk).hexdigest(),
         len(on_disk),

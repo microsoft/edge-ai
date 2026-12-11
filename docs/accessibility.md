@@ -57,11 +57,12 @@ The repository runs these blocking checks:
 - Mermaid source validation for exactly one title and description per diagram.
 - A strict Docusaurus build that fails on broken links, anchors, and Markdown
   links.
-- 475 Playwright cases passing with five intentional skips. The journeys cover
-  axe, structure, keyboard, focus, color modes, forced colors, contrast,
-  target size, reflow, text zoom, text spacing, search, sidebar behavior,
-  tables, diagrams, and image zoom.
-- The vendored runtime harness passes 600 Python tests at 95.05 percent
+- The configured CI Playwright gate completes with 475 passing cases and five
+  intentional skips. The journeys cover axe,
+  structure, keyboard, focus, color modes, forced colors, contrast, target
+  size, reflow, text zoom, text spacing, search, sidebar behavior, tables,
+  diagrams, and image zoom.
+- The vendored runtime harness passes 590 Python tests at 95.01 percent
   coverage and 241 Node tests. Its scoped run executes 234 probe runs and emits
   564 results with no `fail` and no quarantined operational failure.
 - All six design-intent records pass verification. The evidence composer

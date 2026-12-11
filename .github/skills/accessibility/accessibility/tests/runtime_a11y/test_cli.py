@@ -626,6 +626,144 @@ def test_given_operational_failure_when_run_all_then_persists_quarantined_eviden
     assert run_probe.call_count == 2
 
 
+def test_given_deciding_failures_when_run_all_enforced_then_persists_and_fails(
+    mocker,
+    tmp_path: Path,
+) -> None:
+    surfaces = [
+        "homepage",
+        "documentation-page",
+        "search",
+        "search-results",
+        "accessibility-statement",
+        "table-chart-page",
+    ]
+    mocker.patch.object(
+        cli,
+        "load_validated_config",
+        return_value={"baseUrl": "http://127.0.0.1:3000"},
+    )
+    mocker.patch.object(
+        cli,
+        "run",
+        return_value={
+            "results": [
+                {
+                    "probeId": "probe-keyboard-traversal",
+                    "surfaceId": surface,
+                    "state": "desktop",
+                    "status": "fail",
+                }
+                for surface in surfaces
+            ]
+        },
+    )
+    out_path = _allowed_run_path(tmp_path, "enforced-failures") / "results.json"
+
+    exit_code = cli.main(
+        [
+            "run-all",
+            "--config",
+            str(tmp_path / "runtime.json"),
+            "--out",
+            str(out_path),
+            "--enforce",
+        ]
+    )
+
+    assert exit_code == EXIT_FAILURE
+    assert len(json.loads(out_path.read_text(encoding="utf-8"))["results"]) == 6
+
+
+@pytest.mark.parametrize("status", ["candidate", "partial", "not-applicable"])
+def test_given_non_deciding_result_when_run_all_enforced_then_passes(
+    mocker,
+    tmp_path: Path,
+    status: str,
+) -> None:
+    mocker.patch.object(
+        cli,
+        "load_validated_config",
+        return_value={"baseUrl": "http://127.0.0.1:3000"},
+    )
+    mocker.patch.object(cli, "run", return_value={"results": [{"status": status}]})
+    out_path = _allowed_run_path(tmp_path, f"enforced-{status}") / "results.json"
+
+    exit_code = cli.main(
+        [
+            "run-all",
+            "--config",
+            str(tmp_path / "runtime.json"),
+            "--out",
+            str(out_path),
+            "--enforce",
+        ]
+    )
+
+    assert exit_code == EXIT_SUCCESS
+    assert json.loads(out_path.read_text(encoding="utf-8"))["results"] == [
+        {"status": status}
+    ]
+
+
+def test_given_canonical_document_when_written_atomically_then_bytes_are_lf(
+    tmp_path: Path,
+) -> None:
+    output = _allowed_run_path(tmp_path, "canonical-bytes") / "evidence.json"
+
+    cli._write_canonical_json_atomic(output, {"z": 1, "a": 2})
+
+    payload = output.read_bytes()
+    assert b"\r" not in payload
+    assert payload.endswith(b"\n")
+    assert json.loads(payload) == {"a": 2, "z": 1}
+
+
+@pytest.mark.parametrize(
+    ("resolver", "arguments"),
+    [
+        (cli._git_text, ("rev-parse", "HEAD")),
+        (cli._tool_version, (["node", "--version"],)),
+    ],
+)
+def test_given_tool_resolver_when_output_changes_then_errors_are_explicit(
+    mocker, resolver, arguments: tuple
+) -> None:
+    run = mocker.patch.object(
+        cli.subprocess, "run", return_value=SimpleNamespace(stdout="resolved\n")
+    )
+
+    assert resolver(*arguments) == "resolved"
+    run.side_effect = FileNotFoundError
+    with pytest.raises(ScriptError, match="Unable to"):
+        resolver(*arguments)
+    run.side_effect = None
+    run.return_value = SimpleNamespace(stdout="")
+    with pytest.raises(ScriptError, match="value|version"):
+        resolver(*arguments)
+
+
+def test_given_invalid_evidence_json_when_read_then_reports_usage_error(
+    tmp_path: Path,
+) -> None:
+    evidence = tmp_path / "invalid.json"
+    evidence.write_text("{", encoding="utf-8")
+
+    with pytest.raises(ScriptError, match="Unable to read evidence"):
+        cli._read_evidence_json(evidence, kind="evidence")
+
+
+def test_given_repeated_probe_timeout_when_run_then_reports_failure(mocker) -> None:
+    mocker.patch.object(cli, "_require_harness_dependencies")
+    mocker.patch.object(
+        cli.subprocess, "run", side_effect=subprocess.TimeoutExpired("node", 1)
+    )
+    mocker.patch.object(cli.time, "sleep")
+
+    with pytest.raises(ScriptError, match="timed out"):
+        cli._run_probe({}, "probe-axe", "home", "default", "http://localhost", False)
+
+
 def test_given_calibration_run_when_run_root_override_is_provided_then_subprocess_receives_it(  # noqa: E501
     mocker,
     tmp_path: Path,

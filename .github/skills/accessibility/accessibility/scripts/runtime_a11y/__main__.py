@@ -14,6 +14,7 @@ Subcommands:
     run-at-plan          List or execute persisted assistive-technology cases.
     verify-intent        Write a Design Intent verification artifact.
     project-intent       Render a Design Intent record as Markdown.
+    prepare-evidence     Compose, validate, and stage retained evidence.
 
 The harness invokes the Playwright probes with the skill-local Node package under
 ``scripts/runtime_a11y`` (``package.json`` + ``package-lock.json``). Install the
@@ -34,6 +35,7 @@ import contextlib
 import hashlib
 import json
 import os
+import platform
 import shutil
 import signal
 import subprocess
@@ -53,6 +55,7 @@ if __package__ in {None, ""}:
 
 from runtime_a11y import _intent as intent
 from runtime_a11y import _projection as projection
+from runtime_a11y._atomic import atomic_write_bytes
 from runtime_a11y._config import (
     LOOPBACK_HOSTS,
     assert_target_allowed,
@@ -76,6 +79,7 @@ from runtime_a11y.matrix._catalog import apply_criteria_catalog, catalog_provena
 from runtime_a11y.matrix._model import Matrix
 from runtime_a11y.matrix._provenance import build_artifact_metadata
 from runtime_a11y.matrix._render_test_plan import build_manual_test_cases
+from runtime_a11y.prepare_evidence import prepare_evidence
 from runtime_a11y.validation_manifest import (
     build_schema_validation_report,
     build_validation_manifest,
@@ -841,18 +845,6 @@ def _probe_visual_review_server(base_url: str) -> bool:
         return False
 
 
-class _VisualReviewServerLease(tuple):
-    """Backward-compatible lease object for visual-review server ownership."""
-
-    def __new__(cls, process: Any, owned: bool) -> "_VisualReviewServerLease":
-        return super().__new__(cls, (process, owned))
-
-    def __eq__(self, other: object) -> bool:
-        if isinstance(other, tuple) and len(other) == 2:
-            return tuple(self) == tuple(other)
-        return self[0] == other
-
-
 def _emit_runtime_notice(message: str) -> None:
     """Emit a human-readable safety notice to stderr without disturbing JSON output."""
     print(message, file=sys.stderr)
@@ -1004,7 +996,7 @@ def _stop_visual_review_server(process: subprocess.Popen[str] | None) -> None:
 
 def _ensure_visual_review_server(
     base_url: str, serve_mode: str = "auto"
-) -> _VisualReviewServerLease:
+) -> tuple[subprocess.Popen[str] | None, bool]:
     """Resolve server ownership for the configured serve mode.
 
     A startup failure is raised with its cause. Returning an unowned lease would
@@ -1015,7 +1007,7 @@ def _ensure_visual_review_server(
     if mode in {"external", "off"}:
         # The caller owns reachability. Probing would imply this command can
         # manage a target it is not allowed to start or stop.
-        return _VisualReviewServerLease(None, False)
+        return (None, False)
 
     if mode not in {"auto", "served"}:
         raise ScriptError(
@@ -1038,7 +1030,7 @@ def _ensure_visual_review_server(
         )
 
     if _probe_visual_review_server(base_url):
-        return _VisualReviewServerLease(None, False)
+        return (None, False)
 
     if mode == "served":
         raise ScriptError(
@@ -1049,7 +1041,7 @@ def _ensure_visual_review_server(
             EXIT_USAGE,
         )
 
-    return _VisualReviewServerLease(_start_visual_review_server(base_url), True)
+    return (_start_visual_review_server(base_url), True)
 
 
 def _write_visual_review_manifests(
@@ -1057,6 +1049,7 @@ def _write_visual_review_manifests(
     run_root: Path,
     *,
     max_artifact_bytes: int | None = None,
+    source_binding: dict[str, str] | None = None,
 ) -> list[str]:
     """Create validated local manifests for each captured visual-review run."""
     runs = payload.get("runs") or []
@@ -1185,6 +1178,7 @@ def _write_visual_review_manifests(
                     "dirty": False,
                 },
             },
+            bound_to=source_binding,
         )
         validate_visual_review_manifest(
             manifest,
@@ -1204,6 +1198,7 @@ def run(
     trace: bool,
     surface_filter: str | None = None,
     state_filter: str | None = None,
+    source_binding: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Execute the scoped runs and aggregate normalized probe results.
 
@@ -1367,6 +1362,8 @@ def run(
     if operational_failure:
         document["quarantined"] = True
         document["operationalFailure"] = operational_failure
+    if source_binding is not None:
+        document["boundTo"] = dict(source_binding)
     return document
 
 
@@ -1723,13 +1720,31 @@ def create_parser() -> argparse.ArgumentParser:
             ),
         )
 
+    def _add_source_binding(sub: argparse.ArgumentParser) -> None:
+        sub.add_argument(
+            "--bind-source",
+            action="store_true",
+            help="Bind output to the current revision, build, config, and fixture",
+        )
+        sub.add_argument(
+            "--source-revision",
+            default=None,
+            help="Override the source revision recorded by --bind-source",
+        )
+
     run_all = subparsers.add_parser("run-all", help="Run every scoped probe")
     _add_common(run_all)
+    _add_source_binding(run_all)
     run_all.add_argument(
         "--probe",
         dest="probe_id",
         default=None,
         help="Limit run-all output to one probe id",
+    )
+    run_all.add_argument(
+        "--enforce",
+        action="store_true",
+        help="Return failure after persisting output when any result decides fail",
     )
 
     probe = subparsers.add_parser("probe", help="Run a single probe by id")
@@ -1799,6 +1814,7 @@ def create_parser() -> argparse.ArgumentParser:
         help="Capture deterministic local visual-review evidence artifacts",
     )
     _add_common(capture_visual_review)
+    _add_source_binding(capture_visual_review)
     _add_run_root(capture_visual_review)
     capture_visual_review.add_argument(
         "--visual-surface",
@@ -1884,6 +1900,26 @@ def create_parser() -> argparse.ArgumentParser:
     emit_manifest.add_argument("--out", type=Path, required=True)
     emit_manifest.add_argument("--schema-report", type=Path, required=True)
 
+    prepare = subparsers.add_parser(
+        "prepare-evidence",
+        help="Compose, validate, and stage retained accessibility evidence",
+    )
+    prepare.add_argument("--config", type=Path, required=True)
+    prepare.add_argument("--asset-catalog", type=Path, required=True)
+    prepare.add_argument("--requirement-catalog", type=Path, required=True)
+    prepare.add_argument("--scope", type=Path, required=True)
+    prepare.add_argument("--run-results", type=Path, required=True)
+    prepare.add_argument("--visual-summary", type=Path, required=True)
+    prepare.add_argument("--output-root", type=Path, required=True)
+    prepare.add_argument("--source-revision", default=None)
+    prepare.add_argument("--diff-digest", default=None)
+    prepare.add_argument("--branch", default=None)
+    prepare.add_argument("--run-id", default=None)
+    prepare.add_argument("--campaign-id", default=None)
+    prepare.add_argument("--composed-at", default=None)
+    prepare.add_argument("--environment-class", default="local-ci")
+    prepare.add_argument("--browser", default=None)
+
     return parser
 
 
@@ -1901,16 +1937,232 @@ def _write_canonical_json_atomic(
 ) -> Path:
     """Write canonical JSON through an adjacent temporary file."""
     destination = _resolve_output_path(path, kind=kind)
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    temporary = destination.with_name(f".{destination.name}.{os.getpid()}.tmp")
-    try:
-        temporary.write_text(canonical_json(document), encoding="utf-8", newline="")
-        os.replace(temporary, destination)
-    except Exception:
-        with contextlib.suppress(FileNotFoundError):
-            temporary.unlink()
-        raise
+    atomic_write_bytes(destination, canonical_json(document).encode("utf-8"))
     return destination
+
+
+def _git_text(*arguments: str) -> str:
+    try:
+        completed = subprocess.run(
+            ["git", *arguments],
+            cwd=_REPO_ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    except (FileNotFoundError, subprocess.CalledProcessError) as exc:
+        raise ScriptError(
+            f"Unable to run Git evidence command: git {' '.join(arguments)}",
+            EXIT_USAGE,
+        ) from exc
+    value = completed.stdout.strip()
+    if not value:
+        raise ScriptError("Git evidence command returned no value", EXIT_USAGE)
+    return value
+
+
+def _tool_version(command: list[str]) -> str:
+    try:
+        completed = subprocess.run(
+            command,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    except (FileNotFoundError, subprocess.CalledProcessError) as exc:
+        raise ScriptError(
+            f"Unable to resolve tool version: {command[0]}", EXIT_USAGE
+        ) from exc
+    value = completed.stdout.strip()
+    if not value:
+        raise ScriptError(f"{command[0]} returned no version", EXIT_USAGE)
+    return value
+
+
+def _build_source_binding(config_path: Path, source_revision: str) -> dict[str, str]:
+    docs_dir = config_path.parent
+    try:
+        return {
+            "sourceRevision": source_revision,
+            "buildDigest": hashlib.sha256(
+                (docs_dir / "build/index.html").read_bytes()
+            ).hexdigest(),
+            "configDigest": hashlib.sha256(config_path.read_bytes()).hexdigest(),
+            "fixtureDigest": hashlib.sha256(
+                (
+                    docs_dir / "static/accessibility/screen-reader-calibration.html"
+                ).read_bytes()
+            ).hexdigest(),
+        }
+    except OSError as exc:
+        raise ScriptError(
+            f"Unable to build source evidence binding: {exc}", EXIT_USAGE
+        ) from exc
+
+
+def _source_binding(args: argparse.Namespace) -> dict[str, str] | None:
+    if not getattr(args, "bind_source", False):
+        return None
+    config_path = _resolve_repo_path(
+        args.config,
+        allowed_root=_REPO_ROOT.resolve(),
+        kind="--config",
+    )
+    source_revision = (
+        getattr(args, "source_revision", None)
+        or os.environ.get("GITHUB_SHA")
+        or _git_text("rev-parse", "HEAD")
+    )
+    return _build_source_binding(config_path, source_revision)
+
+
+def _git_is_clean() -> bool:
+    try:
+        completed = subprocess.run(
+            ["git", "status", "--porcelain"],
+            cwd=_REPO_ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    except (FileNotFoundError, subprocess.CalledProcessError) as exc:
+        raise ScriptError("Unable to determine Git tracked state", EXIT_USAGE) from exc
+    return not completed.stdout.strip()
+
+
+def _cmd_prepare_evidence(args: argparse.Namespace) -> int:
+    input_root = _REPO_ROOT.resolve()
+    config_path = _resolve_repo_path(
+        args.config, allowed_root=input_root, kind="--config"
+    )
+    output_root = _resolve_repo_path(args.output_root, kind="--output-root")
+    allowed_root = _output_root()
+    if output_root != allowed_root and not _is_within(output_root, allowed_root):
+        raise ScriptError(
+            f"--output-root must resolve inside {allowed_root}.", EXIT_USAGE
+        )
+    if (
+        output_root != allowed_root
+        and output_root.exists()
+        and output_root.is_symlink()
+    ):
+        raise ScriptError("--output-root must not be a symlink", EXIT_USAGE)
+    visual_summary_path = _resolve_repo_path(
+        args.visual_summary,
+        allowed_root=input_root,
+        kind="--visual-summary",
+    )
+    visual_summary = _read_evidence_json(visual_summary_path, kind="--visual-summary")
+    manifest_values = (
+        visual_summary.get("manifestPaths")
+        if isinstance(visual_summary, dict)
+        else None
+    )
+    if not isinstance(manifest_values, list) or not manifest_values:
+        raise ScriptError(
+            "--visual-summary must contain at least one manifest path",
+            EXIT_USAGE,
+        )
+    visual_manifest_paths = [
+        _resolve_repo_path(
+            value,
+            allowed_root=input_root,
+            kind="--visual-summary manifest path",
+        )
+        for value in manifest_values
+    ]
+    for path in visual_manifest_paths:
+        if not path.is_file():
+            raise ScriptError(f"Visual manifest is missing: {path}", EXIT_USAGE)
+    explicit_revision = args.source_revision or os.environ.get("GITHUB_SHA")
+    source_revision = explicit_revision or _git_text("rev-parse", "HEAD")
+    if args.diff_digest:
+        diff_digest = args.diff_digest
+    else:
+        diff_args = (
+            ["diff", "--binary", f"{source_revision}^", source_revision]
+            if explicit_revision
+            else ["diff", "--binary", "HEAD"]
+        )
+        try:
+            diff_digest = hashlib.sha256(
+                subprocess.run(
+                    ["git", *diff_args],
+                    cwd=_REPO_ROOT,
+                    check=True,
+                    capture_output=True,
+                ).stdout
+            ).hexdigest()
+        except (FileNotFoundError, subprocess.CalledProcessError) as exc:
+            raise ScriptError(
+                "Unable to compute the source diff digest", EXIT_USAGE
+            ) from exc
+    browser = args.browser
+    if browser is None:
+        runs = visual_summary.get("runs") if isinstance(visual_summary, dict) else None
+        browser_data = (
+            runs[0].get("browser", {}) if isinstance(runs, list) and runs else {}
+        )
+        browser = (
+            " ".join(
+                str(browser_data.get(key))
+                for key in ("name", "version")
+                if browser_data.get(key)
+            )
+            or "Google Chrome (system channel)"
+        )
+    result = prepare_evidence(
+        repo_root=_REPO_ROOT,
+        package_dir=_PACKAGE_ROOT,
+        docs_dir=config_path.parent,
+        output_root=output_root,
+        config_path=config_path,
+        asset_catalog_path=_resolve_repo_path(
+            args.asset_catalog,
+            allowed_root=input_root,
+            kind="--asset-catalog",
+        ),
+        requirement_catalog_path=_resolve_repo_path(
+            args.requirement_catalog,
+            allowed_root=input_root,
+            kind="--requirement-catalog",
+        ),
+        scope_path=_resolve_repo_path(
+            args.scope, allowed_root=input_root, kind="--scope"
+        ),
+        run_results_path=_resolve_repo_path(
+            args.run_results,
+            allowed_root=input_root,
+            kind="--run-results",
+        ),
+        visual_manifest_paths=visual_manifest_paths,
+        source_revision=source_revision,
+        diff_digest=diff_digest,
+        branch=args.branch
+        or os.environ.get("GITHUB_REF_NAME")
+        or _git_text("branch", "--show-current"),
+        run_id=args.run_id
+        or (
+            f"run-{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}"
+            if os.environ.get("GITHUB_RUN_ID") and os.environ.get("GITHUB_RUN_ATTEMPT")
+            else f"run-local-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
+        ),
+        campaign_id=args.campaign_id
+        or os.environ.get("GITHUB_RUN_ID")
+        or "accessibility-port-2026-12",
+        composed_at=args.composed_at or datetime.now(timezone.utc).isoformat(),
+        environment_class=args.environment_class,
+        operating_system=platform.platform(),
+        browser=browser,
+        tool_versions={
+            "node": _tool_version(["node", "--version"]),
+            "python": platform.python_version(),
+            "uv": _tool_version(["uv", "--version"]),
+        },
+        tracked=_git_is_clean(),
+        source_binding=_build_source_binding(config_path, source_revision),
+    )
+    return result["exitCode"]
 
 
 def _cmd_compose_evidence(args: argparse.Namespace) -> int:
@@ -2206,6 +2458,7 @@ def _cmd_capture_visual_review(args: argparse.Namespace) -> int:
     base_url = _resolve_guarded_base_url(
         config, args.base_url, allow_external=args.allow_external
     )
+    source_binding = _source_binding(args)
     # Check dependencies before any server work so an unprepared checkout does
     # not pay for a build and server startup before reporting the install step.
     _require_harness_dependencies("running visual review capture")
@@ -2235,6 +2488,7 @@ def _cmd_capture_visual_review(args: argparse.Namespace) -> int:
             payload,
             Path(run_root),
             max_artifact_bytes=visual_review.get("maxArtifactBytes"),
+            source_binding=source_binding,
         )
     finally:
         if server_owned:
@@ -2540,6 +2794,8 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_compose_evidence(args)
         if args.command == "emit-validation-manifest":
             return _cmd_emit_validation_manifest(args)
+        if args.command == "prepare-evidence":
+            return _cmd_prepare_evidence(args)
         config = load_validated_config(args.config, allow_external=args.allow_external)
         base_url = _resolve_guarded_base_url(
             config, args.base_url, allow_external=args.allow_external
@@ -2554,6 +2810,7 @@ def main(argv: list[str] | None = None) -> int:
             args.trace,
             surface_filter=getattr(args, "surface", None),
             state_filter=getattr(args, "state", None),
+            source_binding=_source_binding(args),
         )
     except ScriptError as exc:
         print(f"Error: {exc}", file=sys.stderr)
@@ -2574,6 +2831,20 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return EXIT_FAILURE
+    if getattr(args, "enforce", False):
+        failures = [
+            result
+            for result in document.get("results", [])
+            if result.get("status") == "fail"
+        ]
+        if failures:
+            print(
+                "Error: runtime accessibility enforcement blocked "
+                f"{len(failures)} deciding failure(s). The complete result "
+                "document was written before this failure was reported.",
+                file=sys.stderr,
+            )
+            return EXIT_FAILURE
     return EXIT_SUCCESS
 
 

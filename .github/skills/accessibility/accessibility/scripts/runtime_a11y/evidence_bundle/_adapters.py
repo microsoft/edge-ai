@@ -63,6 +63,13 @@ def _source_digest(envelope: dict[str, Any]) -> str:
     return canonical_digest(material, domain="hve-a11y:evidence-source:v1")
 
 
+def _producer_binding(source: dict[str, Any], label: str) -> dict[str, Any]:
+    binding = source.get("boundTo")
+    if not isinstance(binding, dict):
+        raise ScriptError(f"{label} is missing producer source binding", EXIT_USAGE)
+    return binding
+
+
 def _state_proof_id(
     journey_id: str,
     state: str,
@@ -171,7 +178,7 @@ def _run_all_envelope(
         "sourceRunId": f"run-all-{raw_digest[:20]}",
         "observedAt": source.get("runAt"),
         "sourceDigest": "",
-        "boundTo": _binding(run_context),
+        "boundTo": _producer_binding(source, "runtime_a11y run-all"),
         "quarantined": bool(source.get("quarantined")),
         "quarantineReasons": [str(source["operationalFailure"])]
         if source.get("operationalFailure")
@@ -297,7 +304,7 @@ def _visual_envelope(
         "sourceRunId": source["runId"],
         "observedAt": source["createdAt"],
         "sourceDigest": "",
-        "boundTo": _binding(run_context),
+        "boundTo": _producer_binding(source, "Visual-review manifest"),
         "results": results,
         "artifacts": artifacts,
     }

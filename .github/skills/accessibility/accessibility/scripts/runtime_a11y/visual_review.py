@@ -5,15 +5,12 @@
 
 from __future__ import annotations
 
-import contextlib
 import hashlib
 import json
-import os
 import platform
 import re
 import secrets
 import subprocess
-import tempfile
 from copy import deepcopy
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
@@ -22,6 +19,7 @@ from urllib.parse import urlparse
 
 import jsonschema
 
+from runtime_a11y._atomic import atomic_write_bytes
 from runtime_a11y._config import assert_target_allowed
 from runtime_a11y._errors import EXIT_USAGE, ScriptError
 
@@ -501,6 +499,7 @@ def build_visual_review_manifest(
     deterministic_metrics: dict[str, Any],
     probe_outcomes: list[dict[str, Any]],
     provenance: dict[str, Any] | None = None,
+    bound_to: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Construct a local visual-review manifest with hashes and safe paths."""
     resolved_root = Path(run_root).resolve()
@@ -534,6 +533,7 @@ def build_visual_review_manifest(
                     "id": "default",
                     "path": safe_screenshot_path,
                     "sha256": screenshot_bytes,
+                    "sizeBytes": (resolved_root / safe_screenshot_path).stat().st_size,
                     "width": viewport.get("width"),
                     "height": viewport.get("height"),
                 }
@@ -543,6 +543,7 @@ def build_visual_review_manifest(
                     "id": "default",
                     "path": safe_trace_path,
                     "sha256": trace_bytes,
+                    "sizeBytes": (resolved_root / safe_trace_path).stat().st_size,
                 }
             ],
             "deterministicMeasurements": [
@@ -550,6 +551,7 @@ def build_visual_review_manifest(
                     "id": "default",
                     "path": safe_measurement_path,
                     "sha256": measurement_bytes,
+                    "sizeBytes": (resolved_root / safe_measurement_path).stat().st_size,
                 }
             ],
         },
@@ -560,6 +562,8 @@ def build_visual_review_manifest(
         ),
         "evidenceState": _resolve_evidence_state(probe_outcomes, deterministic_metrics),
     }
+    if bound_to is not None:
+        manifest_payload["boundTo"] = dict(bound_to)
 
     payload_bytes = manifest_payload_bytes(manifest_payload)
     manifest_payload["artifacts"]["manifestPayload"] = {
@@ -593,7 +597,7 @@ def write_visual_review_manifest(
     """
     root = Path(run_root)
     payload_path = root / _MANIFEST_PAYLOAD_NAME
-    write_bytes_atomic(payload_path, manifest_payload_bytes(manifest))
+    atomic_write_bytes(payload_path, manifest_payload_bytes(manifest))
     on_disk = payload_path.read_bytes()
     manifest["artifacts"]["manifestPayload"] = {
         "id": "manifest",
@@ -601,7 +605,8 @@ def write_visual_review_manifest(
         "sha256": compute_sha256(on_disk),
         "sizeBytes": len(on_disk),
     }
-    return write_json_atomic(root / "manifest.json", manifest)
+    payload = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    return atomic_write_bytes(root / "manifest.json", payload)
 
 
 def _hash_source_bytes(path_value: str, run_root: Path) -> str:
@@ -615,50 +620,3 @@ def _hash_source_bytes(path_value: str, run_root: Path) -> str:
             EXIT_USAGE,
         )
     return compute_sha256(candidate.read_bytes())
-
-
-def write_bytes_atomic(path_value: str | Path, payload: bytes) -> Path:
-    """Write bytes atomically without newline translation."""
-    path = Path(path_value).expanduser()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    file_handle = tempfile.NamedTemporaryFile(
-        mode="wb",
-        dir=str(path.parent),
-        prefix=path.name,
-        suffix=".tmp",
-        delete=False,
-    )
-    try:
-        with file_handle:
-            file_handle.write(payload)
-        os.replace(file_handle.name, path)
-    except Exception:
-        with contextlib.suppress(FileNotFoundError):
-            os.unlink(file_handle.name)
-        raise
-    return path
-
-
-def write_json_atomic(path_value: str | Path, payload: dict[str, Any]) -> Path:
-    """Write a JSON document atomically to disk."""
-    path = Path(path_value).expanduser()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    payload_text = json.dumps(payload, indent=2, sort_keys=True) + "\n"
-    file_handle = tempfile.NamedTemporaryFile(
-        mode="w",
-        encoding="utf-8",
-        dir=str(path.parent),
-        prefix=path.name,
-        suffix=".tmp",
-        delete=False,
-    )
-    try:
-        with file_handle:
-            file_handle.write(payload_text)
-        os.replace(file_handle.name, path)
-    except Exception:
-        # The temporary file is already gone when replace partially succeeded.
-        with contextlib.suppress(FileNotFoundError):
-            os.unlink(file_handle.name)
-        raise
-    return path

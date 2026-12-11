@@ -1,27 +1,33 @@
 ---
-description: 'Adopter recipe for accessibility evidence composition: inputs, workflow variables, completeness exits, retention, trust anchor, and recomposition'
-ms.date: 2026-09-17
+description: 'Adopter recipe for accessibility evidence composition: inputs, preparation command, completeness exits, retention, trust anchor, and recomposition'
+ms.date: 2026-12-10
 ---
 
 # Evidence composition adoption
 
-This recipe takes an adopter from an inactive workflow template to a first retained evidence bundle, then to deterministic recomposition. It covers what you author, what the harness produces, and what each workflow variable points at.
+This recipe takes an adopter from authored catalogs and runtime results to a retained evidence bundle through `prepare-evidence`, then to deterministic recomposition. It covers what you author, what the harness produces, and where each command input comes from.
 
 Composition is non-attesting. A bundle records what was observed and what remains unproven; it is not a conformance claim, an audit, or an approval.
 
 ## What you author and what the harness produces
 
-| Input                          | Owner                       | Workflow variable              | Example                                                                |
-|--------------------------------|-----------------------------|--------------------------------|------------------------------------------------------------------------|
-| Asset and journey catalog      | You                         | `TARGET_EVIDENCE_ASSETS`       | [asset-journeys.json](examples/evidence/asset-journeys.json)           |
-| Requirement and method catalog | You                         | `TARGET_EVIDENCE_REQUIREMENTS` | [requirement-methods.json](examples/evidence/requirement-methods.json) |
-| Evidence scope                 | You                         | `TARGET_EVIDENCE_SCOPE`        | [evidence-scope.json](examples/evidence/evidence-scope.json)           |
-| Run context                    | Your CI job                 | `TARGET_RUN_CONTEXT`           | [run-context.json](examples/evidence/run-context.json)                 |
-| State proofs                   | Your test run               | `TARGET_STATE_PROOFS`          | [state-proofs.json](examples/evidence/state-proofs.json)               |
-| Evidence source envelope       | The harness or your adapter | `TARGET_EVIDENCE_SOURCE`       | Shape shown below                                                      |
-| Composed bundle                | The harness                 | `TARGET_EVIDENCE_BUNDLE`       | Written by `compose-evidence`                                          |
+| Input                          | Owner              | Preparation input               | Example                                                                                                          |
+|--------------------------------|--------------------|---------------------------------|------------------------------------------------------------------------------------------------------------------|
+| Asset and journey catalog      | You                | `--asset-catalog`               | [asset-journeys.json](examples/evidence/asset-journeys.json)                                                     |
+| Requirement and method catalog | You                | `--requirement-catalog`         | [requirement-methods.json](examples/evidence/requirement-methods.json)                                           |
+| Evidence scope                 | You                | `--scope`                       | [evidence-scope.json](examples/evidence/evidence-scope.json)                                                     |
+| Runtime results                | The harness        | `--run-results`                 | Current `run-all` output                                                                                         |
+| Visual-review summary          | The harness        | `--visual-summary`              | Current `capture-visual-review` output                                                                           |
+| Run context and state proofs   | `prepare-evidence` | Generated under `--output-root` | [run-context.json](examples/evidence/run-context.json), [state-proofs.json](examples/evidence/state-proofs.json) |
+| Composed and retained evidence | `prepare-evidence` | Generated under `--output-root` | Bundle, manifest, report, summary, and retained allowlist                                                        |
 
-Every path is resolved relative to `TARGET_WORKDIR`. The examples are product-neutral placeholders: replace the identifiers, digests, and timestamps with your own. Do not place tracker identifiers, credentials, raw screen-reader speech, restricted transcript paths, or private reviewer identities in any of them. Composition rejects secret-bearing keys recursively and rejects credential-shaped string values.
+All command inputs resolve inside the repository. The output root must be the
+configured accessibility evidence directory. The examples are product-neutral
+placeholders: replace the identifiers, digests, and timestamps with your own.
+Do not place tracker identifiers, credentials, raw screen-reader speech,
+restricted transcript paths, or private reviewer identities in any of them.
+Composition rejects secret-bearing keys recursively and rejects
+credential-shaped string values.
 
 ### Source envelope shape
 
@@ -65,9 +71,13 @@ Every path is resolved relative to `TARGET_WORKDIR`. The examples are product-ne
 
 Every artifact a result depends on needs `path`, `sizeBytes`, and `sha256`. Composition verifies those bytes against `--artifact-root`. An artifact that cannot be verified never carries a PASS.
 
-## Inactive behavior
+## Preparation contract
 
-The template's composition step exits successfully and does nothing until all six required inputs exist. It emits a notice naming the first missing path. This is intentional: a partially configured adopter gets no bundle rather than a misleading one. Add the inputs in any order; composition activates once the last one lands.
+`prepare-evidence` fails closed when a required catalog, runtime result, visual
+manifest, build artifact, or schema input is missing. It writes run context and
+state proofs, composes the bundle, verifies visual artifact bytes, builds the
+validation manifest and schema report, and atomically replaces the retained
+allowlist only after every retained document validates.
 
 ## Completeness exits
 
@@ -80,11 +90,21 @@ The template's composition step exits successfully and does nothing until all si
 | Reviewer-incomplete  | Reviewer evidence is pending or invalid  |
 | Release-incomplete   | Release evidence cannot be claimed       |
 
-Select the level with `--require-completeness automated`, `reviewer`, or `release`. The template requests `automated` only; reviewer and release policy stay with you. Because the bundle is written before the code is returned, a non-zero exit still leaves a diagnosable bundle on disk.
+`prepare-evidence` requests automated completeness. The low-level
+`compose-evidence` command remains available with
+`--require-completeness automated`, `reviewer`, or `release` when an adopter
+needs a different completeness policy. Because the bundle is written before
+the code is returned, a non-zero exit still leaves a diagnosable bundle on
+disk.
 
 ## Validation manifest
 
-After composition, the copied workflow freezes the Git revision and tracked diff, inventories generated and untracked deliverables, writes a digest-backed command result, and invokes `emit-validation-manifest`. The command emits both `accessibility-validation-manifest.json` and `schema-validation-report.json`; staging requires both whenever an evidence bundle exists.
+`prepare-evidence` freezes the Git revision and tracked diff, inventories
+generated deliverables, writes a digest-backed command result, and invokes the
+same validation functions as `emit-validation-manifest`. It emits both
+`accessibility-validation-manifest.json` and
+`schema-validation-report.json`; staging requires both whenever an evidence
+bundle exists.
 
 A completed command needs a retained `resultArtifactDigest`. A skipped or unavailable command needs a reason and cannot support promotion. Manifest currentness compares the source revision, diff digest, generated inventory, and untracked inventory, then requires every command to have passed. A change to any one of those boundaries makes the manifest non-current.
 
@@ -92,14 +112,19 @@ Public accessibility pages must remain capability-based while the manifest is no
 
 ## Artifact retention
 
-The template stages retained evidence into a freshly created directory at `TARGET_EVIDENCE_STAGING` and uploads only that directory. Staging uses a closed allowlist:
+`prepare-evidence` stages retained evidence into a fresh directory beneath the
+output root and atomically replaces the existing retained directory. Staging
+uses a closed allowlist:
 
 * `evidence-bundle.json`
 * `composition-summary.json` (generated; classifies the run `complete` or `incomplete`)
 * `accessibility-validation-manifest.json`
 * `schema-validation-report.json`
 
-Each staged file is schema-validated and passed through the privacy guard. Symlinks, hidden files, and unlisted names are refused. Staging and upload both run on every exit path, so an incomplete composition is still retained for diagnosis.
+Each staged file is schema-validated and passed through the privacy guard.
+Symlinks, invalid directories, hidden files, and unlisted names are refused.
+Automated-incomplete evidence is written for diagnosis but is not promoted into
+the retained allowlist.
 
 ## Reviewer trust anchor
 
@@ -130,8 +155,8 @@ Re-supplying an unchanged supplement that the prior bundle already holds is a no
 
 ## First run checklist
 
-1. Copy the five authored examples into your repository and replace their contents.
-2. Point the `TARGET_*` variables at those paths, relative to `TARGET_WORKDIR`.
-3. Run the workflow. Confirm composition activates and the artifact appears.
+1. Copy the authored catalog and scope examples into your repository and replace their contents.
+2. Produce current `run-all` and `capture-visual-review` outputs.
+3. Run `runtime_a11y prepare-evidence` with the documented inputs and output root.
 4. Read `composition-summary.json` to see whether the run classified as complete or incomplete, and why.
-5. Add the trust anchor when you are ready for reviewer evidence to count.
+5. Add the trust anchor through the low-level recomposition commands when reviewer evidence must count.

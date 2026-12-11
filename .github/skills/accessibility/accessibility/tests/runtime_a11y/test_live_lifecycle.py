@@ -295,10 +295,3 @@ def test_stop_visual_review_server_uses_kill_after_timeout() -> None:
 
     assert process.terminations == 1
     assert process.kills == 1
-
-
-def test_visual_review_server_lease_eq_matches_tuples_and_values() -> None:
-    lease = cli._VisualReviewServerLease(None, False)
-
-    assert lease == (None, False)
-    assert lease != "other"

@@ -29,21 +29,6 @@ _DIGEST = "a" * 64
 _REVISION = "b" * 40
 
 
-def test_workflow_template_validates_evidence_before_replacing_staging() -> None:
-    template = (
-        Path(__file__).resolve().parents[2]
-        / "references"
-        / "ci"
-        / "accessibility-coverage.workflow-template.yml"
-    ).read_text(encoding="utf-8")
-
-    validation = template.index("validate_retained_document")
-    delete = template.index('rm -rf -- "$resolved"')
-    replace = template.index('mv -- "$staging" "$resolved"')
-
-    assert validation < delete < replace
-
-
 @pytest.fixture()
 def inputs() -> dict:
     data = {
@@ -222,6 +207,12 @@ def _run_all_source() -> dict:
         "tool": "runtime_a11y",
         "runAt": "2026-09-16T11:55:00Z",
         "baseUrl": "http://127.0.0.1:3000",
+        "boundTo": {
+            "sourceRevision": _REVISION,
+            "buildDigest": _DIGEST,
+            "configDigest": _DIGEST,
+            "fixtureDigest": _DIGEST,
+        },
         "runs": [{"probeId": "probe-keyboard", "surfaceId": "web", "state": "default"}],
         "results": [
             {
@@ -249,10 +240,32 @@ def _visual_manifest() -> dict:
         "viewport": {"width": 1280, "height": 720},
         "browser": {"name": "chromium", "version": "140"},
         "platform": {"os": "linux", "version": "test"},
+        "boundTo": {
+            "sourceRevision": _REVISION,
+            "buildDigest": _DIGEST,
+            "configDigest": _DIGEST,
+            "fixtureDigest": _DIGEST,
+        },
         "artifacts": {
-            "screenshots": [],
-            "traces": [],
-            "deterministicMeasurements": [],
+            "screenshots": [
+                {"id": "shot", "path": "shot.png", "sha256": _DIGEST, "sizeBytes": 1}
+            ],
+            "traces": [
+                {
+                    "id": "trace",
+                    "path": "trace.zip",
+                    "sha256": _DIGEST,
+                    "sizeBytes": 1,
+                }
+            ],
+            "deterministicMeasurements": [
+                {
+                    "id": "measurements",
+                    "path": "measurements.json",
+                    "sha256": _DIGEST,
+                    "sizeBytes": 1,
+                }
+            ],
             "manifestPayload": {
                 "id": "manifest",
                 "path": "manifest.json",
@@ -421,7 +434,12 @@ def test_given_visual_manifest_v1_when_composed_then_adapter_normalizes_it(
     ) == ("PASS", "runtime_a11y capture-visual-review", "1.0", "complete")
     # The deciding artifact is bound through the canonical contract so it is
     # covered by artifact verification.
-    assert result["artifactIds"] == ["manifestPayload:manifest"]
+    assert result["artifactIds"] == [
+        "deterministicMeasurements:measurements",
+        "manifestPayload:manifest",
+        "screenshots:shot",
+        "traces:trace",
+    ]
     artifact = next(
         item
         for item in bundle["bundleManifest"]["artifacts"]
@@ -458,7 +476,16 @@ def test_given_written_visual_manifest_when_composed_then_artifact_bytes_verify(
             }
         ]
     }
-    [manifest_path] = cli._write_visual_review_manifests(capture, run_root)
+    [manifest_path] = cli._write_visual_review_manifests(
+        capture,
+        run_root,
+        source_binding={
+            "sourceRevision": _REVISION,
+            "buildDigest": _DIGEST,
+            "configDigest": _DIGEST,
+            "fixtureDigest": _DIGEST,
+        },
+    )
     manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
     _configure_single_automated_method(
         inputs, method="runtime-automation", probe="visual-review"
@@ -493,9 +520,38 @@ def test_given_visual_artifact_without_size_when_composed_then_cannot_pass(
 
     # Assert
     assert result["status"] == "CANT_TELL"
-    assert result["artifactIds"] == []
+    assert result["artifactIds"] == [
+        "deterministicMeasurements:measurements",
+        "screenshots:shot",
+        "traces:trace",
+    ]
     assert "manifestPayload:manifest" in result["limitation"]
-    assert bundle["bundleManifest"]["artifacts"] == []
+    assert {item["artifactId"] for item in bundle["bundleManifest"]["artifacts"]} == {
+        "deterministicMeasurements:measurements",
+        "screenshots:shot",
+        "traces:trace",
+    }
+
+
+@pytest.mark.parametrize("kind", ["run-all", "visual"])
+def test_given_producer_source_without_binding_when_composed_then_rejected(
+    inputs: dict, kind: str
+) -> None:
+    if kind == "run-all":
+        _configure_single_automated_method(
+            inputs, method="runtime-automation", probe="probe-keyboard"
+        )
+        source = _run_all_source()
+    else:
+        _configure_single_automated_method(
+            inputs, method="runtime-automation", probe="visual-review"
+        )
+        source = _visual_manifest()
+    del source["boundTo"]
+    inputs["sources"] = [source]
+
+    with pytest.raises(ScriptError, match="missing producer source binding"):
+        compose_evidence(**inputs)
 
 
 def test_given_duplicate_visual_artifact_ids_when_composed_then_fails_closed(

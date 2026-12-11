@@ -5,12 +5,21 @@
 
 from __future__ import annotations
 
+import os
 import re
+import secrets
+import shutil
+import tempfile
+from pathlib import Path
 from typing import Any
 
+from runtime_a11y._atomic import atomic_write_bytes
 from runtime_a11y._errors import EXIT_USAGE, ScriptError
-from runtime_a11y.evidence_bundle._canonical import canonical_digest
-from runtime_a11y.evidence_bundle._validate import validate_document
+from runtime_a11y.evidence_bundle._canonical import canonical_digest, canonical_json
+from runtime_a11y.evidence_bundle._validate import (
+    reject_prohibited_content,
+    validate_document,
+)
 
 _SCHEMA = "validation-manifest.schema.json"
 _REPORT_SCHEMA = "schema-validation-report.schema.json"
@@ -21,6 +30,7 @@ _RETAINED_SCHEMAS = {
     "accessibility-validation-manifest.json": _SCHEMA,
     "schema-validation-report.json": _REPORT_SCHEMA,
 }
+RETAINED_DOCUMENT_NAMES = frozenset(_RETAINED_SCHEMAS)
 _NONCURRENT_CLAIM_PATTERNS = (
     re.compile(r"automated(?: accessibility| wcag [^.]*)? checks pass", re.IGNORECASE),
     re.compile(r"validated by automated accessibility testing", re.IGNORECASE),
@@ -149,6 +159,47 @@ def validate_retained_document(name: str, document: dict[str, Any]) -> None:
     validate_document(document, schema)
     if name == "accessibility-validation-manifest.json":
         verify_validation_manifest(document)
+
+
+def stage_retained_documents(
+    output_root: Path, documents: dict[str, dict[str, Any]]
+) -> Path:
+    """Validate and atomically replace the retained evidence allowlist."""
+    if set(documents) != RETAINED_DOCUMENT_NAMES:
+        raise ScriptError("Retained evidence allowlist mismatch", EXIT_USAGE)
+    target = output_root / "retained"
+    if target.is_symlink() or (target.exists() and not target.is_dir()):
+        raise ScriptError(
+            "Retained evidence target must be a regular directory", EXIT_USAGE
+        )
+    stage = Path(tempfile.mkdtemp(prefix=".retained-stage-", dir=output_root))
+    backup = stage.with_name(f".retained-backup-{secrets.token_hex(8)}")
+    installed = False
+    moved_existing = False
+    try:
+        for name in sorted(RETAINED_DOCUMENT_NAMES):
+            document = documents[name]
+            reject_prohibited_content(document)
+            validate_retained_document(name, document)
+            atomic_write_bytes(stage / name, canonical_json(document).encode("utf-8"))
+        staged = {path.name for path in stage.iterdir()}
+        if staged != RETAINED_DOCUMENT_NAMES:
+            raise ScriptError("Unexpected retained evidence file", EXIT_USAGE)
+        if target.exists():
+            os.replace(target, backup)
+            moved_existing = True
+        os.replace(stage, target)
+        installed = True
+        if moved_existing:
+            shutil.rmtree(backup)
+    finally:
+        if not installed and moved_existing and backup.exists() and not target.exists():
+            os.replace(backup, target)
+        if stage.exists():
+            shutil.rmtree(stage)
+        if installed and backup.exists():
+            shutil.rmtree(backup)
+    return target
 
 
 def manifest_is_current(

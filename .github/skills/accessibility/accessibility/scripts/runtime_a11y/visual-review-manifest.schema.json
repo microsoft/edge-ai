@@ -45,20 +45,34 @@
       },
       "additionalProperties": true
     },
+    "boundTo": {
+      "type": "object",
+      "required": ["sourceRevision", "buildDigest", "configDigest", "fixtureDigest"],
+      "properties": {
+        "sourceRevision": { "type": "string", "minLength": 1 },
+        "buildDigest": { "$ref": "#/$defs/digest" },
+        "configDigest": { "$ref": "#/$defs/digest" },
+        "fixtureDigest": { "$ref": "#/$defs/digest" }
+      },
+      "additionalProperties": false
+    },
     "artifacts": {
       "type": "object",
       "required": ["screenshots", "traces", "deterministicMeasurements", "manifestPayload"],
       "properties": {
         "screenshots": {
           "type": "array",
+          "minItems": 1,
           "items": { "$ref": "#/$defs/artifactEntry" }
         },
         "traces": {
           "type": "array",
+          "minItems": 1,
           "items": { "$ref": "#/$defs/artifactEntry" }
         },
         "deterministicMeasurements": {
           "type": "array",
+          "minItems": 1,
           "items": { "$ref": "#/$defs/artifactEntry" }
         },
         "manifestPayload": { "$ref": "#/$defs/artifactEntry" }
@@ -77,6 +91,7 @@
     }
   },
   "$defs": {
+    "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
     "artifactEntry": {
       "type": "object",
       "required": ["id", "path", "sha256"],

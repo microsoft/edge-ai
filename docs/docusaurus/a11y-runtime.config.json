@@ -195,10 +195,6 @@
       ]
     }
   ],
-  "enforcement": {
-    "tier": "standard",
-    "ratchetSurfaces": []
-  },
   "visualReview": {
     "enabled": true,
     "evidenceRoot": "docs/docusaurus/a11y-output/visual-review",

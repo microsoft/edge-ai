@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import threading
@@ -140,6 +141,89 @@ def test_run_all_with_shorthand_probe_selects_the_canonical_probe(
 
     assert exit_code == cli.EXIT_SUCCESS
     assert executed == ["probe-axe"]
+
+
+def test_given_bind_source_when_run_all_then_output_is_producer_bound(
+    monkeypatch, mocker, tmp_path
+) -> None:
+    binding = {
+        "sourceRevision": "a" * 40,
+        "buildDigest": "b" * 64,
+        "configDigest": "c" * 64,
+        "fixtureDigest": "d" * 64,
+    }
+    mocker.patch.object(cli, "_all_probe_ids", lambda: ["probe-axe"])
+    mocker.patch.object(cli, "_source_binding", return_value=binding)
+    mocker.patch.object(cli, "_run_probe", return_value={"results": []})
+    config_path = tmp_path / "runtime.json"
+    config_path.write_text(
+        json.dumps(
+            {
+                "baseUrl": "http://127.0.0.1:3000",
+                "surfaces": [{"id": "web", "states": [{"state": "default"}]}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    output = tmp_path / "out.json"
+
+    exit_code = cli.main(
+        [
+            "run-all",
+            "--config",
+            str(config_path),
+            "--out",
+            str(output),
+            "--bind-source",
+            "--source-revision",
+            "a" * 40,
+        ]
+    )
+
+    assert exit_code == cli.EXIT_SUCCESS
+    assert json.loads(output.read_text(encoding="utf-8"))["boundTo"] == binding
+
+
+def test_given_source_inputs_when_binding_then_hashes_files_and_fails_closed(
+    monkeypatch, tmp_path
+) -> None:
+    config = tmp_path / "docs/docusaurus/a11y-runtime.config.json"
+    build = config.parent / "build/index.html"
+    fixture = config.parent / "static/accessibility/screen-reader-calibration.html"
+    for path, payload in [
+        (config, b"{}\n"),
+        (build, b"<main>ready</main>\n"),
+        (fixture, b"<html></html>\n"),
+    ]:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(payload)
+    monkeypatch.setattr(cli, "_REPO_ROOT", tmp_path)
+    arguments = SimpleNamespace(
+        bind_source=True,
+        config=config,
+        source_revision="a" * 40,
+    )
+
+    binding = cli._source_binding(arguments)
+
+    assert binding == {
+        "sourceRevision": "a" * 40,
+        "buildDigest": hashlib.sha256(build.read_bytes()).hexdigest(),
+        "configDigest": hashlib.sha256(config.read_bytes()).hexdigest(),
+        "fixtureDigest": hashlib.sha256(fixture.read_bytes()).hexdigest(),
+    }
+    build.unlink()
+    with pytest.raises(ScriptError, match="Unable to build source evidence binding"):
+        cli._source_binding(arguments)
+
+
+def test_given_unavailable_git_when_checking_tracked_state_then_fails_closed(
+    mocker,
+) -> None:
+    mocker.patch.object(cli.subprocess, "run", side_effect=FileNotFoundError)
+
+    with pytest.raises(ScriptError, match="Git tracked state"):
+        cli._git_is_clean()
 
 
 def test_run_uses_bounded_concurrency_and_preserves_scope_order(monkeypatch, mocker):

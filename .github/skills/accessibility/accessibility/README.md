@@ -25,8 +25,8 @@ Included:
   validation-manifest code.
 - The Node Playwright, axe-core, virtual screen-reader, calibration, and visual
   review runners.
-- Runtime tests, design-intent fixtures, accessibility references, and the CI
-  workflow template the vendored code and evidence model require.
+- Runtime tests, design-intent fixtures, accessibility references, and the
+  active CI evidence workflow.
 
 Excluded:
 
@@ -37,8 +37,8 @@ Excluded:
 - The HVE Core `SKILL.md`, `SECURITY.md`, and planner phase references. Edge AI
   uses the HVE Core accessibility authoring agents through the installed
   plugin.
-- Ingest-only modules or references with neither a production consumer nor a
-  test.
+- Ingest-only modules and their dedicated test suites, because no production
+  command consumes them.
 - HVE Core product-only slides, package cards, presentations, and VPAT or
   namespace publication.
 
@@ -63,8 +63,8 @@ Excluded:
   inform but do not decide those criteria.
 - Evidence fields are allowlisted per probe; sensitive text and raw page data
   are omitted or hashed.
-- The workflow template validates a fresh staging directory before replacing
-  the retained evidence directory.
+- The `prepare-evidence` command validates a fresh staging directory before
+  atomically replacing the retained evidence directory.
 - Edge AI's case catalog and binding cover 17 document-site cases. It excludes
   HVE Core presentation cases.
 

@@ -197,6 +197,23 @@ def _argv(name: str, tmp_path: Path) -> list[str]:
             "--out",
             outside_file,
         ],
+        "prepare-evidence": [
+            "prepare-evidence",
+            "--config",
+            config,
+            "--asset-catalog",
+            config,
+            "--requirement-catalog",
+            config,
+            "--scope",
+            config,
+            "--run-results",
+            config,
+            "--visual-summary",
+            config,
+            "--output-root",
+            outside_dir,
+        ],
     }
     return commands[name]
 
@@ -217,6 +234,7 @@ def _argv(name: str, tmp_path: Path) -> list[str]:
         "capture-visual-review-out",
         "run-calibration-run-root",
         "run-calibration-out",
+        "prepare-evidence",
     ],
 )
 def test_given_output_outside_output_root_when_running_then_rejects_before_work(
