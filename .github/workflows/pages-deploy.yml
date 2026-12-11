@@ -250,6 +250,57 @@ jobs:
     outputs:
       page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Validate production environment assurance
+        if: inputs.deploy_environment == 'production'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          environment_file="$RUNNER_TEMP/production.json"
+          policies_file="$RUNNER_TEMP/production-policies.json"
+          if ! gh api \
+            "/repos/$GITHUB_REPOSITORY/environments/production" \
+            > "$environment_file"; then
+            echo '::error::Production environment is unavailable.'
+            exit 1
+          fi
+          if ! jq -e '
+            .name == "production"
+            and .can_admins_bypass == false
+            and .deployment_branch_policy != null
+            and .deployment_branch_policy.protected_branches == false
+            and .deployment_branch_policy.custom_branch_policies == true
+            and any(.protection_rules[];
+              .type == "required_reviewers"
+              and .prevent_self_review == true
+              and ((.reviewers // []) | length > 0)
+            )
+          ' "$environment_file" >/dev/null; then
+            echo '::error::Production environment approval boundary is not protected.'
+            exit 1
+          fi
+          if ! gh api \
+            "/repos/$GITHUB_REPOSITORY/environments/production/deployment-branch-policies?per_page=100" \
+            > "$policies_file"; then
+            echo '::error::Production tag policy is unavailable.'
+            exit 1
+          fi
+          if ! jq -e '
+            (.branch_policies | length) == 2
+            and ([
+              .branch_policies[]
+              | select(.name == "main" and .type == "branch")
+            ] | length) == 1
+            and ([
+              .branch_policies[]
+              | select(.name == "v*" and .type == "tag")
+            ] | length) == 1
+          ' "$policies_file" >/dev/null; then
+            echo '::error::Production environment must allow only main and v* tags.'
+            exit 1
+          fi
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

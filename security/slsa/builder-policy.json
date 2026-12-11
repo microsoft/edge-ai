@@ -8,6 +8,12 @@
     "runnerLabel": "ubuntu-24.04",
     "cacheMode": "none"
   },
+  "platformAssurance": {
+    "document": "security/slsa/platform-assurance.json",
+    "schema": "security/slsa/platform-assurance.schema.json",
+    "status": "owner-evidence-required",
+    "runtimeVerifier": ".github/workflows/slsa-release-producer.yml"
+  },
   "claimPolicy": {
     "target": "repository-wide-consumer-facing",
     "active": false,
@@ -125,5 +131,5 @@
       "productionAllowed": false
     }
   },
-  "openImplementationGates": ["Configure the Release App tag-creation ruleset and immutable tag ruleset.", "Confirm which container and WASM packages are actively consumed.", "Obtain GitHub platform and qualified human assurance evidence before any Level 3 claim."]
+  "openImplementationGates": ["Configure and runtime-verify the Release App tag-creation and immutable tag rulesets.", "Configure and runtime-verify the release-governance and production environments.", "Confirm which container and WASM packages are actively consumed.", "Obtain GitHub platform, Release App custody, registry ownership, and qualified human assurance evidence before any Level 3 claim."]
 }

@@ -4,7 +4,7 @@
   "title": "Edge AI SLSA builder policy",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "repository", "status", "platform", "claimPolicy", "releaseIdentity", "signerFamilies", "externalParameters", "publication", "legacyPaths", "openImplementationGates"],
+  "required": ["schemaVersion", "repository", "status", "platform", "platformAssurance", "claimPolicy", "releaseIdentity", "signerFamilies", "externalParameters", "publication", "legacyPaths", "openImplementationGates"],
   "properties": {
     "schemaVersion": {
       "const": 1
@@ -32,6 +32,25 @@
         },
         "cacheMode": {
           "const": "none"
+        }
+      }
+    },
+    "platformAssurance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document", "schema", "status", "runtimeVerifier"],
+      "properties": {
+        "document": {
+          "const": "security/slsa/platform-assurance.json"
+        },
+        "schema": {
+          "const": "security/slsa/platform-assurance.schema.json"
+        },
+        "status": {
+          "enum": ["mapping-complete", "owner-evidence-required", "verified"]
+        },
+        "runtimeVerifier": {
+          "const": ".github/workflows/slsa-release-producer.yml"
         }
       }
     },

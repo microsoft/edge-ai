@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/microsoft/edge-ai/security/slsa/platform-assurance.schema.json",
+  "title": "Edge AI SLSA platform assurance map",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "repository", "assessment", "controls", "ownerEvidence", "openGates"],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "repository": {
+      "const": "microsoft/edge-ai"
+    },
+    "assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["standard", "target", "status", "claimEnabled", "mappingDate"],
+      "properties": {
+        "standard": {
+          "const": "SLSA Build Track v1.2"
+        },
+        "target": {
+          "const": "Build Level 3"
+        },
+        "status": {
+          "enum": ["mapping-complete", "owner-evidence-required", "verified"]
+        },
+        "claimEnabled": {
+          "const": false
+        },
+        "mappingDate": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "controls": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/control"
+      }
+    },
+    "ownerEvidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/ownerEvidence"
+      }
+    },
+    "openGates": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "$defs": {
+    "control": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "requirement", "enforcement", "owner", "implementationEvidence", "runtimeEvidence", "ownerEvidenceIds"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "requirement": {
+          "type": "string",
+          "minLength": 1
+        },
+        "enforcement": {
+          "enum": ["runtime", "owner-attestation", "runtime-and-owner-attestation"]
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "implementationEvidence": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "runtimeEvidence": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        },
+        "ownerEvidenceIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "source", "expectation"],
+      "properties": {
+        "kind": {
+          "enum": ["github-context", "github-api", "attestation", "repository-policy"]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expectation": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "ownerEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "owner", "status", "requiredEvidence"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": ["required", "satisfied"]
+        },
+        "requiredEvidence": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

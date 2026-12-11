@@ -2,7 +2,7 @@
 title: Protected GitHub Release Workflow
 description: Reference for the GitHub-only Edge AI trusted release producer, signer policy, publication gates, and SLSA evidence boundary
 author: Edge AI Team
-ms.date: 2026-12-10
+ms.date: 2026-12-11
 ms.topic: concept
 keywords:
   - release
@@ -44,6 +44,7 @@ attestation, verification, and publication.
 | Stage                  | Owner                                                        | Result                                                 |
 |------------------------|--------------------------------------------------------------|--------------------------------------------------------|
 | Draft and tag          | `.github/workflows/release-please.yml`                       | Draft release and signed canonical tag                 |
+| Platform assurance     | `security/slsa/platform-assurance.json`                      | Mapped runtime and platform-owner trust evidence       |
 | Package and attest     | Pinned family signers in `security/slsa/builder-policy.json` | Exact subject digests, manifests, and sidecars         |
 | Post-tag orchestration | `.github/workflows/slsa-release-producer.yml`                | One release identity and one publication path          |
 | Release verification   | `.github/workflows/check-binary-integrity.yml`               | Exact release inventory and semantic provenance policy |
@@ -129,12 +130,17 @@ The claim policy remains inactive until:
 
 - Every signer and caller uses a full revision.
 - The Release App and immutable tag rulesets are active and runtime-verified.
+- The governance and production environments satisfy the mapped protection
+  boundary.
 - Every consumer-facing package has authenticated provenance and a consumer
   verifier.
 - The platform-owner trust assessment is approved.
 - A full release rehearsal and qualified human review are complete.
 
 The repository does not claim SLSA Build Level 3 from signed releases alone.
+`security/slsa/platform-assurance.json` maps each runtime control to the
+repository evidence, external GitHub platform assurance, and qualified owner
+evidence still required for a future claim.
 
 ### Included and excluded artifacts
 
@@ -161,25 +167,52 @@ a manual draft-to-published transition.
 
 ## Configure platform controls
 
+### Review the platform assurance map
+
+Review `security/slsa/platform-assurance.json` before changing a release
+control. The map separates fail-closed runtime checks from platform-owner
+evidence and keeps `claimEnabled` set to `false`.
+
+The producer validates the two tag rulesets, both protected environments, the
+hosted-runner context, and the Release App identity before it invokes a signer.
+The mapping also records GitHub platform isolation, Release App key custody,
+registry ownership, and qualified human review as external evidence gates.
+
+### Protect the release governance environment
+
+Create the `release-governance` environment with:
+
+- Administrator bypass disabled.
+- Broad protected-branch deployment disabled.
+- Exactly two custom deployment policies: `main` as a branch and `v*` as a
+  tag.
+- The Release App private key exposed only to the protected workflows that
+  authorize release creation and signing.
+
 ### Protect the production environment
 
 - Require at least one eligible reviewer.
-- Disable administrator bypass.
-- Allow only the protected producer ref/deployment paths required by the
-  release design.
+- Disable self-review and administrator bypass.
+- Disable broad protected-branch deployment.
+- Configure exactly two custom deployment policies: `main` as a branch and
+  `v*` as a tag.
 - Do not expose the Release App private key to build or package steps.
+
+Both `slsa-release-producer.yml` and `pages-deploy.yml` re-read the production
+environment before publication. A missing reviewer rule, enabled administrator
+bypass, or changed deployment policy stops the release or Pages job.
 
 ### Configure tag rulesets
 
-Maintain two tag rulesets:
+Maintain exactly two matching release tag rulesets:
 
-1. A creation-only `v*` ruleset whose sole bypass actor is the Release App.
+1. A creation-only `v*` ruleset whose single bypass actor is the Release App.
 2. An immutable `v*` ruleset with update, deletion, and non-fast-forward rules
    and no bypass.
 
-The producer reads ruleset state at runtime. A repository administrator must
-also review the complete bypass list because metadata-only tokens may not
-reveal every bypass actor.
+The producer reads ruleset and environment state at runtime. A repository
+administrator must also review the complete bypass list and Actions policy
+because metadata-only tokens cannot prove every control-plane permission.
 
 ### Configure registry identity
 
@@ -229,6 +262,11 @@ Successful signature verification is necessary but not sufficient. Consumers
 must also apply the repository's exact subject, source, builder, external
 parameter, predicate, sidecar, and inventory policy.
 
+`slsa-release-producer.yml` now fails before packaging if the mapped rulesets,
+environment protections, hosted-runner context, or Release App identity do not
+match. A passing release run proves the repository runtime controls; it does not
+replace the platform-owner or qualified human assurance recorded in the map.
+
 ## Best Practices
 
 - **Pin trust roots**: Update signer revisions, callers, policy, verification,
@@ -241,6 +279,8 @@ parameter, predicate, sidecar, and inventory policy.
   capability, and attestation jobs must not rebuild subjects.
 - **Retain exact evidence**: Preserve full Sigstore bundles and DSSE sidecars
   for offline consumers.
+- **Preserve the claim boundary**: Update runtime controls, external owner
+  evidence, and the claim policy as separate reviewed decisions.
 
 ## Troubleshooting
 
@@ -294,6 +334,23 @@ release asset.
 - Confirm no existing final reference points to a different digest.
 - Do not fall back to a workstation or ADO credential.
 
+#### Platform assurance failed
+
+**Symptoms**: The producer stops in authorization because a ruleset,
+environment, deployment policy, hosted-runner field, or Release App identity
+does not match the mapping.
+
+**Solutions**:
+
+- Inspect the failed authorization step before invoking a signer or uploading
+  release evidence.
+- Compare the live ruleset and environment state with
+  `security/slsa/platform-assurance.json`.
+- Configure missing repository settings through the normal administrator
+  process; do not relax the producer assertions.
+- Obtain the required platform-owner and human evidence separately before
+  considering a Build Level 3 claim.
+
 ### Debugging Commands
 
 ```bash
@@ -309,6 +366,11 @@ jq '.status, .releaseIdentity, .signerFamilies' \
 # Inspect workflow runner and permission policy
 pwsh ./scripts/security/Test-WorkflowRunner.ps1
 pwsh ./scripts/security/Test-WorkflowPermissions.ps1 -RequireDenyAll
+
+# Inspect mapped platform controls
+gh api repos/microsoft/edge-ai/rulesets?targets=tag
+gh api repos/microsoft/edge-ai/environments/release-governance
+gh api repos/microsoft/edge-ai/environments/production
 
 # Inspect a draft release
 gh release view v1.2.3 \

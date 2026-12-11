@@ -1,0 +1,196 @@
+{
+  "schemaVersion": 1,
+  "repository": "microsoft/edge-ai",
+  "assessment": {
+    "standard": "SLSA Build Track v1.2",
+    "target": "Build Level 3",
+    "status": "owner-evidence-required",
+    "claimEnabled": false,
+    "mappingDate": "2026-12-11"
+  },
+  "controls": [
+    {
+      "id": "release-app-identity",
+      "requirement": "Canonical release tags are created and authorized only by the approved Release App identity.",
+      "enforcement": "runtime-and-owner-attestation",
+      "owner": "repository-release-administrators",
+      "implementationEvidence": [".github/workflows/release-please.yml", ".github/workflows/slsa-release-producer.yml", "security/slsa/builder-policy.json"],
+      "runtimeEvidence": [
+        {
+          "kind": "github-context",
+          "source": "github.actor and github.actor_id",
+          "expectation": "edge-ai-release-please[bot] with the recorded actor ID"
+        },
+        {
+          "kind": "github-context",
+          "source": "actions/create-github-app-token outputs.app-slug",
+          "expectation": "edge-ai-release-please"
+        }
+      ],
+      "ownerEvidenceIds": ["release-app-custody"]
+    },
+    {
+      "id": "release-tag-creation-boundary",
+      "requirement": "Only the Release App can create canonical vMAJOR.MINOR.PATCH tags.",
+      "enforcement": "runtime",
+      "owner": "repository-administrators",
+      "implementationEvidence": [".github/workflows/slsa-release-producer.yml", "security/slsa/builder-policy.json"],
+      "runtimeEvidence": [
+        {
+          "kind": "github-api",
+          "source": "GET /repos/microsoft/edge-ai/rulesets?targets=tag",
+          "expectation": "An active release-tags-creation-by-release-app ruleset has one Release App bypass actor."
+        }
+      ],
+      "ownerEvidenceIds": []
+    },
+    {
+      "id": "release-tag-immutability",
+      "requirement": "Canonical release tags cannot be updated, deleted, or non-fast-forwarded.",
+      "enforcement": "runtime",
+      "owner": "repository-administrators",
+      "implementationEvidence": [".github/workflows/slsa-release-producer.yml", "security/slsa/builder-policy.json"],
+      "runtimeEvidence": [
+        {
+          "kind": "github-api",
+          "source": "GET /repos/microsoft/edge-ai/rulesets?targets=tag",
+          "expectation": "An active release-tags-immutable ruleset has deletion, update, and non-fast-forward rules with no bypass actor."
+        }
+      ],
+      "ownerEvidenceIds": []
+    },
+    {
+      "id": "release-governance-environment",
+      "requirement": "Release authorization jobs run only from the approved main branch and canonical release tag contexts, with administrator bypass disabled.",
+      "enforcement": "runtime",
+      "owner": "repository-administrators",
+      "implementationEvidence": [".github/workflows/release-please.yml", ".github/workflows/slsa-release-producer.yml", ".github/workflows/slsa-release-provenance-signer.yml", ".github/workflows/slsa-application-provenance-signer.yml", ".github/workflows/slsa-wasm-provenance-signer.yml", "security/slsa/builder-policy.json"],
+      "runtimeEvidence": [
+        {
+          "kind": "github-api",
+          "source": "GET /repos/microsoft/edge-ai/environments/release-governance",
+          "expectation": "The environment exists, disables administrator bypass, disables the broad protected-branch rule, and enables custom deployment policies."
+        },
+        {
+          "kind": "github-api",
+          "source": "GET /repos/microsoft/edge-ai/environments/release-governance/deployment-branch-policies",
+          "expectation": "Exactly one main branch policy and one v* tag policy are present."
+        }
+      ],
+      "ownerEvidenceIds": []
+    },
+    {
+      "id": "production-approval-boundary",
+      "requirement": "Publication requires eligible human approval from a non-bypassing production environment limited to main and release tags.",
+      "enforcement": "runtime",
+      "owner": "repository-release-administrators",
+      "implementationEvidence": [".github/workflows/slsa-release-producer.yml", ".github/workflows/slsa-registry-publisher.yml", ".github/workflows/pages-deploy.yml"],
+      "runtimeEvidence": [
+        {
+          "kind": "github-api",
+          "source": "GET /repos/microsoft/edge-ai/environments/production",
+          "expectation": "Required reviewers are configured, self-review and administrator bypass are disabled, the broad protected-branch rule is disabled, and custom policies are enabled."
+        },
+        {
+          "kind": "github-api",
+          "source": "GET /repos/microsoft/edge-ai/environments/production/deployment-branch-policies",
+          "expectation": "Exactly one main branch policy and one v* tag policy are present."
+        }
+      ],
+      "ownerEvidenceIds": []
+    },
+    {
+      "id": "hosted-runner-isolation",
+      "requirement": "Packaging, signing, verification, and publication execute only on ephemeral GitHub-hosted runners with no cache authority.",
+      "enforcement": "runtime-and-owner-attestation",
+      "owner": "github-platform-owners",
+      "implementationEvidence": [".github/workflows/slsa-release-producer.yml", "security/slsa/builder-policy.json", "scripts/security/Test-WorkflowRunner.ps1"],
+      "runtimeEvidence": [
+        {
+          "kind": "github-context",
+          "source": "runner.environment and runner.os",
+          "expectation": "github-hosted Linux execution"
+        },
+        {
+          "kind": "attestation",
+          "source": "Authenticated provenance runner_environment",
+          "expectation": "github-hosted"
+        }
+      ],
+      "ownerEvidenceIds": ["github-platform-isolation"]
+    },
+    {
+      "id": "ephemeral-signing-key-isolation",
+      "requirement": "Attestation signing uses isolated GitHub OIDC identity and no long-lived signing key is exposed to package jobs.",
+      "enforcement": "runtime-and-owner-attestation",
+      "owner": "github-platform-owners-and-security-reviewers",
+      "implementationEvidence": [".github/workflows/slsa-release-provenance-signer.yml", ".github/workflows/slsa-application-provenance-signer.yml", ".github/workflows/slsa-wasm-provenance-signer.yml", "scripts/security/Invoke-SlsaProvenanceVerification.ps1"],
+      "runtimeEvidence": [
+        {
+          "kind": "attestation",
+          "source": "Sigstore certificate identity and OIDC issuer",
+          "expectation": "The approved signer workflow at the pinned digest and token.actions.githubusercontent.com"
+        }
+      ],
+      "ownerEvidenceIds": ["github-platform-isolation"]
+    },
+    {
+      "id": "registry-publication-identity",
+      "requirement": "Registry publication uses the exact staging digest, an approved destination identity, and no application-build credential.",
+      "enforcement": "runtime-and-owner-attestation",
+      "owner": "registry-owners-and-release-administrators",
+      "implementationEvidence": [".github/workflows/slsa-registry-publisher.yml", "security/slsa/artifact-inventory.json", "security/slsa/builder-policy.json"],
+      "runtimeEvidence": [
+        {
+          "kind": "attestation",
+          "source": "Authenticated OCI manifests and publisher comparison",
+          "expectation": "Every final reference resolves to the verified staging digest and approved signer identity."
+        }
+      ],
+      "ownerEvidenceIds": ["registry-ownership"]
+    },
+    {
+      "id": "qualified-claim-review",
+      "requirement": "A successful protected release rehearsal and qualified human review approve the complete platform assurance map before a Level 3 claim is enabled.",
+      "enforcement": "owner-attestation",
+      "owner": "security-and-release-reviewers",
+      "implementationEvidence": ["security/slsa/builder-policy.json", "security/slsa/platform-assurance.json"],
+      "runtimeEvidence": [],
+      "ownerEvidenceIds": ["qualified-human-review"]
+    }
+  ],
+  "ownerEvidence": [
+    {
+      "id": "release-app-custody",
+      "owner": "repository-administrators",
+      "status": "required",
+      "requiredEvidence": "Document the Release App installation scope, private-key custody, rotation owner, and separation from package jobs."
+    },
+    {
+      "id": "github-platform-isolation",
+      "owner": "github-platform-owners",
+      "status": "required",
+      "requiredEvidence": "Provide qualified evidence that GitHub-hosted runner ephemerality, cross-job isolation, OIDC key issuance, and control-plane administration satisfy the Build Level 3 platform boundary."
+    },
+    {
+      "id": "registry-ownership",
+      "owner": "registry-and-application-owners",
+      "status": "required",
+      "requiredEvidence": "Confirm the active GHCR or ACR package inventory, destination ownership, workload consumers, and federated identity scope."
+    },
+    {
+      "id": "qualified-human-review",
+      "owner": "security-and-release-reviewers",
+      "status": "required",
+      "requiredEvidence": "Review a successful protected release rehearsal and approve this mapping before changing the claim policy."
+    }
+  ],
+  "openGates": [
+    "Configure the Release App tag-creation and immutable tag rulesets exactly as mapped.",
+    "Configure the release-governance environment with exact main and v* custom policies and administrator bypass disabled.",
+    "Configure the production environment with eligible reviewers, self-review and administrator bypass disabled, plus exact main and v* custom policies.",
+    "Obtain qualified GitHub platform and Release App custody assurance.",
+    "Confirm active registry ownership and consumer scope.",
+    "Complete a protected release rehearsal and qualified human review before enabling a Build Level 3 claim."
+  ]
+}
