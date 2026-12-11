@@ -1083,8 +1083,7 @@ function Format-CategoryReadme {
 
 #region Main Script Logic
 
-try {
-    Write-Information "Starting catalog generation..." -InformationAction Continue
+if ($MyInvocation.InvocationName -ne '.') { try { Write-Information "Starting catalog generation..." -InformationAction Continue
     Write-Verbose "Learning root: $LearningRoot"
 
     # Resolve paths
@@ -1162,6 +1161,7 @@ try {
     Write-Error "  In function: $($_.InvocationInfo.InvocationName)"
     Write-Error "  Stack trace: $($_.ScriptStackTrace)"
     exit 1
+}
 }
 
 #endregion

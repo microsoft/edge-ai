@@ -151,3 +151,68 @@ async fn write_response(
     stream.shutdown().await?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn config() -> HealthConfig {
+        HealthConfig {
+            bind_addr: "127.0.0.1:0".parse().unwrap(),
+            liveness_path: "/healthz".to_string(),
+            readiness_path: "/readyz".to_string(),
+        }
+    }
+
+    async fn request(method: &str, path: &str) -> String {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.unwrap();
+            handle_connection(stream, Arc::new(config())).await.unwrap();
+        });
+
+        let mut client = TcpStream::connect(address).await.unwrap();
+        client
+            .write_all(format!("{method} {path} HTTP/1.1\r\nhost: test\r\n\r\n").as_bytes())
+            .await
+            .unwrap();
+        let mut response = Vec::new();
+        client.read_to_end(&mut response).await.unwrap();
+        server.await.unwrap();
+        String::from_utf8(response).unwrap()
+    }
+
+    #[tokio::test]
+    async fn serves_liveness_readiness_head_and_error_responses() {
+        assert!(request("GET", "/").await.contains("200 OK\r\n"));
+        assert!(request("GET", "/healthz").await.ends_with("\r\n\r\nok"));
+        assert!(request("GET", "/readyz?full=true")
+            .await
+            .ends_with("\r\n\r\nready"));
+        let head = request("HEAD", "/healthz").await;
+        assert!(head.contains("content-length: 2"));
+        assert!(head.ends_with("\r\n\r\n"));
+        assert!(request("POST", "/healthz").await.contains("405 Method Not Allowed"));
+        assert!(request("GET", "/missing").await.contains("404 Not Found"));
+    }
+
+    #[tokio::test]
+    async fn server_starts_and_shuts_down_without_external_listener() {
+        let server = HealthServer::spawn(config()).await.unwrap();
+        server.shutdown().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn empty_connection_finishes_without_error() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let accept = tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.unwrap();
+            handle_connection(stream, Arc::new(config())).await.unwrap();
+        });
+        let stream = TcpStream::connect(address).await.unwrap();
+        drop(stream);
+        accept.await.unwrap();
+    }
+}

@@ -173,7 +173,7 @@ function Install-YamlModule {
 }
 
 # Initialize YAML module
-Install-YamlModule
+if ($MyInvocation.InvocationName -ne '.') { Install-YamlModule }
 
 # Load kata frontmatter schema
 $Script:KataSchema = $null
@@ -2500,8 +2500,7 @@ tags:
 }
 
 # Main execution - always run when script is executed
-try {
-    if ($Script:FixCommonIssues) {
+if ($MyInvocation.InvocationName -ne '.') { try { if ($Script:FixCommonIssues) {
         # Auto-fix mode - find all individual kata files
         Write-Information "🔧 Running auto-fix mode for individual kata files..." -InformationAction Continue
 
@@ -2536,4 +2535,5 @@ try {
 catch {
     Write-Error "💥 Validation failed with error: $($_.Exception.Message)"
     exit 1
+}
 }

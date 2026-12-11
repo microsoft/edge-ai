@@ -592,8 +592,57 @@ impl InferenceEngine {
 #[cfg(all(test, feature = "onnx-runtime"))]
 mod tests {
     use super::*;
+    use base64::Engine;
+    use image::{ImageBuffer, Rgb};
+    use std::io::Cursor;
 
     const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures");
+
+    async fn identity_engine() -> InferenceEngine {
+        let mut config = InferenceConfig::default();
+        config.models.models_directory = PathBuf::from(FIXTURES);
+        config.models.default_models = None;
+
+        let mut engine = InferenceEngine::new(config).await.unwrap();
+        engine.initialize().await.unwrap();
+        engine
+            .load_model(
+                "identity",
+                &ModelConfig {
+                    model_path: Path::new(FIXTURES)
+                        .join("identity.onnx")
+                        .to_string_lossy()
+                        .to_string(),
+                    model_type: "identity".to_string(),
+                    confidence_threshold: Some(0.0),
+                    preprocessing: Some(serde_json::json!({ "shape": [1, 3, 4, 4] })),
+                    postprocessing: Some(serde_json::json!({ "top_k": 3 })),
+                },
+            )
+            .await
+            .unwrap();
+        engine
+    }
+
+    fn image_request(request_id: &str) -> InferenceRequest {
+        let image = image::DynamicImage::ImageRgb8(ImageBuffer::from_pixel(
+            4,
+            4,
+            Rgb([255, 255, 255]),
+        ));
+        let mut bytes = Cursor::new(Vec::new());
+        image
+            .write_to(&mut bytes, image::ImageOutputFormat::Png)
+            .unwrap();
+
+        InferenceRequest {
+            request_id: request_id.to_string(),
+            model_name: Some("identity".to_string()),
+            input_data: general_purpose::STANDARD.encode(bytes.into_inner()),
+            input_type: "image".to_string(),
+            metadata: HashMap::new(),
+        }
+    }
 
     #[tokio::test]
     async fn startup_path_applies_onnx_runtime_default_session_settings() {
@@ -636,5 +685,115 @@ mod tests {
 
         let status = engine.get_backend_status().await;
         assert!(status.loaded_models.contains(&"identity".to_string()));
+    }
+
+    #[tokio::test]
+    async fn inference_updates_metrics_and_supports_batch_errors() {
+        let mut config = InferenceConfig::default();
+        config.models.models_directory = PathBuf::from(FIXTURES);
+        config.models.default_models = None;
+        config.performance.enable_parallel_processing = false;
+        let mut engine = InferenceEngine::new(config).await.unwrap();
+        engine.initialize().await.unwrap();
+        engine
+            .load_model(
+                "identity",
+                &ModelConfig {
+                    model_path: Path::new(FIXTURES)
+                        .join("identity.onnx")
+                        .to_string_lossy()
+                        .to_string(),
+                    model_type: "identity".to_string(),
+                    confidence_threshold: Some(0.0),
+                    preprocessing: Some(serde_json::json!({ "shape": [1, 3, 4, 4] })),
+                    postprocessing: Some(serde_json::json!({ "top_k": 3 })),
+                },
+            )
+            .await
+            .unwrap();
+
+        let result = engine.infer(image_request("request-1")).await.unwrap();
+        assert_eq!(result.model_name, "identity");
+        assert_eq!(result.predictions.len(), 3);
+        assert_eq!(result.metadata["request_id"], "request-1");
+
+        let metrics = engine.get_metrics().await;
+        assert_eq!(metrics.total_inferences, 1);
+        assert_eq!(metrics.successful_inferences, 1);
+        assert_eq!(metrics.model_usage_count["identity"], 1);
+
+        let results = engine
+            .infer_batch(vec![InferenceRequest {
+                request_id: String::new(),
+                model_name: Some("identity".to_string()),
+                input_data: "not-base64".to_string(),
+                input_type: "image".to_string(),
+                metadata: HashMap::new(),
+            }])
+            .await;
+        assert_eq!(results.len(), 1);
+        assert_eq!(results[0].model_type, "error");
+        assert!(engine.infer_batch(Vec::new()).await.is_empty());
+
+        engine.reset_metrics().await;
+        assert_eq!(engine.get_metrics().await.total_inferences, 0);
+    }
+
+    #[tokio::test]
+    async fn yaml_configuration_loads_identity_model_and_exposes_summary() {
+        let temp = tempfile::tempdir().unwrap();
+        std::fs::copy(
+            Path::new(FIXTURES).join("identity.onnx"),
+            temp.path().join("identity.onnx"),
+        )
+        .unwrap();
+        std::fs::write(
+            temp.path().join("identity.yaml"),
+            r#"
+model:
+  name: "identity-yaml"
+  version: "1"
+  model_type: "image_classification"
+  description: "Identity fixture"
+  path: "identity.onnx"
+  backends: ["onnx"]
+input:
+  shape: [1, 3, 4, 4]
+  dtype: "float32"
+  format: "NCHW"
+  value_range: [0.0, 1.0]
+  input_type: "image"
+output:
+  tensors:
+    - name: "output"
+      shape: [1, 48]
+      dtype: "float32"
+      semantic: "classification"
+  postprocess_type: "classification"
+  confidence_threshold: 0.0
+  max_detections: 3
+preprocessing:
+  resize_strategy: "stretch"
+  target_size: [4, 4]
+postprocessing:
+  postprocess_type: "classification"
+  output_format: "classification"
+"#,
+        )
+        .unwrap();
+
+        let mut engine = identity_engine().await;
+        engine
+            .initialize_yaml_config_system(temp.path().to_path_buf())
+            .unwrap();
+        assert!(engine.list_yaml_models().is_empty());
+        let loaded = engine.load_model_from_yaml("identity.yaml").await.unwrap();
+        assert_eq!(loaded, "identity-yaml");
+
+        let summary = engine.get_model_summary("identity-yaml").unwrap();
+        assert_eq!(summary.input_shape, vec![1, 3, 4, 4]);
+        assert_eq!(summary.output_count, 1);
+        assert_eq!(engine.get_model_summaries().len(), 1);
+        assert!(engine.get_loaded_models().await.contains(&loaded));
     }
 }

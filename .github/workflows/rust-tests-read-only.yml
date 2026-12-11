@@ -3,6 +3,7 @@ name: Rust Tests Read Only
 
 on:  # yamllint disable-line rule:truthy
   workflow_call:
+  workflow_dispatch:
 
 permissions: {}
 

@@ -781,6 +781,7 @@ impl InferenceBackend for OnnxRuntimeBackend {
 mod tests {
     use super::*;
     use crate::backend::OnnxConfig;
+    use image::{ImageBuffer, Rgb};
     use ort::session::builder::GraphOptimizationLevel;
 
     const IDENTITY_MODEL: &str =
@@ -1060,5 +1061,142 @@ mod tests {
         assert_eq!(settings[OPTION_PARALLEL_EXECUTION], "true");
         assert_eq!(settings[OPTION_INTRA_THREADS], "2");
         assert_eq!(settings[OPTION_INTER_THREADS], "default");
+    }
+
+    #[tokio::test]
+    async fn loads_infers_unloads_and_tracks_identity_model_state() {
+        let mut backend = OnnxRuntimeBackend::new();
+        let config = backend_config(OptimizationLevel::All, Some(1), Some(1));
+        backend.initialize(&config).await.unwrap();
+
+        assert!(backend
+            .unload_model("missing")
+            .await
+            .is_err());
+        let mut model_config = identity_model_config();
+        model_config.confidence_threshold = Some(0.0);
+        model_config.postprocessing =
+            Some(serde_json::json!({ "postprocess_type": "classification", "top_k": 3 }));
+        backend
+            .load_model("identity", &model_config)
+            .await
+            .unwrap();
+
+        let image = image::DynamicImage::ImageRgb8(ImageBuffer::from_pixel(
+            4,
+            4,
+            Rgb([255, 255, 255]),
+        ));
+        let result = backend
+            .infer(
+                InferenceInput::Image {
+                    data: image,
+                    metadata: crate::ImageMetadata {
+                        width: 4,
+                        height: 4,
+                        channels: 3,
+                        format: "RGB".to_string(),
+                    },
+                },
+                None,
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(result.model_name, "identity");
+        assert_eq!(result.predictions.len(), 3);
+        assert_eq!(result.confidence, 1.0);
+        assert_eq!(result.metadata["backend"], "onnx-runtime");
+        assert_eq!(backend.get_status().await.total_inferences, 1);
+
+        backend.unload_model("identity").await.unwrap();
+        assert!(backend.get_loaded_models().await.is_empty());
+        assert!(backend
+            .infer(
+                InferenceInput::TimeSeries {
+                    values: vec![1.0],
+                    timestamps: vec![1],
+                    metadata: crate::SensorMetadata {
+                        sensor_type: "temperature".to_string(),
+                        sampling_rate: 1.0,
+                        units: "C".to_string(),
+                    },
+                },
+                Some("identity"),
+            )
+            .await
+            .is_err());
+    }
+
+    #[tokio::test]
+    async fn rejects_uninitialized_and_missing_models_without_real_services() {
+        let mut backend = OnnxRuntimeBackend::new();
+        assert!(matches!(
+            backend
+                .load_model("identity", &identity_model_config())
+                .await,
+            Err(BackendError::BackendNotInitialized(_))
+        ));
+        assert!(backend
+            .infer(
+                InferenceInput::TimeSeries {
+                    values: vec![],
+                    timestamps: vec![],
+                    metadata: crate::SensorMetadata {
+                        sensor_type: "fixture".to_string(),
+                        sampling_rate: 1.0,
+                        units: "unit".to_string(),
+                    },
+                },
+                None,
+            )
+            .await
+            .is_err());
+
+        backend.initialize(&backend_config(OptimizationLevel::All, None, None)).await.unwrap();
+        let missing = ModelConfig {
+            model_path: concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/tests/fixtures/missing.onnx"
+            )
+            .to_string(),
+            model_type: "identity".to_string(),
+            confidence_threshold: None,
+            preprocessing: None,
+            postprocessing: None,
+        };
+        assert!(matches!(
+            backend.load_model("missing", &missing).await,
+            Err(BackendError::ModelLoadFailed(_))
+        ));
+    }
+
+    #[test]
+    fn parses_postprocessing_and_input_shape_fallbacks() {
+        let config = ModelConfig {
+            model_path: IDENTITY_MODEL.to_string(),
+            model_type: "identity".to_string(),
+            confidence_threshold: Some(0.25),
+            preprocessing: Some(serde_json::json!({
+                "target_size": [12, 16],
+            })),
+            postprocessing: Some(serde_json::json!({
+                "postprocess_type": "yolo",
+                "confidence_threshold": 0.75,
+                "nms_threshold": 0.3,
+                "top_k": 7,
+                "class_labels": ["part", "defect"],
+            })),
+        };
+        assert_eq!(
+            OnnxRuntimeBackend::parse_input_shape(&config),
+            vec![1, 3, 12, 16]
+        );
+        let parsed = OnnxRuntimeBackend::parse_postprocessing(&config);
+        assert_eq!(parsed.0, vec!["part", "defect"]);
+        assert_eq!(parsed.1, 0.75);
+        assert_eq!(parsed.2, 0.3);
+        assert_eq!(parsed.3, 7);
+        assert_eq!(parsed.4, "yolo");
     }
 }

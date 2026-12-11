@@ -214,4 +214,26 @@ mod tests {
         let error_topic = router.route_error("ai-inference", "model_load_failed");
         assert_eq!(error_topic, "edge-ai/test/errors/ai-inference/model_load_failed");
     }
+
+    #[test]
+    fn priority_mapping_and_custom_templates_cover_low_and_empty_results() {
+        let router = TopicRouter::new("edge-ai/test/".to_string());
+        let mut result = create_test_result();
+        result.confidence = 0.8;
+        result.predictions[0].confidence = 0.75;
+        assert!(router.route_result(&result).ends_with("/medium"));
+
+        result.confidence = 0.5;
+        result.predictions[0].confidence = 0.5;
+        assert!(router.route_result(&result).ends_with("/low"));
+
+        let mapping = router.get_topic_mapping(&result);
+        assert_eq!(mapping.model_type.as_deref(), Some("vision"));
+        assert_eq!(mapping.priority.as_deref(), Some("low"));
+
+        result.predictions.clear();
+        let empty_topic = router.route_result(&result);
+        assert!(!empty_topic.ends_with("/low"));
+        assert!(router.get_topic_mapping(&result).priority.is_none());
+    }
 }

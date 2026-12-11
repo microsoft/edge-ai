@@ -204,6 +204,12 @@ impl UniversalImagePreprocessor {
 
     /// Process an image according to the configuration
     pub fn process(&self, image: DynamicImage) -> Result<PreprocessedImage, PreprocessingError> {
+        if self.target_size.0 == 0 || self.target_size.1 == 0 {
+            return Err(PreprocessingError::InvalidConfig(
+                "Target dimensions must be greater than zero".to_string()
+            ));
+        }
+
         let original_size = (image.width(), image.height());
 
         // Step 1: Apply resize strategy
@@ -217,11 +223,12 @@ impl UniversalImagePreprocessor {
 
         // Step 4: Apply normalization
         let normalized_tensor = self.apply_normalization(tensor)?;
+        let tensor_shape = normalized_tensor.shape().to_vec();
 
         Ok(PreprocessedImage {
             tensor: normalized_tensor,
             original_size,
-            tensor_shape: vec![1, 3, self.target_size.1 as usize, self.target_size.0 as usize],
+            tensor_shape,
             scale_factors,
             padding,
         })
@@ -321,9 +328,18 @@ impl UniversalImagePreprocessor {
 
                 // Now resize to target
                 let resized = squared.resize_exact(target_w, target_h, image::imageops::FilterType::Lanczos3);
-                let scale = target_w as f32 / max_dim as f32;
+                let scale = (
+                    target_w as f32 / max_dim as f32,
+                    target_h as f32 / max_dim as f32,
+                );
+                let pad_left = pad_w / 2;
+                let pad_top = pad_h / 2;
 
-                Ok((resized, (scale, scale), (pad_w / 2, pad_h / 2, pad_w / 2, pad_h / 2)))
+                Ok((
+                    resized,
+                    scale,
+                    (pad_left, pad_top, pad_w - pad_left, pad_h - pad_top),
+                ))
             },
         }
     }
@@ -410,6 +426,16 @@ impl UniversalImagePreprocessor {
                     };
 
                     let (orig_w, orig_h) = (image.width(), image.height());
+                    if crop_w == 0 || crop_h == 0 {
+                        return Err(PreprocessingError::InvalidConfig(
+                            "Center crop dimensions must be greater than zero".to_string()
+                        ));
+                    }
+                    if crop_w > orig_w || crop_h > orig_h {
+                        return Err(PreprocessingError::InvalidConfig(format!(
+                            "Center crop dimensions {crop_w}x{crop_h} exceed image dimensions {orig_w}x{orig_h}"
+                        )));
+                    }
                     let crop_x = (orig_w - crop_w) / 2;
                     let crop_y = (orig_h - crop_h) / 2;
 
@@ -475,6 +501,13 @@ impl UniversalImagePreprocessor {
             return Err(PreprocessingError::InvalidConfig(
                 format!("Normalization arrays must have {} elements for {} channels",
                     num_channels, num_channels)
+            ));
+        }
+        if self.normalization.mean.iter().any(|value| !value.is_finite())
+            || self.normalization.std.iter().any(|value| !value.is_finite() || *value <= 0.0)
+        {
+            return Err(PreprocessingError::InvalidConfig(
+                "Normalization mean and std values must be finite, and std values must be positive".to_string()
             ));
         }
 

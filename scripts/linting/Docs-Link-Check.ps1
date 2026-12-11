@@ -88,7 +88,7 @@ function Get-MarkdownTarget {
     return ($targets | Sort-Object -Unique)
 }
 
-$scriptRootParent = Split-Path -Path $PSScriptRoot -Parent
+if ($MyInvocation.InvocationName -ne '.') { $scriptRootParent = Split-Path -Path $PSScriptRoot -Parent
 $repoRootPath = Split-Path -Path $scriptRootParent -Parent
 $repoRoot = Resolve-Path -LiteralPath $repoRootPath
 $config = Resolve-Path -LiteralPath $ConfigPath -ErrorAction Stop
@@ -141,4 +141,5 @@ try {
 }
 finally {
     Pop-Location
+}
 }

@@ -10,6 +10,7 @@ use tracing::{debug, warn};
 ///
 /// Acquire a permit via [`InferenceRateLimiter::acquire`] before running inference.
 /// The returned [`InferencePermit`] releases the semaphore slot on drop.
+#[allow(dead_code)]
 pub struct InferenceRateLimiter {
     semaphore: Arc<Semaphore>,
     max_concurrent: usize,
@@ -23,13 +24,14 @@ pub struct InferenceRateLimiter {
 }
 
 /// RAII guard that releases a semaphore permit on drop.
+#[allow(dead_code)]
 pub struct InferencePermit {
     _permit: tokio::sync::OwnedSemaphorePermit,
 }
 
 /// Snapshot of rate-limiter metrics for Prometheus export.
 #[derive(Debug, Clone)]
-#[expect(dead_code)]
+#[allow(dead_code)]
 pub struct RateLimiterMetrics {
     pub dropped_total: u64,
     pub rate_limited_total: u64,
@@ -38,7 +40,7 @@ pub struct RateLimiterMetrics {
     pub queue_capacity: usize,
 }
 
-#[expect(dead_code)]
+#[allow(dead_code)]
 impl InferenceRateLimiter {
     /// Build a new rate limiter.
     ///
@@ -150,5 +152,20 @@ mod tests {
         let p2 = rl.acquire().await;
         assert!(p2.is_none(), "second permit should be dropped");
         assert_eq!(rl.metrics().dropped_total, 1);
+    }
+
+    #[tokio::test]
+    async fn release_updates_concurrent_metrics_and_queue_configuration() {
+        let rl = InferenceRateLimiter::new(1, 0.0, 7, false);
+        let permit = rl.acquire().await.unwrap();
+        let active = rl.metrics();
+        assert_eq!(active.concurrent_active, 1);
+        assert_eq!(active.max_concurrent, 1);
+        assert_eq!(active.queue_capacity, 7);
+        assert_eq!(rl.queue_capacity(), 7);
+        assert!(!rl.is_drop_on_backpressure());
+
+        drop(permit);
+        assert_eq!(rl.metrics().concurrent_active, 0);
     }
 }

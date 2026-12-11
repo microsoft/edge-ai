@@ -230,8 +230,7 @@ function Test-CategoryReadme {
 }
 
 # Main validation logic
-try {
-    Write-Host "`n=== Validating Catalog Consistency ===`n" -ForegroundColor Cyan
+if ($MyInvocation.InvocationName -ne '.') { try { Write-Host "`n=== Validating Catalog Consistency ===`n" -ForegroundColor Cyan
 
     $katasDir = Join-Path $LearningRoot "katas"
     $categories = Get-ChildItem -Path $katasDir -Directory
@@ -294,4 +293,5 @@ try {
 } catch {
     Write-Error "Validation failed: $($_.Exception.Message)"
     exit 1
+}
 }

@@ -737,7 +737,58 @@ async fn process_image_file(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ai_edge_inference_crate::{BackendType, DeviceType};
+    use ai_edge_inference_crate::{BackendType, DeviceType, ModelConfig};
+    use image::{ImageBuffer, Rgb};
+    use std::io::Cursor;
+
+    async fn engine_with_model(load_model: bool) -> Arc<InferenceEngine> {
+        let fixture_dir = std::path::PathBuf::from(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../ai-edge-inference-crate/tests/fixtures"
+        ));
+        let mut config = ai_edge_inference_crate::InferenceConfig::default();
+        config.models.models_directory = fixture_dir.clone();
+        config.models.default_models = None;
+        let mut engine = InferenceEngine::new(config).await.unwrap();
+        engine.initialize().await.unwrap();
+
+        if load_model {
+            engine
+                .load_model(
+                    "default",
+                    &ModelConfig {
+                        model_path: fixture_dir
+                            .join("identity.onnx")
+                            .to_string_lossy()
+                            .to_string(),
+                        model_type: "identity".to_string(),
+                        confidence_threshold: Some(0.0),
+                        preprocessing: Some(serde_json::json!({ "shape": [1, 3, 4, 4] })),
+                        postprocessing: Some(serde_json::json!({
+                            "postprocess_type": "classification",
+                            "top_k": 3
+                        })),
+                    },
+                )
+                .await
+                .unwrap();
+        }
+
+        Arc::new(engine)
+    }
+
+    fn png_bytes() -> Vec<u8> {
+        let image = image::DynamicImage::ImageRgb8(ImageBuffer::from_pixel(
+            4,
+            4,
+            Rgb([255, 255, 255]),
+        ));
+        let mut bytes = Cursor::new(Vec::new());
+        image
+            .write_to(&mut bytes, image::ImageOutputFormat::Png)
+            .unwrap();
+        bytes.into_inner()
+    }
 
     fn status(initialized: bool, loaded_models: &[&str]) -> BackendStatus {
         BackendStatus {
@@ -791,5 +842,111 @@ mod tests {
             startup_status(Some(&[("identity", "identity.onnx")])).await,
             warp::http::StatusCode::OK
         );
+    }
+
+    #[tokio::test]
+    async fn health_handlers_report_readiness_and_component_state() {
+        let unready = engine_with_model(false).await;
+        assert_eq!(
+            warp::Reply::into_response(
+                handle_readiness_check_simple(Arc::clone(&unready), 0)
+                    .await
+                    .unwrap()
+            )
+            .status(),
+            warp::http::StatusCode::SERVICE_UNAVAILABLE
+        );
+
+        let ready = engine_with_model(true).await;
+        assert_eq!(
+            warp::Reply::into_response(
+                handle_readiness_check_simple(Arc::clone(&ready), 0)
+                    .await
+                    .unwrap()
+            )
+            .status(),
+            warp::http::StatusCode::OK
+        );
+        assert_eq!(
+            warp::Reply::into_response(
+                handle_simple_health_simple(Arc::clone(&ready), 0)
+                    .await
+                    .unwrap()
+            )
+            .status(),
+            warp::http::StatusCode::OK
+        );
+        assert_eq!(
+            warp::Reply::into_response(
+                handle_detailed_health_simple(ready, 0)
+                    .await
+                    .unwrap()
+            )
+            .status(),
+            warp::http::StatusCode::OK
+        );
+    }
+
+    #[tokio::test]
+    async fn model_registry_and_inference_endpoints_use_loaded_identity_model() {
+        let engine = engine_with_model(true).await;
+        assert_eq!(
+            warp::Reply::into_response(
+                HealthService::get_models(Arc::clone(&engine))
+                    .await
+                    .unwrap()
+            )
+            .status(),
+            warp::http::StatusCode::OK
+        );
+        assert_eq!(
+            warp::Reply::into_response(
+                HealthService::get_model_detail("default".to_string(), Arc::clone(&engine))
+                    .await
+                    .unwrap()
+            )
+            .status(),
+            warp::http::StatusCode::OK
+        );
+        assert_eq!(
+            warp::Reply::into_response(
+                HealthService::get_model_detail("missing".to_string(), Arc::clone(&engine))
+                    .await
+                    .unwrap()
+            )
+            .status(),
+            warp::http::StatusCode::NOT_FOUND
+        );
+
+        assert_eq!(
+            warp::Reply::into_response(
+                handle_test_inference(Arc::clone(&engine), Bytes::from_static(b"not-image"))
+                    .await
+                    .unwrap()
+            )
+            .status(),
+            warp::http::StatusCode::BAD_REQUEST
+        );
+        assert_eq!(
+            warp::Reply::into_response(
+                handle_test_inference(Arc::clone(&engine), Bytes::from(png_bytes()))
+                    .await
+                    .unwrap()
+            )
+            .status(),
+            warp::http::StatusCode::OK
+        );
+    }
+
+    #[tokio::test]
+    async fn file_processing_reuses_identity_model_without_http_listener() {
+        let temp = tempfile::tempdir().unwrap();
+        let image_path = temp.path().join("frame.png");
+        std::fs::write(&image_path, png_bytes()).unwrap();
+
+        let engine = engine_with_model(true).await;
+        let result = process_image_file(&image_path, &engine).await.unwrap();
+        assert_eq!(result["model_name"], "default");
+        assert!(!result["predictions"].as_array().unwrap().is_empty());
     }
 }

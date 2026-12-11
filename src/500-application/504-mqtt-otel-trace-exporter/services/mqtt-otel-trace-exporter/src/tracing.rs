@@ -108,3 +108,39 @@ fn sampler_from_ratio(ratio: f64) -> Sampler {
         r => Sampler::TraceIdRatioBased(r),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sampling_ratios_map_to_bounded_sampler_variants() {
+        assert!(matches!(sampler_from_ratio(-1.0), Sampler::AlwaysOff));
+        assert!(matches!(sampler_from_ratio(0.0), Sampler::AlwaysOff));
+        assert!(matches!(
+            sampler_from_ratio(0.25),
+            Sampler::TraceIdRatioBased(_)
+        ));
+        assert!(matches!(sampler_from_ratio(1.0), Sampler::AlwaysOn));
+        assert!(matches!(sampler_from_ratio(2.0), Sampler::AlwaysOn));
+    }
+
+    #[tokio::test]
+    async fn initializes_and_shuts_down_without_exporter() {
+        let config = TelemetryConfig {
+            collector_endpoint: None,
+            service_name: "fixture".to_string(),
+            service_namespace: "tests".to_string(),
+            service_instance_id: "instance".to_string(),
+            sampling_ratio: 1.0,
+            max_export_batch_size: 1,
+            max_queue_size: 2,
+            scheduled_delay_millis: 10,
+            export_timeout_millis: 10,
+        };
+
+        let guard = init(&config).await.unwrap();
+        let _tracer = tracer();
+        guard.shutdown().await.unwrap();
+    }
+}

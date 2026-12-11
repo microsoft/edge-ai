@@ -89,8 +89,7 @@ $PSDefaultParameterValues['*:ErrorAction'] = 'Stop'
 $script:QuietMode = [bool]$Quiet
 
 # Initialize result tracking
-$script:ScanResults = @()
-$script:VulnerabilityCount = @{
+$script:ScanResults = @(); $script:VulnerabilityCount = @{
     critical   = 0
     high       = 0
     medium     = 0
@@ -658,10 +657,10 @@ function Invoke-GrypeScan {
     # downstream Join-Path cannot create unintended subdirectories, and prefix the
     # base name with 'grype-' to match the Get-GrypeScanResult reader contract in
     # Invoke-SecurityGate.ps1 (issue #362).
-    $timestamp = Get-Date -Format 'yyyyMMdd-HHmmss'
     $safeImage = ($ImageName -replace '[\\/:]', '_').Trim('_')
     $safeTag = ($ImageTag -replace '[\\/:]', '_').Trim('_')
-    $reportBaseName = "grype-${safeImage}-${safeTag}-${timestamp}"
+    $reportIdentity = [guid]::NewGuid().ToString('N')
+    $reportBaseName = "grype-${safeImage}-${safeTag}-${reportIdentity}"
     $sarifReport = Join-Path $OutputPath "${reportBaseName}.sarif"
     $jsonReport = Join-Path $OutputPath "${reportBaseName}.json"
     $tableReport = Join-Path $OutputPath "${reportBaseName}.txt"
@@ -958,118 +957,119 @@ function Get-SecurityOutput {
 # Main script execution
 ####
 
-try {
-    Write-SecurityLog "Starting container security scan" -VerboseLogging:$VerboseLogging
+if ($MyInvocation.InvocationName -ne '.') {
+    try { Write-SecurityLog "Starting container security scan" -VerboseLogging:$VerboseLogging
 
-    # Validate inputs and dependencies
-    Test-SecurityParameter -ImageName $ImageName -ImageTag $ImageTag -OutputPath $OutputPath -VerboseLogging:$VerboseLogging
-    Test-SecurityDependency -VerboseLogging:$VerboseLogging
+        # Validate inputs and dependencies
+        Test-SecurityParameter -ImageName $ImageName -ImageTag $ImageTag -OutputPath $OutputPath -VerboseLogging:$VerboseLogging
+        Test-SecurityDependency -VerboseLogging:$VerboseLogging
 
-    # Initialize output directory
-    Initialize-SecurityReportDirectory -OutputPath $OutputPath -DryRun:$DryRun -VerboseLogging:$VerboseLogging
+        # Initialize output directory
+        Initialize-SecurityReportDirectory -OutputPath $OutputPath -DryRun:$DryRun -VerboseLogging:$VerboseLogging
 
-    # Build full image name
-    $fullImageName = Get-FullImageName -Registry $Registry -ImageName $ImageName -ImageTag $ImageTag -VerboseLogging:$VerboseLogging
+        # Build full image name
+        $fullImageName = Get-FullImageName -Registry $Registry -ImageName $ImageName -ImageTag $ImageTag -VerboseLogging:$VerboseLogging
 
-    # Skip ROS2 rolling tag images that cannot be pinned
-    if ($Ros2ImageExclusionPatterns.Count -gt 0) {
-        $skipRos2Image = Test-Ros2ImageExclusion -Patterns $Ros2ImageExclusionPatterns -ImageName $ImageName -FullImageName $fullImageName -VerboseLogging:$VerboseLogging
-        if ($skipRos2Image) {
-            Write-SecurityInfo "Skipping ROS2 rolling-tag image: $fullImageName"
+        # Skip ROS2 rolling tag images that cannot be pinned
+        if ($Ros2ImageExclusionPatterns.Count -gt 0) {
+            $skipRos2Image = Test-Ros2ImageExclusion -Patterns $Ros2ImageExclusionPatterns -ImageName $ImageName -FullImageName $fullImageName -VerboseLogging:$VerboseLogging
+            if ($skipRos2Image) {
+                Write-SecurityInfo "Skipping ROS2 rolling-tag image: $fullImageName"
 
-            # Return success JSON with skipped status instead of silent exit
-            $skippedSummary = @{
-                success          = $true
-                skipped          = $true
-                skipReason       = "ROS2 rolling-tag image excluded from scanning"
-                image            = $fullImageName
-                vulnerabilities  = @{
-                    critical   = 0
-                    high       = 0
-                    medium     = 0
-                    low        = 0
-                    negligible = 0
-                    unknown    = 0
+                # Return success JSON with skipped status instead of silent exit
+                $skippedSummary = @{
+                    success          = $true
+                    skipped          = $true
+                    skipReason       = "ROS2 rolling-tag image excluded from scanning"
+                    image            = $fullImageName
+                    vulnerabilities  = @{
+                        critical   = 0
+                        high       = 0
+                        medium     = 0
+                        low        = 0
+                        negligible = 0
+                        unknown    = 0
+                    }
+                    thresholdPassed  = $true
+                    thresholdReasons = @()
                 }
-                thresholdPassed  = $true
-                thresholdReasons = @()
-            }
 
-            # Output JSON for caller to parse
-            Write-Output ($skippedSummary | ConvertTo-Json -Depth 10 -Compress)
+                # Output JSON for caller to parse
+                Write-Output ($skippedSummary | ConvertTo-Json -Depth 10 -Compress)
+                exit 0
+            }
+        }
+
+        # Verify image exists
+        $imageAvailable = Test-ImageAvailability -FullImageName $fullImageName -ImageName $ImageName -ImageTag $ImageTag -Registry $Registry -DryRun:$DryRun -VerboseLogging:$VerboseLogging
+        if (-not $imageAvailable) {
+            Write-SecurityError "Image not available for scanning: $fullImageName"
+        }
+
+        # Perform security scan
+        $scanResult = Invoke-GrypeScan -FullImageName $fullImageName -ImageName $ImageName -ImageTag $ImageTag -OutputPath $OutputPath -ScanTimeout $ScanTimeout -DryRun:$DryRun -VerboseLogging:$VerboseLogging
+
+        # Generate summary
+        $summary = Get-SecuritySummary -ScanResult $scanResult -FullImageName $fullImageName -ImageName $ImageName -ImageTag $ImageTag -Registry $Registry -FailOnSeverity $FailOnSeverity -VerboseLogging:$VerboseLogging
+
+        # Check security threshold
+        $thresholdPassed = Test-SecurityThreshold -VulnerabilityCounts $scanResult.vulnerabilities -FailOnSeverity $FailOnSeverity -VerboseLogging:$VerboseLogging
+        $summary.thresholdPassed = $thresholdPassed
+        $summary.thresholdReasons = $script:ThresholdFailureReasons
+
+        # Generate and output final results
+        $jsonOutput = Get-SecurityOutput -Summary $summary -FailOnSeverity $FailOnSeverity -VerboseLogging:$VerboseLogging
+
+        # Write JSON to output stream for caller to parse
+        Write-Output $jsonOutput
+
+        # Exit with appropriate code
+        if ($scanResult.success -and $thresholdPassed) {
+            Write-SecurityLog "Security scan completed successfully" -VerboseLogging:$VerboseLogging
             exit 0
         }
+        else {
+            Write-SecurityLog "Security scan failed or threshold exceeded" -VerboseLogging:$VerboseLogging
+            exit 1
+        }
     }
+    catch {
+        # Extract clean error message
+        $errorMessage = if ($_.Exception.Message) {
+            $_.Exception.Message
+        }
+        else {
+            $_.ToString()
+        }
 
-    # Verify image exists
-    $imageAvailable = Test-ImageAvailability -FullImageName $fullImageName -ImageName $ImageName -ImageTag $ImageTag -Registry $Registry -DryRun:$DryRun -VerboseLogging:$VerboseLogging
-    if (-not $imageAvailable) {
-        Write-SecurityError "Image not available for scanning: $fullImageName"
-    }
+        # Remove redundant "[ SECURITY ]:" prefix if present
+        $errorMessage = $errorMessage -replace '^\s*\[\s*SECURITY\s*\]\s*:\s*', ''
 
-    # Perform security scan
-    $scanResult = Invoke-GrypeScan -FullImageName $fullImageName -ImageName $ImageName -ImageTag $ImageTag -OutputPath $OutputPath -ScanTimeout $ScanTimeout -DryRun:$DryRun -VerboseLogging:$VerboseLogging
+        # Build error response JSON
+        $fullImageName = if ($Registry -ne "local") { "$Registry/$ImageName`:$ImageTag" } else { "$ImageName`:$ImageTag" }
+        $errorSummary = @{
+            success          = $false
+            error            = "Security scan failed: $errorMessage"
+            image            = $fullImageName
+            vulnerabilities  = @{
+                critical   = 0
+                high       = 0
+                medium     = 0
+                low        = 0
+                negligible = 0
+                unknown    = 0
+            }
+            thresholdPassed  = $false
+            thresholdReasons = @("Scanner execution failed: $errorMessage")
+        }
 
-    # Generate summary
-    $summary = Get-SecuritySummary -ScanResult $scanResult -FullImageName $fullImageName -ImageName $ImageName -ImageTag $ImageTag -Registry $Registry -FailOnSeverity $FailOnSeverity -VerboseLogging:$VerboseLogging
+        # Output JSON for caller to parse
+        Write-Output ($errorSummary | ConvertTo-Json -Depth 10 -Compress)
 
-    # Check security threshold
-    $thresholdPassed = Test-SecurityThreshold -VulnerabilityCounts $scanResult.vulnerabilities -FailOnSeverity $FailOnSeverity -VerboseLogging:$VerboseLogging
-    $summary.thresholdPassed = $thresholdPassed
-    $summary.thresholdReasons = $script:ThresholdFailureReasons
-
-    # Generate and output final results
-    $jsonOutput = Get-SecurityOutput -Summary $summary -FailOnSeverity $FailOnSeverity -VerboseLogging:$VerboseLogging
-
-    # Write JSON to output stream for caller to parse
-    Write-Output $jsonOutput
-
-    # Exit with appropriate code
-    if ($scanResult.success -and $thresholdPassed) {
-        Write-SecurityLog "Security scan completed successfully" -VerboseLogging:$VerboseLogging
-        exit 0
-    }
-    else {
-        Write-SecurityLog "Security scan failed or threshold exceeded" -VerboseLogging:$VerboseLogging
+        # Log error if not in quiet mode
+        if (-not $script:QuietMode) {
+            Write-Error "[ SECURITY ]: Security scan failed: $errorMessage" -ErrorAction Continue
+        }
         exit 1
     }
-}
-catch {
-    # Extract clean error message
-    $errorMessage = if ($_.Exception.Message) {
-        $_.Exception.Message
-    }
-    else {
-        $_.ToString()
-    }
-
-    # Remove redundant "[ SECURITY ]:" prefix if present
-    $errorMessage = $errorMessage -replace '^\s*\[\s*SECURITY\s*\]\s*:\s*', ''
-
-    # Build error response JSON
-    $fullImageName = if ($Registry -ne "local") { "$Registry/$ImageName`:$ImageTag" } else { "$ImageName`:$ImageTag" }
-    $errorSummary = @{
-        success          = $false
-        error            = "Security scan failed: $errorMessage"
-        image            = $fullImageName
-        vulnerabilities  = @{
-            critical   = 0
-            high       = 0
-            medium     = 0
-            low        = 0
-            negligible = 0
-            unknown    = 0
-        }
-        thresholdPassed  = $false
-        thresholdReasons = @("Scanner execution failed: $errorMessage")
-    }
-
-    # Output JSON for caller to parse
-    Write-Output ($errorSummary | ConvertTo-Json -Depth 10 -Compress)
-
-    # Log error if not in quiet mode
-    if (-not $script:QuietMode) {
-        Write-Error "[ SECURITY ]: Security scan failed: $errorMessage" -ErrorAction Continue
-    }
-    exit 1
 }

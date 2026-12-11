@@ -281,7 +281,7 @@ function Get-ActionReference {
     )
 
     # Match GitHub Actions usage patterns with uses: keyword
-    $actionPattern = '(?m)^\s*uses:\s*([^\s@]+@[^\s]+)'
+    $actionPattern = '(?m)^\s*(?:-\s*)?uses:\s*([^\s@]+@[^\s]+)'
     $actionMatches = [regex]::Matches($WorkflowContent, $actionPattern)
 
     $actions = @()
@@ -565,11 +565,7 @@ function Set-ContentPreservePermission {
     $OriginalMode = $null
     if (Test-Path $Path) {
         try {
-            # Get file mode using ls -la (cross-platform)
-            $lsOutput = & ls -la $Path 2>$null
-            if ($LASTEXITCODE -eq 0 -and $lsOutput -match '^([drwx-]+)') {
-                $OriginalMode = $Matches[1]
-            }
+            $OriginalMode = (Get-Item -LiteralPath $Path -ErrorAction Stop).Mode
         }
         catch {
             Write-SecurityLog "Warning: Could not determine original file permissions for $Path" -Level 'Warning'
@@ -599,8 +595,7 @@ function Set-ContentPreservePermission {
 }
 
 # Main execution
-try {
-    if ($UpdateStale) {
+if ($MyInvocation.InvocationName -ne '.') { try { if ($UpdateStale) {
         Write-SecurityLog "Starting GitHub Actions SHA update process (updating stale pins)..." -Level 'Info'
     }
     else {
@@ -692,4 +687,5 @@ try {
 catch {
     Write-SecurityLog "Critical error in SHA pinning process: $($_.Exception.Message)" -Level 'Error'
     exit 1
+}
 }

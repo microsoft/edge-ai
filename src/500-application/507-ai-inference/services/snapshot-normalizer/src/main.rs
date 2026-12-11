@@ -326,4 +326,24 @@ mod tests {
         assert_eq!(delays.iter().max(), Some(&MAX_RETRY_DELAY));
         assert_eq!(next_retry_delay(MAX_RETRY_DELAY), MAX_RETRY_DELAY);
     }
+
+    #[tokio::test]
+    async fn counter_reporting_covers_core_and_adapter_snapshots_without_io() {
+        let counters = Arc::new(Counters::default());
+        let adapter = Arc::new(AdapterCounters::default());
+        counters.received.store(4, Ordering::Relaxed);
+        counters.accepted.store(2, Ordering::Relaxed);
+        counters.duplicate.store(1, Ordering::Relaxed);
+        adapter.published.store(2, Ordering::Relaxed);
+        adapter.unkeyed.store(1, Ordering::Relaxed);
+        adapter.publish_failed.store(1, Ordering::Relaxed);
+
+        report(&counters, &adapter, "fixture counters");
+        let completed = tokio::time::timeout(
+            Duration::from_millis(10),
+            log_counters(Duration::from_millis(1), counters, adapter),
+        )
+        .await;
+        assert!(completed.is_err());
+    }
 }
