@@ -1,0 +1,477 @@
+---
+name: SLSA Registry Publisher
+
+on:
+  workflow_call:
+    inputs:
+      source-ref:
+        description: Immutable source commit from the protected tag event
+        required: true
+        type: string
+      release-tag:
+        description: Canonical release tag
+        required: true
+        type: string
+      version:
+        description: Canonical release version
+        required: true
+        type: string
+      application-signer-sha:
+        description: Approved application signer workflow revision
+        required: true
+        type: string
+      wasm-signer-sha:
+        description: Approved WASM signer workflow revision
+        required: true
+        type: string
+    secrets:
+      AZURE_CLIENT_ID:
+        description: Federated Azure client ID used only for ACR promotion
+        required: false
+      AZURE_TENANT_ID:
+        description: Azure tenant ID used only for ACR promotion
+        required: false
+      AZURE_SUBSCRIPTION_ID:
+        description: Azure subscription ID used only for ACR promotion
+        required: false
+permissions: {}
+
+concurrency:
+  group: slsa-registry-publisher-${{ inputs.release-tag }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify OCI Release Evidence
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      attestations: read
+    steps:
+      - name: Checkout immutable source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.source-ref }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Setup ORAS
+        uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+        with:
+          version: 1.4.0
+
+      - name: Download attested application evidence
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: application-evidence-attested
+          path: application-evidence
+          digest-mismatch: error
+
+      - name: Download attested WASM evidence
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wasm-evidence-attested
+          path: wasm-evidence
+          digest-mismatch: error
+
+      - name: Verify OCI subjects and provenance sidecars
+        shell: bash
+        env:
+          APPLICATION_SIGNER_SHA: ${{ inputs.application-signer-sha }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release-tag }}
+          REPOSITORY: ${{ github.repository }}
+          SOURCE_SHA: ${{ inputs.source-ref }}
+          VERSION: ${{ inputs.version }}
+          WASM_SIGNER_SHA: ${{ inputs.wasm-signer-sha }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ \
+            || ! "$APPLICATION_SIGNER_SHA" =~ ^[0-9a-f]{40}$ \
+            || ! "$WASM_SIGNER_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo '::error::Expected source and signer digests are invalid.'
+            exit 1
+          fi
+
+          promotion_json='[]'
+          selected_registry=''
+          producer_workflow=''
+          for family in application-containers wasm-oci; do
+            case "$family" in
+              application-containers)
+                directory='application-evidence'
+                expected_signer_sha="$APPLICATION_SIGNER_SHA"
+                policy_family='application-containers'
+                ;;
+              wasm-oci)
+                directory='wasm-evidence'
+                expected_signer_sha="$WASM_SIGNER_SHA"
+                policy_family='wasm-oci'
+                ;;
+            esac
+
+            signer_workflow=$(jq -er \
+              --arg family "$policy_family" \
+              '.signerFamilies[]
+              | select(.id == $family)
+              | .workflow
+              | select(type == "string")' \
+              security/slsa/builder-policy.json)
+            policy_signer_sha=$(jq -er \
+              --arg family "$policy_family" \
+              '.signerFamilies[]
+              | select(.id == $family)
+              | .revision
+              | select(type == "string" and test("^[0-9a-f]{40}$"))' \
+              security/slsa/builder-policy.json)
+            if [[ "$expected_signer_sha" != "$policy_signer_sha" ]]; then
+              echo "::error::$policy_family signer revision differs from the trust policy."
+              exit 1
+            fi
+            if [[ -z "$producer_workflow" ]]; then
+              producer_workflow=$(jq -er \
+                '.releaseIdentity.producerWorkflow
+                | select(type == "string")' \
+                security/slsa/builder-policy.json)
+            fi
+
+            manifest="$directory/manifest.json"
+            family_registry=$(jq -er \
+              '.externalParameters.registry
+              | select(
+                  . == "ghcr.io/microsoft/edge-ai"
+                  or test("^[a-z0-9][a-z0-9-]*[.]azurecr[.]io$")
+                )' "$manifest")
+            if [[ -n "$selected_registry" && "$family_registry" != "$selected_registry" ]]; then
+              echo '::error::Application and WASM evidence name different final registries.'
+              exit 1
+            fi
+            selected_registry="$family_registry"
+            if [[ "$family" == 'application-containers' ]]; then
+              expected_references=$(
+                jq -c \
+                  --arg registry "$family_registry" \
+                  --arg version "$VERSION" '
+                    [
+                      .artifactFamilies[]
+                      | select(.id == "application-containers")
+                      | .outputs[].name
+                    ]
+                    | map($registry + "/" + . + ":" + $version)
+                    | sort
+                  ' security/slsa/artifact-inventory.json
+              )
+            else
+              expected_references=$(
+                jq -c \
+                  --arg registry "$family_registry" \
+                  --arg version "$VERSION" '
+                    [
+                      .artifactFamilies[]
+                      | select(.id | startswith("wasm-operators-"))
+                      | .outputs[].name
+                    ]
+                    | map($registry + "/" + . + ":" + $version)
+                    | sort
+                  ' security/slsa/artifact-inventory.json
+              )
+            fi
+            if ! jq -e \
+              --arg sourceSha "$SOURCE_SHA" \
+              --arg releaseTag "$RELEASE_TAG" \
+              --arg version "$VERSION" \
+              --arg family "$family" \
+              --arg workflow "$signer_workflow" \
+              --arg registry "$family_registry" \
+              --arg signerRevision "$expected_signer_sha" '
+                type == "object"
+                and .schemaVersion == 1
+                and .repository == "microsoft/edge-ai"
+                and .source.sha == $sourceSha
+                and .source.ref == ("refs/tags/" + $releaseTag)
+                and .release.tag == $releaseTag
+                and .release.version == $version
+                and .artifactFamily == $family
+                and .producer.signerWorkflow == $workflow
+                and .producer.signerRevision == $signerRevision
+                and .producer.eventName == "push"
+                and .producer.runnerEnvironment == "github-hosted"
+                and (.artifacts | type == "array" and length > 0)
+                and ([.artifacts[].name] | length == (unique | length))
+                and all(.artifacts[];
+                  ((keys | sort) == ([
+                    "digest",
+                    "distribution",
+                    "kind",
+                    "mediaType",
+                    "name",
+                    "sidecars"
+                  ] | sort))
+                  and ((.digest | keys | sort) == ["sha256"])
+                  and (.digest.sha256 | test("^[0-9a-f]{64}$"))
+                  and .name == .distribution.reference
+                  and (
+                    .distribution.reference
+                    | startswith($registry + "/")
+                  )
+                  and (
+                    .distribution.stagingReference
+                    | startswith("ghcr.io/microsoft/edge-ai/slsa-staging/")
+                  )
+                  and (.sidecars | length == 2)
+                  and (([.sidecars[].kind] | sort) == ["intoto", "sigstore"])
+                )
+                and ((.externalParameters | keys | sort) == ([
+                  "artifactFamily",
+                  "registry",
+                  "releaseTag",
+                  "sourceSha"
+                ] | sort))
+                and .externalParameters.releaseTag == $releaseTag
+                and .externalParameters.sourceSha == $sourceSha
+                and .externalParameters.artifactFamily == $family
+                and .externalParameters.registry == $registry
+                and ((keys | sort) == ([
+                  "artifactFamily",
+                  "artifacts",
+                  "externalParameters",
+                  "producer",
+                  "release",
+                  "repository",
+                  "schemaVersion",
+                  "source"
+                ] | sort))
+              ' "$manifest" >/dev/null; then
+              echo "::error::$family manifest does not match the approved release identity."
+              exit 1
+            fi
+            actual_references=$(jq -c \
+              '[.artifacts[].distribution.reference] | sort' "$manifest")
+            if [[ "$actual_references" != "$expected_references" ]]; then
+              echo "::error::$family manifest does not contain the exact inventory."
+              exit 1
+            fi
+
+            while IFS= read -r artifact; do
+              name=$(jq -er '.name | select(type == "string" and length > 0)' <<< "$artifact")
+              digest=$(jq -er '.digest.sha256 | select(test("^[0-9a-f]{64}$"))' \
+                <<< "$artifact")
+              final=$(jq -er '.distribution.reference | select(type == "string")' \
+                <<< "$artifact")
+              staging=$(jq -er '.distribution.stagingReference | select(type == "string")' \
+                <<< "$artifact")
+              bundle_name=$(
+                jq -er '.sidecars[] | select(.kind == "sigstore") | .name' \
+                  <<< "$artifact"
+              )
+              bundle_hash=$(
+                jq -er '.sidecars[] | select(.kind == "sigstore") | .digest.sha256' \
+                  <<< "$artifact"
+              )
+              intoto_name=$(
+                jq -er '.sidecars[] | select(.kind == "intoto") | .name' \
+                  <<< "$artifact"
+              )
+              intoto_hash=$(
+                jq -er '.sidecars[] | select(.kind == "intoto") | .digest.sha256' \
+                  <<< "$artifact"
+              )
+              bundle="$directory/$bundle_name"
+              intoto="$directory/$intoto_name"
+              if [[ ! -s "$bundle" || ! -s "$intoto" ]]; then
+                echo "::error::Missing provenance sidecar for $name."
+                exit 1
+              fi
+              if [[ "$(sha256sum "$bundle" | cut -d' ' -f1)" != "$bundle_hash" \
+                || "$(sha256sum "$intoto" | cut -d' ' -f1)" != "$intoto_hash" ]]; then
+                echo "::error::Released provenance sidecar digest mismatch for $name."
+                exit 1
+              fi
+
+              observed_digest=$(
+                oras manifest fetch --descriptor "${staging}@sha256:${digest}" \
+                  | jq -er '.digest | select(test("^sha256:[0-9a-f]{64}$"))'
+              )
+              if [[ "$observed_digest" != "sha256:$digest" ]]; then
+                echo "::error::Staging OCI digest differs from the signed manifest for $name."
+                exit 1
+              fi
+
+              pwsh -NoProfile \
+                -File ./scripts/security/Invoke-SlsaProvenanceVerification.ps1 \
+                -Subject "oci://${staging}@${observed_digest}" \
+                -ExpectedSubjectName "$final" \
+                -ExpectedSubjectDigest "$observed_digest" \
+                -BundlePath "$bundle" \
+                -IntotoPath "$intoto" \
+                -Repository "$REPOSITORY" \
+                -SignerWorkflow "$signer_workflow" \
+                -ExpectedSignerSha "$expected_signer_sha" \
+                -ExpectedSourceSha "$SOURCE_SHA" \
+                -ExpectedSourceRef "refs/tags/$RELEASE_TAG" \
+                -PredicateType 'https://slsa.dev/provenance/v1' \
+                -ProducerWorkflow "$producer_workflow"
+
+              promotion=$(jq -cn \
+                --arg final "$final" \
+                --arg staging "$staging" \
+                --arg digest "$observed_digest" \
+                --arg bundle "$bundle_name" \
+                --arg intoto "$intoto_name" \
+                '{final:$final,staging:$staging,digest:$digest,sidecars:[$bundle,$intoto]}')
+              promotion=$(jq -c --argjson item "$promotion" '. + [$item]' <<< "$promotion_json")
+              promotion_json="$promotion"
+            done < <(jq -c '.artifacts[]' "$manifest")
+          done
+
+          jq -e '
+            type == "array"
+            and length > 0
+            and ([.[].final] | length == (unique | length))
+            and all(.[];
+              (
+                (.final | startswith("ghcr.io/microsoft/edge-ai/"))
+                or (.final
+                  | test("^[a-z0-9][a-z0-9-]*[.]azurecr[.]io/"))
+              )
+              and (.staging
+                | startswith("ghcr.io/microsoft/edge-ai/slsa-staging/"))
+              and (.digest | test("^sha256:[0-9a-f]{64}$"))
+            )
+          ' <<< "$promotion_json" >/dev/null
+          printf '%s\n' "$promotion_json" > registry-promotion.json
+
+      - name: Upload verified registry promotion
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: registry-promotion-input
+          path: registry-promotion.json
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Promote Verified OCI Subjects
+    needs: verify
+    runs-on: ubuntu-24.04
+    environment:
+      name: production
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    steps:
+      - name: Setup ORAS
+        uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+        with:
+          version: 1.4.0
+
+      - name: Download verified registry promotion
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: registry-promotion-input
+          path: promotion
+          digest-mismatch: error
+
+      - name: Resolve final registry
+        id: registry
+        shell: bash
+        run: |
+          set -euo pipefail
+          registry=$(jq -er '
+            .[0].final
+            | split("/")[0]
+            | select(
+                . == "ghcr.io"
+                or test("^[a-z0-9][a-z0-9-]*[.]azurecr[.]io$")
+              )
+          ' promotion/registry-promotion.json)
+          if jq -e --arg registry "$registry" \
+            'all(.[]; (.final | split("/")[0]) == $registry)' \
+            promotion/registry-promotion.json >/dev/null; then
+            :
+          else
+            echo '::error::Promotion subjects do not share one final registry.'
+            exit 1
+          fi
+          if [[ "$registry" == 'ghcr.io' ]]; then
+            kind='ghcr'
+          else
+            kind='acr'
+          fi
+          echo "host=$registry" >> "$GITHUB_OUTPUT"
+          echo "kind=$kind" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GHCR
+        if: steps.registry.outputs.kind == 'ghcr'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$GH_TOKEN" \
+            | oras login ghcr.io --username "${{ github.actor }}" --password-stdin
+
+      - name: Log in to Azure for ACR promotion
+        if: steps.registry.outputs.kind == 'acr'
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Log in to ACR
+        if: steps.registry.outputs.kind == 'acr'
+        shell: bash
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          REGISTRY_HOST: ${{ steps.registry.outputs.host }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${AZURE_CLIENT_ID:-}" || -z "${AZURE_TENANT_ID:-}" \
+            || -z "${AZURE_SUBSCRIPTION_ID:-}" ]]; then
+            echo '::error::ACR promotion requires the federated Azure secrets.'
+            exit 1
+          fi
+          az acr login --name "${REGISTRY_HOST%%.*}"
+
+      - name: Promote verified subjects by digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          promotion_file='promotion/registry-promotion.json'
+          jq -e 'type == "array" and length > 0' "$promotion_file" >/dev/null
+          while IFS= read -r item; do
+            final=$(jq -r '.final' <<< "$item")
+            staging=$(jq -r '.staging' <<< "$item")
+            digest=$(jq -r '.digest' <<< "$item")
+            source_ref="${staging%@*}@${digest}"
+            if existing_digest=$(
+              oras manifest fetch --descriptor "$final" 2>/dev/null \
+                | jq -er '.digest | select(type == "string")'
+            ); then
+              if [[ "$existing_digest" != "$digest" ]]; then
+                echo "::error::Final OCI reference $final already carries $existing_digest."
+                exit 1
+              fi
+            else
+              oras copy "$source_ref" "$final"
+            fi
+            final_digest=$(
+              oras manifest fetch --descriptor "$final" \
+                | jq -er '.digest | select(type == "string")'
+            )
+            if [[ "$final_digest" != "$digest" ]]; then
+              echo "::error::Published digest changed while promoting $final."
+              exit 1
+            fi
+          done < <(jq -c '.[]' "$promotion_file")
+
+      - name: Publish registry promotion record
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: registry-promotion-complete-${{ github.run_attempt }}
+          path: promotion/registry-promotion.json
+          if-no-files-found: error
+          retention-days: 30

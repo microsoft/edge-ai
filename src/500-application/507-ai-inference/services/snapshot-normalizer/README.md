@@ -161,7 +161,8 @@ cd src/500-application/507-ai-inference/services
 docker build -f snapshot-normalizer/Dockerfile -t snapshot-normalizer:0.1.0 .
 ```
 
-Push the image to a registry you own. No public image is published.
+Local registry publication is disabled. Release the image only through the
+protected GitHub workflow and deploy the resulting verified digest.
 
 ## Deploy
 

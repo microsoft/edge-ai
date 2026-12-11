@@ -156,10 +156,7 @@ model returns.
 
 * [Rust toolchain](https://rustup.rs/) with the `wasm32-wasip2` target
 * Access to the `aio-sdks` Cargo registry configured in `.cargo/config.toml`
-* [ORAS CLI](https://oras.land/docs/installation) for pushing to a container registry
-* [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) with container registry access
 * `envsubst` (GNU gettext) for rendering graph definitions
-* An Azure Container Registry (ACR) instance
 * Optional: [`cargo-audit`](https://github.com/rustsec/rustsec/tree/main/cargo-audit) for the dependency audit in the build script
 
 ## Build
@@ -177,15 +174,9 @@ Outputs are `operators/<name>/target/wasm32-wasip2/release/<name_with_underscore
 
 ## Deploy
 
-1. Push the modules and graph definitions to your Azure Container Registry.
-   The script refuses to overwrite an existing tag unless `ALLOW_OVERWRITE=true`:
-
-   ```bash
-   ./scripts/push-to-acr.sh <acr-name>
-   ```
-
-   This publishes `featurize-acoustic:1.0.0`, `featurize-acoustic-graph:1.0.0`,
-   `threshold-anomaly:1.0.0`, and `threshold-anomaly-graph:1.0.0`.
+1. Publication is owned by the protected GitHub release workflow. The direct
+   `./scripts/push-to-acr.sh` entry point intentionally fails closed; do not use
+   workstation registry credentials or `oras push`.
 
 2. Deploy the [MQTT predict adapter](../518-mqtt-predict-adapter/README.md) with
    the model ID in `adapter.allowedModels`, and authorize its service account on

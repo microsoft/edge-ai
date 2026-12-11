@@ -166,8 +166,6 @@ cargo binstall wasm-tools
 - [Full Multi-Node Cluster](../../../blueprints/full-multi-node-cluster/) blueprint deployed with dataflow graph configuration (see [dataflow-graphs.tfvars.example](../../../blueprints/full-multi-node-cluster/terraform/dataflow-graphs.tfvars.example))
 - [Rust toolchain](https://rustup.rs/) with `wasm32-wasip2` target
 - [`wasm-tools` CLI](https://github.com/bytecodealliance/wasm-tools) for module composition
-- [ORAS CLI](https://oras.land/docs/installation) for pushing to container registry
-- [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) with container registry access
 
 ## Deployment
 
@@ -193,22 +191,20 @@ Run the build script from the application root to compile both operators and pro
 
 This builds `map` and `custom-provider` for the `wasm32-wasip2` target, then composes them into `composed_map_custom.wasm` using `wasm-tools compose`.
 
-### Step 4: Push to Azure Container Registry
+### Step 4: Protected Publication
 
-Push the composed module and graph definition to your ACR:
-
-```bash
-./scripts/push-to-acr.sh <acr_name>
-```
-
-This pushes:
-
-- The composed `map-custom` WASM module as an OCI artifact
-- The `graph-simple-map-custom.yaml` graph definition
+Direct registry publication is disabled. The protected GitHub release workflow
+builds the composed module and graph definition, stages the OCI subjects in
+GHCR, attaches provenance, verifies their digests, and promotes them to the
+configured release registry. `./scripts/push-to-acr.sh` intentionally fails
+closed.
 
 ### Step 5: Deploy Dataflow Graph
 
-After pushing to ACR, the dataflow graph is deployed through the `full-multi-node-cluster` blueprint with the dataflow graph configuration enabled. The graph definition references the composed module and wires it between a source and sink endpoint.
+After the protected workflow promotes the verified OCI subjects, the dataflow
+graph is deployed through the `full-multi-node-cluster` blueprint with the
+dataflow graph configuration enabled. The graph definition references the
+composed module and wires it between a source and sink endpoint.
 
 ## Operator Details
 
@@ -259,14 +255,14 @@ To release a new version of the operators:
    artifact = "graph-simple-map-custom:2.0.0"
    ```
 
-3. Rebuild and push the updated artifacts:
+3. Rebuild the updated artifacts locally for validation:
 
    ```bash
    ./scripts/build-wasm.sh
-   ./scripts/push-to-acr.sh <acr_name>
    ```
 
-   The `push-to-acr.sh` script reads the version from `Cargo.toml`, generates a versioned graph file, and pushes both the composed WASM module and the graph definition to ACR under the new tag.
+   The protected release workflow owns publication and uses the version from the
+   reviewed release state.
 
 4. Redeploy the blueprint. Terraform will detect the changed `artifact` reference and apply the updated dataflow graph, which AIO reconciles to pull the new artifacts from ACR.
 
@@ -284,17 +280,17 @@ To release a new version of the operators:
 │       └── graph-simple-map-custom.yaml
 └── scripts/
     ├── build-wasm.sh          # Build all WASM modules and compose
-    └── push-to-acr.sh         # Push to Azure Container Registry
+    └── push-to-acr.sh         # Rejects direct registry publication
 ```
 
 ## Integration with Azure IoT Operations
 
-Deploy the `full-multi-node-cluster` blueprint with dataflow graph configuration as a prerequisite. Then build and push the operators:
+Deploy the `full-multi-node-cluster` blueprint with dataflow graph configuration as a prerequisite. Then build the operators:
 
 1. Build the WASM modules: `./scripts/build-wasm.sh`
-2. Push to your ACR: `./scripts/push-to-acr.sh <acr_name>`
+2. Use the protected GitHub release workflow for publication.
 
-The blueprint configures the AIO instance with a registry endpoint pointing to the ACR, and the dataflow graph resource references the pushed modules. See the [dataflow-graphs.tfvars.example](../../../blueprints/full-multi-node-cluster/terraform/dataflow-graphs.tfvars.example) for the required variable configuration.
+The blueprint configures the AIO registry endpoint, and the dataflow graph references the promoted modules. See the [dataflow-graphs.tfvars.example](../../../blueprints/full-multi-node-cluster/terraform/dataflow-graphs.tfvars.example) for the required variable configuration.
 
 ## Development
 

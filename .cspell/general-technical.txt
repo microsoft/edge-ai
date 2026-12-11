@@ -436,6 +436,7 @@ downtime
 dpu
 drawtext
 dremio
+dsse
 dsvm
 dtsx
 ducktail
@@ -543,6 +544,7 @@ gettype
 gigabytes
 git
 github
+gitsign
 gitlab
 gitmessage
 gitops
@@ -651,6 +653,7 @@ intel
 intellicode
 intellij
 intellisense
+intoto
 interactable
 interceptable
 interconnectivity
@@ -1314,6 +1317,7 @@ showvariable
 siem
 signalr
 signingkey
+sigstore
 signup
 silverlight
 simbolic

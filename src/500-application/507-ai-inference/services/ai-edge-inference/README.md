@@ -414,18 +414,13 @@ content is never logged. See the
 cd /path/to/ai-edge-inference
 
 # ONNX Runtime backend (larger image, full model support)
-docker build --build-arg BACKEND=onnx -t <your-acr>.azurecr.io/ai-edge-inference:onnx .
+docker build --build-arg BACKEND=onnx -t ai-edge-inference:onnx .
 
 # Candle backend (smaller image, pure Rust)
-docker build --build-arg BACKEND=candle -t <your-acr>.azurecr.io/ai-edge-inference:candle .
+docker build --build-arg BACKEND=candle -t ai-edge-inference:candle .
 
-# Push to Azure Container Registry
-az acr login --name <your-acr>
-docker push <your-acr>.azurecr.io/ai-edge-inference:onnx
-docker push <your-acr>.azurecr.io/ai-edge-inference:candle
-
-# Verify image availability
-az acr repository show-tags --name <your-acr> --repository ai-edge-inference
+# Release publication is owned by the protected GitHub workflow.
+# Do not run az acr login or docker push from a workstation.
 ```
 
 ### Kubernetes Deployment
@@ -447,14 +442,16 @@ kubectl exec mqtt-client -n azure-iot-operations -- \
 ### Using Deploy Script
 
 ```bash
-# Automated build and push
+# Deploy an image already published by the protected GitHub workflow
 ./deploy.sh
 
 # The script handles:
-# - Docker build with proper tagging
-# - ACR authentication
-# - Container push
+# - Kustomize patch generation for the protected image
+# - Kubernetes manifest application
 # - Deployment verification
+
+# Build a local validation image without publishing it
+./deploy.sh --build-only
 ```
 
 ### Configuration Management

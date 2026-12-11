@@ -135,11 +135,14 @@ Confirm the following resources are provisioned:
 * VM host with K3s cluster connected to Arc
 * IoT Operations instance with assets and dataflows
 
-### Phase 2: Build and Push Application Images
+### Phase 2: Select Verified Application Images
 
 **Estimated time:** ~30 minutes
 
-The scenario uses three application container images, built from this repository and pushed to the Azure Container Registry created in Phase 1. The Azure IoT Operations Media Connector is **not** built here; it is a first-party AIO component enabled by the blueprint.
+The scenario uses three application container images built from this repository
+and published to the configured registry by the protected GitHub release
+workflow. The Azure IoT Operations Media Connector is **not** built here; it is
+a first-party AIO component enabled by the blueprint.
 
 | Image                   | Source path                                                                    | Role                                                                                                     |
 |-------------------------|--------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------|
@@ -147,55 +150,31 @@ The scenario uses three application container images, built from this repository
 | `sse-server`            | `src/500-application/509-sse-connector/services/sse-server`                    | Python analytics-camera simulator that emits Server-Sent Events consumed by the Akri SSE HTTP connector. |
 | `media-capture-service` | `src/500-application/503-media-capture-service/services/media-capture-service` | Rust workload that maintains an RTSP ring buffer and extracts clips on alert to Azure Blob via ACSA.     |
 
-#### Option A: Automated Build
+#### Protected Release Images
+
+Obtain the immutable image digests and approved tags from the protected release
+evidence. The release workflow stages the images in GHCR, verifies provenance,
+and promotes the exact digests to the configured final registry. Workstation
+`docker push`, `oras push`, and `az acr login` commands are not supported
+publication paths.
+
+Use those verified references for the manifests in Phase 3. Pull access from the
+cluster must use its registry identity; it does not require operator
+authentication.
+
+#### Local Build Validation
+
+Build all three images locally to validate Dockerfiles and build dependencies:
 
 ```bash
-cd blueprints/full-multi-node-cluster
-
-../../src/501-ci-cd/scripts/build-leak-detection-images.sh \
-  --acr-name "$(cd terraform && terraform output -raw container_registry | jq -r .name)" \
-  --resource-group "$(cd terraform && terraform output -raw deployment_summary | jq -r .resource_group)"
-```
-
-#### Option B: Manual Build
-
-Build and push the three images individually. The image names must match those produced by the automated build because Phase 3 manifests reference them by these exact tags.
-
-```bash
-ACR_NAME=$(cd blueprints/full-multi-node-cluster/terraform && terraform output -raw container_registry | jq -r .name)
 TAG="latest"
 
-az acr login --name "$ACR_NAME"
-
-# ai-edge-inference (uses Dockerfile.acr, amd64)
-docker build \
-  -t "$ACR_NAME.azurecr.io/ai-edge-inference:$TAG" \
-  -f src/500-application/507-ai-inference/services/ai-edge-inference/Dockerfile.acr \
-  src/500-application/507-ai-inference/services/ai-edge-inference
-docker push "$ACR_NAME.azurecr.io/ai-edge-inference:$TAG"
-
-# sse-server
-docker build \
-  -t "$ACR_NAME.azurecr.io/sse-server:$TAG" \
-  src/500-application/509-sse-connector/services/sse-server
-docker push "$ACR_NAME.azurecr.io/sse-server:$TAG"
-
-# media-capture-service
-docker build \
-  -t "$ACR_NAME.azurecr.io/media-capture-service:$TAG" \
-  src/500-application/503-media-capture-service/services/media-capture-service
-docker push "$ACR_NAME.azurecr.io/media-capture-service:$TAG"
+./src/501-ci-cd/scripts/build-leak-detection-images.sh --tag "$TAG"
 ```
 
-For the `ai-edge-inference` image you can also offload the build to ACR Tasks (avoids needing the local Rust/ONNX toolchain):
-
-```bash
-az acr build \
-  --registry "$ACR_NAME" \
-  --image "ai-edge-inference:$TAG" \
-  --file src/500-application/507-ai-inference/services/ai-edge-inference/Dockerfile.acr \
-  src/500-application/507-ai-inference/services/ai-edge-inference
-```
+The script creates local `ai-edge-inference`, `sse-server`, and
+`media-capture-service` tags. It does not make those images available to a
+remote cluster.
 
 #### Verify Images
 
@@ -298,7 +277,9 @@ Replace `<video-query-api-url>` and `<camera-id>` with values from your deployme
 
 ### Troubleshooting
 
-* **ACR authentication failures** — Run `az acr login --name <acr-name>` and verify the managed identity has `AcrPull` role on the cluster
+* **ACR authentication failures** — Verify the cluster managed identity has
+  `AcrPull` on the final registry and confirm that the protected publisher
+  completed for the selected digest
 * **MQTT topic mismatches** — Check the asset definitions in 111-assets match the topic names expected by 507-ai-inference and 508-media-connector
 * **kubectl context** — Ensure `kubectl config current-context` points to your Arc-connected K3s cluster
 * **Notification webhook not firing** — Verify `teams_recipient_id` in `terraform.tfvars` is a valid Teams chat or channel thread ID
@@ -308,7 +289,8 @@ Replace `<video-query-api-url>` and `<camera-id>` with values from your deployme
 ### Known Limitations
 
 * The 507-ai-inference component ships with a placeholder ONNX model (~0.001 MB). Real leak detection requires a trained industrial safety model.
-* Container image builds are local-only. CI/CD automation for image builds is a follow-on item.
+* The local image-build helper validates builds only; it cannot populate the
+  release registry.
 * The blueprint assumes a single-node K3s cluster. Multi-node deployments require the `full-multi-node-cluster` blueprint as a base.
 
 ### Next Steps
