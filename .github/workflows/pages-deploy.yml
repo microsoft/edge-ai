@@ -165,10 +165,11 @@ jobs:
           PROVENANCE_BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
           SBOM_BUNDLE: ${{ steps.sbom-attestation.outputs.bundle-path }}
           SOURCE_SHA: ${{ github.sha }}
+          SOURCE_BRANCH: ${{ inputs.source_branch }}
         run: |
           set -euo pipefail
           if [[ "${{ github.ref }}" != 'refs/heads/main' \
-            || "${{ inputs.source_branch }}" != 'main' ]]; then
+            || "$SOURCE_BRANCH" != 'main' ]]; then
             echo '::error::Protected documentation publication requires main.'
             exit 1
           fi

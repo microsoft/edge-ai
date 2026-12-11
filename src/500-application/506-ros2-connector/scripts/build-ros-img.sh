@@ -123,8 +123,8 @@ parse_env_file() {
 
   if [[ -z "${BUILD_PLATFORM_FROM_ENV:-}" ]]; then
     BUILD_PLATFORM_FROM_ENV=$(grep -E "^BUILD_PLATFORM=" "${env_file}" 2>/dev/null | cut -d'=' -f2- | tr -d '"' | tr -d "'" | tr -d ' ' || echo "")
-    if [[ -n "${BUILD_PLATFORM_FROM_ENV}" && "${platform_from_cli}" == "false" \
-      && "${BUILD_PLATFORM}" == "$(detect_local_platform)" ]]; then
+    if [[ -n "${BUILD_PLATFORM_FROM_ENV}" && "${platform_from_cli}" == "false" &&
+      "${BUILD_PLATFORM}" == "$(detect_local_platform)" ]]; then
       BUILD_PLATFORM="${BUILD_PLATFORM_FROM_ENV}"
       log "Using BUILD_PLATFORM from .env: ${BUILD_PLATFORM}"
     fi

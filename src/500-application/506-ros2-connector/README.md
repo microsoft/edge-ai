@@ -5,11 +5,11 @@ author: Edge AI Team
 ms.date: 2025-09-24
 ms.topic: reference
 keywords:
-    - ros2
-    - robotics
-    - simulation
-    - connector
-    - edge-ai
+  - ros2
+  - robotics
+  - simulation
+  - connector
+  - edge-ai
 estimated_reading_time: 5
 ---
 

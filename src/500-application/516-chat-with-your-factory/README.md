@@ -1,6 +1,7 @@
 ---
 title: Chat With Factory
 description: A voice-enabled AI agent web application for industrial environments powered by Azure AI Foundry Agents or Copilot Studio
+author: Edge AI Team
 ms.date: 2026-08-04
 ms.topic: overview
 keywords:

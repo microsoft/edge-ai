@@ -3,7 +3,7 @@ title: Release Draft and Publication Workflow
 description: Draft release creation, supply-chain verification, production approval, and publication using the Release Please workflow
 author: Edge AI Team
 ms.date: 2026-12-10
-ms.topic: how-to-guide
+ms.topic: how-to
 keywords:
   - release
   - github actions
