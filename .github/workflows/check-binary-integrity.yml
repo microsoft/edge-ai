@@ -70,7 +70,6 @@ jobs:
           if ! jq -e \
             --arg source "$source_sha" \
             '
-              .status == "bootstrap-pending" or
               .status == "inactive" or
               .status == "active"
             ' security/slsa/builder-policy.json >/dev/null; then

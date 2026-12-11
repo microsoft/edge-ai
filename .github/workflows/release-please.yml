@@ -1,6 +1,6 @@
 ---
 name: Release Please
-# Branch protection requires the PR Validation Gate before changes reach main.
+# The sole post-tag producer starts only after this workflow creates the tag.
 on:
   push:
     branches: [main]
@@ -63,8 +63,8 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [[ ! "${TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
-            echo "Unexpected release tag format: ${TAG}" >&2
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Unexpected release tag format: $TAG"
             exit 1
           fi
 
@@ -75,26 +75,26 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           git fetch --tags --force
-
-          if git rev-parse "refs/tags/${TAG}" >/dev/null 2>&1; then
-            tag_type=$(git cat-file -t "refs/tags/${TAG}")
-            if [[ "${tag_type}" != "tag" ]]; then
-              echo "Expected annotated tag object for ${TAG}, found ${tag_type}." >&2
+          if git rev-parse "refs/tags/$TAG" >/dev/null 2>&1; then
+            tag_type=$(git cat-file -t "refs/tags/$TAG")
+            if [[ "$tag_type" != "tag" ]]; then
+              echo "::error::Expected annotated tag object for $TAG."
               exit 1
             fi
-            tag_commit=$(git rev-list -n 1 "refs/tags/${TAG}")
-            if [[ "${tag_commit}" != "${GITHUB_SHA}" ]]; then
-              echo "Existing tag ${TAG} targets ${tag_commit}, expected ${GITHUB_SHA}." >&2
+            tag_commit=$(git rev-list -n 1 "refs/tags/$TAG")
+            if [[ "$tag_commit" != "$GITHUB_SHA" ]]; then
+              echo "::error::Existing tag $TAG targets $tag_commit, not $GITHUB_SHA."
               exit 1
             fi
-            echo "Git tag ${TAG} already exists"
+            echo "Git tag $TAG already exists."
             exit 0
           fi
 
-          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git tag -s "${TAG}" "${GITHUB_SHA}" -m "Release ${TAG}"
-          git push origin "refs/tags/${TAG}"
-          echo "Created signed git tag ${TAG} -> ${GITHUB_SHA}"
+          git remote set-url origin \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git tag -s "$TAG" "$GITHUB_SHA" -m "Release $TAG"
+          git push origin "refs/tags/$TAG"
+          echo "Created signed git tag $TAG -> $GITHUB_SHA"
 
       - name: Verify signed git tag
         env:
@@ -102,414 +102,8 @@ jobs:
         run: |
           set -euo pipefail
           gitsign verify-tag \
-            --certificate-identity 'https://github.com/microsoft/edge-ai/.github/workflows/release-please.yml@refs/heads/main' \
-            --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
-            "${TAG}"
-
-  generate-dependency-sbom:
-    needs: [release-please, sign-release-tag]
-    if: needs.release-please.outputs.release_created == 'true'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.release-please.outputs.tag_name }}
-          fetch-depth: 1
-          persist-credentials: false
-
-      # sbom-action's Syft installer does not retry transient GitHub Releases errors; retry the step once.
-      - id: generate-sbom
-        continue-on-error: true
-        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
-        with:
-          format: spdx-json
-          output-file: dep-sbom.spdx.json
-          upload-artifact: false
-          upload-release-assets: false
-
-      - name: Wait before SBOM retry
-        if: steps.generate-sbom.outcome == 'failure'
-        run: sleep 15
-
-      - name: Generate SBOM (retry)
-        if: steps.generate-sbom.outcome == 'failure'
-        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
-        with:
-          format: spdx-json
-          output-file: dep-sbom.spdx.json
-          upload-artifact: false
-          upload-release-assets: false
-
-      - name: Validate SPDX SBOM
-        run: |
-          set -euo pipefail
-          jq -e '
-            .spdxVersion == "SPDX-2.3" and
-            (.dataLicense | type == "string") and
-            (.name | type == "string") and
-            (.documentNamespace | type == "string") and
-            (.creationInfo.created | type == "string") and
-            (.creationInfo.creators | length > 0) and
-            (.packages | length > 0) and
-            (.relationships | length > 0)
-          ' dep-sbom.spdx.json > /dev/null
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: dependency-sbom-unsigned
-          path: dep-sbom.spdx.json
-          if-no-files-found: error
-          retention-days: 10
-
-  attest-dependency-sbom:
-    needs: [release-please, generate-dependency-sbom]
-    if: needs.release-please.outputs.release_created == 'true'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      id-token: write
-      attestations: write
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: dependency-sbom-unsigned
-          path: release-assets
-
-      - id: attest-sbom
-        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        with:
-          subject-path: release-assets/dep-sbom.spdx.json
-          predicate-type: https://spdx.dev/Document/v2.3
-          predicate-path: release-assets/dep-sbom.spdx.json
-
-      - name: Preserve Sigstore bundle
-        run: |
-          set -euo pipefail
-          cp "${{ steps.attest-sbom.outputs.bundle-path }}" \
-            release-assets/dep-sbom.spdx.json.intoto.jsonl
-          [[ -s release-assets/dep-sbom.spdx.json.intoto.jsonl ]]
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release-sbom
-          path: release-assets
-          if-no-files-found: error
-          retention-days: 10
-
-  stage-release-source:
-    needs: [release-please, sign-release-tag]
-    if: needs.release-please.outputs.release_created == 'true'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    steps:
-      - name: Stage release source tarball
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.release-please.outputs.tag_name }}
-        run: |
-          set -euo pipefail
-          mkdir -p release-artifacts
-          gh api "repos/${{ github.repository }}/tarball/${TAG}" \
-            > "release-artifacts/source-${TAG}.tar.gz"
-          [[ -s "release-artifacts/source-${TAG}.tar.gz" ]]
-          sha256sum "release-artifacts/source-${TAG}.tar.gz"
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release-source-unsigned
-          path: release-artifacts
-          if-no-files-found: error
-          retention-days: 10
-
-  attest-release-source:
-    needs: [release-please, stage-release-source]
-    if: needs.release-please.outputs.release_created == 'true'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      id-token: write
-      attestations: write
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: release-source-unsigned
-          path: release-artifacts
-
-      - id: provenance
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: 'release-artifacts/source-${{ needs.release-please.outputs.tag_name }}.tar.gz'
-
-      - name: Preserve Sigstore bundle
-        run: |
-          set -euo pipefail
-          cp "${{ steps.provenance.outputs.bundle-path }}" \
-            "release-artifacts/source-${{ needs.release-please.outputs.tag_name }}.tar.gz.intoto.jsonl"
-          [[ -s "release-artifacts/source-${{ needs.release-please.outputs.tag_name }}.tar.gz.intoto.jsonl" ]]
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release-source
-          path: release-artifacts
-          if-no-files-found: error
-          retention-days: 10
-
-  sbom-diff:
-    needs: [release-please, attest-dependency-sbom]
-    if: needs.release-please.outputs.release_created == 'true'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: release-sbom
-          path: current-sbom
-
-      - name: Fetch previous release SBOM
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.release-please.outputs.tag_name }}
-        run: |
-          set -euo pipefail
-          mkdir -p previous-sbom
-          prev=$(gh release list --repo "${GITHUB_REPOSITORY}" --limit 10 \
-            --json tagName,isDraft \
-            --jq '[.[] | select(.tagName != env.TAG and .isDraft == false)] | first | .tagName // empty')
-          if [[ -n "${prev}" ]]; then
-            sbom_asset_count=$(gh release view "${prev}" \
-              --repo "${GITHUB_REPOSITORY}" \
-              --json assets \
-              --jq '[.assets[] | select(.name == "dep-sbom.spdx.json")] | length')
-            if (( sbom_asset_count == 1 )); then
-              gh release download "${prev}" --repo "${GITHUB_REPOSITORY}" \
-                --pattern 'dep-sbom.spdx.json' \
-                --dir previous-sbom
-            elif (( sbom_asset_count > 1 )); then
-              echo "Previous release ${prev} has duplicate SBOM assets." >&2
-              exit 1
-            fi
-          fi
-
-      - name: Diff SBOMs
-        run: |
-          set -euo pipefail
-          if [[ -f previous-sbom/dep-sbom.spdx.json ]]; then
-            if diff -u previous-sbom/dep-sbom.spdx.json \
-              current-sbom/dep-sbom.spdx.json > sbom-diff.txt; then
-              printf 'No SBOM changes from the previous release.\n' > sbom-diff.txt
-            else
-              diff_status=$?
-              if (( diff_status > 1 )); then
-                echo "Failed to compare the release SBOMs." >&2
-                exit "${diff_status}"
-              fi
-            fi
-          else
-            printf 'No previous release SBOM is available.\n' > sbom-diff.txt
-          fi
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: sbom-diff
-          path: sbom-diff.txt
-          if-no-files-found: error
-          retention-days: 10
-
-  publish-release-assets:
-    needs:
-      - release-please
-      - attest-release-source
-      - attest-dependency-sbom
-      - sbom-diff
-    if: needs.release-please.outputs.release_created == 'true'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: release-source
-          path: release-assets
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: release-sbom
-          path: release-assets
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: sbom-diff
-          path: release-assets
-
-      - name: Attach signed release evidence
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.release-please.outputs.tag_name }}
-        run: |
-          set -euo pipefail
-          assets=(
-            "release-assets/source-${TAG}.tar.gz"
-            "release-assets/source-${TAG}.tar.gz.intoto.jsonl"
-            "release-assets/dep-sbom.spdx.json"
-            "release-assets/dep-sbom.spdx.json.intoto.jsonl"
-            "release-assets/sbom-diff.txt"
-          )
-          for asset in "${assets[@]}"; do
-            if [[ ! -s "${asset}" ]]; then
-              echo "Required release asset is absent or empty: ${asset}" >&2
-              exit 1
-            fi
-          done
-          gh release upload "${TAG}" "${assets[@]}" \
-            --repo "${GITHUB_REPOSITORY}" \
-            --clobber
-
-  append-verification-notes:
-    needs: [release-please, publish-release-assets]
-    if: needs.release-please.outputs.release_created == 'true'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - name: Compose and apply verification appendix
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.release-please.outputs.tag_name }}
-          REPOSITORY: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          start_marker='<!-- edge-ai-release-verification:start -->'
-          end_marker='<!-- edge-ai-release-verification:end -->'
-          {
-            printf '%s\n\n' "${start_marker}"
-            printf '## Verification\n\n'
-            printf 'Verify the signed tag:\n\n'
-            printf '```sh\n'
-            printf 'git fetch --tags\n'
-            printf 'gitsign verify-tag \\\n'
-            printf '%s\n' "  --certificate-identity 'https://github.com/microsoft/edge-ai/.github/workflows/release-please.yml@refs/heads/main' \\"
-            printf '%s\n' "  --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \\"
-            printf '  %s\n' "${TAG}"
-            printf '```\n\n'
-            printf 'Download and verify the attested release artifacts:\n\n'
-            printf '```sh\n'
-            printf '%s\n' "SOURCE_DIGEST=\$(git rev-parse \"${TAG}^{commit}\")"
-            printf 'gh release download %s --repo %s \\\n' "${TAG}" "${REPOSITORY}"
-            printf "  --pattern 'source-%s.tar.gz*' \\\\\n" "${TAG}"
-            printf "  --pattern 'dep-sbom.spdx.json*' \\\\\n"
-            printf "  --pattern 'sbom-diff.txt'\n"
-            printf 'gh attestation verify source-%s.tar.gz \\\n' "${TAG}"
-            printf '  --repo %s \\\n' "${REPOSITORY}"
-            printf '  --bundle source-%s.tar.gz.intoto.jsonl \\\n' "${TAG}"
-            printf '%s\n' "  --cert-identity 'https://github.com/microsoft/edge-ai/.github/workflows/release-please.yml@refs/heads/main' \\"
-            printf '%s\n' "  --cert-oidc-issuer 'https://token.actions.githubusercontent.com' \\"
-            printf '  --deny-self-hosted-runners \\\n'
-            printf '  --source-ref refs/heads/main \\\n'
-            printf '%s\n' "  --source-digest \"\${SOURCE_DIGEST}\" \\"
-            printf "  --predicate-type 'https://slsa.dev/provenance/v1'\n"
-            printf 'gh attestation verify dep-sbom.spdx.json \\\n'
-            printf '  --repo %s \\\n' "${REPOSITORY}"
-            printf '  --bundle dep-sbom.spdx.json.intoto.jsonl \\\n'
-            printf '%s\n' "  --cert-identity 'https://github.com/microsoft/edge-ai/.github/workflows/release-please.yml@refs/heads/main' \\"
-            printf '%s\n' "  --cert-oidc-issuer 'https://token.actions.githubusercontent.com' \\"
-            printf '  --deny-self-hosted-runners \\\n'
-            printf '  --source-ref refs/heads/main \\\n'
-            printf '%s\n' "  --source-digest \"\${SOURCE_DIGEST}\" \\"
-            printf "  --predicate-type 'https://spdx.dev/Document/v2.3'\n"
-            printf '```\n\n'
-            printf "Use the attached \`source-%s.tar.gz\`; GitHub-generated source archives are not release-attested.\n\n" "${TAG}"
-            printf '### SBOM diff (vs previous release)\n\n'
-            printf "Full SBOM diff evidence is attached to this release as \`sbom-diff.txt\`.\n\n"
-            printf '%s\n' "${end_marker}"
-          } > notes-appendix.md
-          gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" \
-            --json body --jq .body > existing-body.md
-          if grep -Fxq "${start_marker}" existing-body.md; then
-            awk -v start="${start_marker}" -v end="${end_marker}" '
-              BEGIN { skipping = 0; inserted = 0 }
-              $0 == start {
-                while ((getline line < "notes-appendix.md") > 0) {
-                  print line
-                }
-                close("notes-appendix.md")
-                skipping = 1
-                inserted = 1
-                next
-              }
-              skipping && $0 == end { skipping = 0; next }
-              !skipping { print }
-              END {
-                if (skipping) {
-                  exit 1
-                }
-                if (!inserted) {
-                  exit 2
-                }
-              }
-            ' existing-body.md > merged-body.md
-          else
-            cat existing-body.md > merged-body.md
-            if [[ -s merged-body.md ]]; then
-              printf '\n\n' >> merged-body.md
-            fi
-            cat notes-appendix.md >> merged-body.md
-          fi
-          body_size=$(wc -m < merged-body.md | tr -d '[:space:]')
-          max_body_size=110000
-          if (( body_size > max_body_size )); then
-            printf 'Release body is %s characters, which exceeds the %s character guard.\n' \
-              "${body_size}" "${max_body_size}" >&2
-            exit 1
-          fi
-          gh release edit "${TAG}" --repo "${GITHUB_REPOSITORY}" \
-            --notes-file merged-body.md
-
-  verify-release:
-    needs: [release-please, append-verification-notes]
-    if: needs.release-please.outputs.release_created == 'true'
-    permissions:
-      contents: read
-      attestations: read
-    uses: ./.github/workflows/check-binary-integrity.yml
-    with:
-      tag: ${{ needs.release-please.outputs.tag_name }}
-
-  publish-release:
-    needs: [release-please, verify-release]
-    if: needs.release-please.outputs.release_created == 'true'
-    environment: production
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - name: Flip release draft to published
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.release-please.outputs.tag_name }}
-        run: |
-          set -euo pipefail
-          gh release edit "${TAG}" --repo "${GITHUB_REPOSITORY}" --draft=false
-
-  close-milestone:
-    needs: [release-please, publish-release]
-    if: needs.release-please.outputs.release_created == 'true'
-    runs-on: ubuntu-24.04
-    permissions:
-      issues: write
-    steps:
-      - name: Close milestone matching tag
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.release-please.outputs.tag_name }}
-        run: |
-          set -euo pipefail
-          milestone=$(gh api "repos/${{ github.repository }}/milestones?state=open" \
-            --jq ".[] | select(.title == \"$TAG\") | .number" | head -n1)
-          if [[ -n "${milestone}" ]]; then
-            gh api -X PATCH "repos/${{ github.repository }}/milestones/${milestone}" \
-              -f state=closed
-          fi
+            --certificate-identity \
+              'https://github.com/microsoft/edge-ai/.github/workflows/release-please.yml@refs/heads/main' \
+            --certificate-oidc-issuer \
+              'https://token.actions.githubusercontent.com' \
+            "$TAG"

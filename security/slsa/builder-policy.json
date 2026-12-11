@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repository": "microsoft/edge-ai",
-  "status": "bootstrap-pending",
+  "status": "inactive",
   "platform": {
     "name": "github-actions",
     "runner": "github-hosted",
@@ -31,7 +31,7 @@
     {
       "id": "release-evidence",
       "workflow": ".github/workflows/slsa-release-provenance-signer.yml",
-      "revision": null,
+      "revision": "5e1179973fca590d38a6cdf575cbb3866f810c84",
       "revisionPolicy": "full-40-character-lowercase-commit-sha",
       "artifactFamilyIds": ["github-release-source", "release-dependency-sbom"],
       "allowedCallers": [".github/workflows/slsa-release-producer.yml"],
@@ -44,7 +44,7 @@
     {
       "id": "application-containers",
       "workflow": ".github/workflows/slsa-application-provenance-signer.yml",
-      "revision": null,
+      "revision": "5e1179973fca590d38a6cdf575cbb3866f810c84",
       "revisionPolicy": "full-40-character-lowercase-commit-sha",
       "artifactFamilyIds": ["application-containers"],
       "allowedCallers": [".github/workflows/slsa-release-producer.yml"],
@@ -57,7 +57,7 @@
     {
       "id": "wasm-oci",
       "workflow": ".github/workflows/slsa-wasm-provenance-signer.yml",
-      "revision": null,
+      "revision": "5e1179973fca590d38a6cdf575cbb3866f810c84",
       "revisionPolicy": "full-40-character-lowercase-commit-sha",
       "artifactFamilyIds": ["wasm-operators-511", "wasm-operators-512", "wasm-operators-514", "wasm-operators-515", "wasm-operators-521"],
       "allowedCallers": [".github/workflows/slsa-release-producer.yml"],
@@ -70,7 +70,7 @@
     {
       "id": "documentation-site",
       "workflow": ".github/workflows/pages-deploy.yml",
-      "revision": null,
+      "revision": "5e1179973fca590d38a6cdf575cbb3866f810c84",
       "revisionPolicy": "full-40-character-lowercase-commit-sha-or-dedicated-pages-signer",
       "artifactFamilyIds": ["documentation-site"],
       "allowedCallers": [".github/workflows/main.yml", ".github/workflows/slsa-release-producer.yml"],
@@ -123,5 +123,5 @@
       "productionAllowed": false
     }
   },
-  "openImplementationGates": ["Resolve the trusted workflow commit SHA after the first signer workflow merge.", "Configure the Release App tag-creation ruleset and immutable tag ruleset.", "Confirm which container and WASM packages are actively consumed.", "Obtain GitHub platform and qualified human assurance evidence before any Level 3 claim."]
+  "openImplementationGates": ["Configure the Release App tag-creation ruleset and immutable tag ruleset.", "Confirm which container and WASM packages are actively consumed.", "Obtain GitHub platform and qualified human assurance evidence before any Level 3 claim."]
 }
