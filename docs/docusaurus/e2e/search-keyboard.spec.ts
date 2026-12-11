@@ -398,4 +398,3 @@ test.describe('Search keyboard navigation', () => {
     ).toBe(before.signature);
   });
 });
-

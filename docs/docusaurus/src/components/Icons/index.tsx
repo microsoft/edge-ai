@@ -106,4 +106,3 @@ export function TemplatesExamplesIcon({ className }: { className?: string }) {
     </svg>
   );
 }
-

@@ -71,4 +71,3 @@ if (failures.length > 0) {
 console.log(
   `Label-registry consistency check passed (${consumers.length} consumers import the registry and hardcode no title/supertitle values).`,
 );
-

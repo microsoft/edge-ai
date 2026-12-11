@@ -85,4 +85,3 @@ export async function validateRovingTabindex(
   const negOne = await page.locator(`${containerSelector} [tabindex="-1"]`).count();
   return zero === 1 && negOne === count - 1;
 }
-

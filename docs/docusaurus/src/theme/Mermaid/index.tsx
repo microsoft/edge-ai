@@ -211,4 +211,3 @@ export default function Mermaid(props: Props): ReactNode {
     </ErrorBoundary>
   );
 }
-

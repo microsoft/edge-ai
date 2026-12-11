@@ -149,4 +149,3 @@ export async function collectPageSnapshot(page: Page): Promise<PageSnapshot> {
     };
   });
 }
-
