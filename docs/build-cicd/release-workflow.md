@@ -41,15 +41,15 @@ jobs.
 The release architecture separates authorization, package creation,
 attestation, verification, and publication.
 
-| Stage | Owner | Result |
-|---|---|---|
-| Draft and tag | `.github/workflows/release-please.yml` | Draft release and signed canonical tag |
-| Package and attest | Pinned family signers in `security/slsa/builder-policy.json` | Exact subject digests, manifests, and sidecars |
-| Post-tag orchestration | `.github/workflows/slsa-release-producer.yml` | One release identity and one publication path |
-| Release verification | `.github/workflows/check-binary-integrity.yml` | Exact release inventory and semantic provenance policy |
-| OCI verification | `.github/workflows/slsa-registry-publisher.yml` | Digest-identical GHCR/ACR promotion |
-| Pages verification | `.github/workflows/pages-deploy.yml` | Verified documentation site and SBOM evidence |
-| Final publication | Protected `production` jobs | Approved GitHub Release and registry state |
+| Stage                  | Owner                                                        | Result                                                 |
+|------------------------|--------------------------------------------------------------|--------------------------------------------------------|
+| Draft and tag          | `.github/workflows/release-please.yml`                       | Draft release and signed canonical tag                 |
+| Package and attest     | Pinned family signers in `security/slsa/builder-policy.json` | Exact subject digests, manifests, and sidecars         |
+| Post-tag orchestration | `.github/workflows/slsa-release-producer.yml`                | One release identity and one publication path          |
+| Release verification   | `.github/workflows/check-binary-integrity.yml`               | Exact release inventory and semantic provenance policy |
+| OCI verification       | `.github/workflows/slsa-registry-publisher.yml`              | Digest-identical GHCR/ACR promotion                    |
+| Pages verification     | `.github/workflows/pages-deploy.yml`                         | Verified documentation site and SBOM evidence          |
+| Final publication      | Protected `production` jobs                                  | Approved GitHub Release and registry state             |
 
 The sole post-tag producer does not create the release or tag. It is triggered
 only by the protected `vMAJOR.MINOR.PATCH` tag push from the Release App.

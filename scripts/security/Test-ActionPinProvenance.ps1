@@ -12,7 +12,8 @@
     reference passes only when it is pinned to a 40-character commit SHA and its comment
     is exactly one release tag (vX.Y.Z) that, in the publisher's own repository, points
     at that commit. Because tags are read from the publisher's refs, a commit that exists
-    only in a fork can never pass.
+    only in a fork can never pass. Same-repository reusable workflows listed in the
+    SLSA builder policy use their exact policy revision instead of a product release tag.
 
     Each failing reference reports one result, using the first rule that applies:
 
@@ -217,6 +218,72 @@ function Get-UpstreamTagSet {
     return [pscustomobject]@{ Tags = $tags; TagObjects = $tagObjects }
 }
 
+function Get-TrustedWorkflowPin {
+    <#
+    .SYNOPSIS
+        Returns same-repository reusable workflow revisions approved by SLSA policy.
+    #>
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$RepoRoot
+    )
+
+    $policyPath = Join-Path $RepoRoot 'security/slsa/builder-policy.json'
+    if (-not (Test-Path -LiteralPath $policyPath -PathType Leaf)) {
+        return @{}
+    }
+
+    try {
+        $policy = Get-Content -LiteralPath $policyPath -Raw -Encoding utf8 |
+            ConvertFrom-Json -Depth 30
+    }
+    catch {
+        throw "Unable to read SLSA builder policy: $($_.Exception.Message)"
+    }
+
+    if ([string]$policy.status -eq 'bootstrap-pending') {
+        return @{}
+    }
+
+    $repository = [string]$policy.repository
+    if ([string]::IsNullOrWhiteSpace($repository)) {
+        throw 'SLSA builder policy has no repository identity.'
+    }
+
+    $pins = @{}
+    foreach ($family in @($policy.signerFamilies)) {
+        $workflow = [string]$family.workflow
+        $revision = [string]$family.revision
+        if ($workflow -notmatch '^\.github/workflows/.+\.yml$' -or
+            $revision -notmatch '^[0-9a-f]{40}$') {
+            throw "SLSA signer family '$($family.id)' has an invalid protected workflow revision."
+        }
+        $pins["$repository/$workflow"] = $revision
+    }
+
+    $publicationPins = @(
+        @{
+            Workflow = [string]$policy.publication.verifierWorkflow
+            Revision = [string]$policy.publication.verifierRevision
+        },
+        @{
+            Workflow = [string]$policy.publication.registryPublisherWorkflow
+            Revision = [string]$policy.publication.registryPublisherRevision
+        }
+    )
+    foreach ($pin in $publicationPins) {
+        if ($pin.Workflow -notmatch '^\.github/workflows/.+\.yml$' -or
+            $pin.Revision -notmatch '^[0-9a-f]{40}$') {
+            throw 'SLSA publication workflow has an invalid protected revision.'
+        }
+        $pins["$repository/$($pin.Workflow)"] = $pin.Revision
+    }
+
+    return $pins
+}
+
 function Get-PinFinding {
     <#
     .SYNOPSIS
@@ -230,7 +297,10 @@ function Get-PinFinding {
 
         [Parameter(Mandatory = $false)]
         [AllowNull()]
-        [pscustomobject]$Upstream
+        [pscustomobject]$Upstream,
+
+        [Parameter(Mandatory = $false)]
+        [hashtable]$TrustedWorkflowPins = @{}
     )
 
     $where = "$($Reference.Target)@$($Reference.Version)"
@@ -239,6 +309,14 @@ function Get-PinFinding {
     if ($Reference.Version -notmatch '^[0-9a-f]{40}$') {
         return New-SarifFinding -RuleId 'action-pin/not-sha-pinned' -Path $Reference.Path -Line $Reference.Line `
             -Message "$where is not pinned to a 40-character commit SHA."
+    }
+    if ($TrustedWorkflowPins.ContainsKey($Reference.Target)) {
+        $expectedRevision = [string]$TrustedWorkflowPins[$Reference.Target]
+        if ($Reference.Version -cne $expectedRevision) {
+            return New-SarifFinding -RuleId 'action-pin/comment-mismatch' -Path $Reference.Path -Line $Reference.Line `
+                -Message "$short is not pinned to the exact SLSA builder-policy revision $expectedRevision."
+        }
+        return $null
     }
     if ($null -eq $Upstream) {
         return New-SarifFinding -RuleId 'action-pin/upstream-unavailable' -Path $Reference.Path -Line $Reference.Line `
@@ -299,16 +377,28 @@ function Invoke-ActionPinProvenanceScan {
         Get-ActionReference -Path $file.FullName -RelativePath (Get-RepoRelativePath -RepoRoot $RepoRoot -Path $file.FullName)
     }
     $references = @($references)
+    $trustedWorkflowPins = Get-TrustedWorkflowPin -RepoRoot $RepoRoot
 
     $upstreamByRepo = @{}
-    $pinnedRepos = @($references | Where-Object { $_.Version -match '^[0-9a-f]{40}$' } | ForEach-Object Repository | Sort-Object -Unique)
+    $pinnedRepos = @(
+        $references |
+            Where-Object {
+                $_.Version -match '^[0-9a-f]{40}$' -and
+                -not $trustedWorkflowPins.ContainsKey($_.Target)
+            } |
+            ForEach-Object Repository |
+            Sort-Object -Unique
+    )
     foreach ($repository in $pinnedRepos) {
         $upstreamByRepo[$repository] = Get-UpstreamTagSet -Repository $repository -MaxAttempts $MaxAttempts -RetryDelaySeconds $RetryDelaySeconds
     }
 
     $findings = [System.Collections.Generic.List[object]]::new()
     foreach ($reference in $references) {
-        $finding = Get-PinFinding -Reference $reference -Upstream $upstreamByRepo[$reference.Repository]
+        $finding = Get-PinFinding `
+            -Reference $reference `
+            -Upstream $upstreamByRepo[$reference.Repository] `
+            -TrustedWorkflowPins $trustedWorkflowPins
         if ($null -ne $finding) { $findings.Add($finding) }
     }
 

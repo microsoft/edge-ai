@@ -39,22 +39,6 @@
       "count": 1,
       "reason": "actions/github-script is pinned to an unreleased commit on the publisher's main branch (merge of PR 695); no tag points at it. Repin to an exact release to remove this exception.",
       "issue": "https://github.com/microsoft/edge-ai/issues/941"
-    },
-    {
-      "tool": "Test-ActionPinProvenance",
-      "rule": "action-pin/untagged-commit",
-      "path": ".github/workflows/main.yml",
-      "count": 1,
-      "reason": "The protected Pages signer is intentionally pinned to the reviewed same-repository PR #978 merge commit; release tags remain reserved for product releases and must not be moved to signer-definition commits.",
-      "issue": "https://github.com/microsoft/edge-ai/pull/978"
-    },
-    {
-      "tool": "Test-ActionPinProvenance",
-      "rule": "action-pin/untagged-commit",
-      "path": ".github/workflows/slsa-release-producer.yml",
-      "count": 5,
-      "reason": "The sole producer intentionally pins same-repository trusted workflows to the reviewed PR #978 merge commit; each signer and verifier identity is versioned by the exact 40-character SHA in builder-policy.json.",
-      "issue": "https://github.com/microsoft/edge-ai/pull/978"
     }
   ]
 }

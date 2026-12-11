@@ -82,16 +82,16 @@ workflow run or leave the protected draft in place for diagnosis.
 
 The draft release must contain:
 
-| Asset | Purpose |
-|---|---|
-| `source-<tag>.tar.gz` | Explicitly attached source archive |
-| `source-<tag>.tar.gz.sigstore.json` | Full Sigstore provenance bundle |
-| `source-<tag>.tar.gz.intoto.jsonl` | DSSE envelope |
-| `dep-sbom.spdx.json` | SPDX dependency SBOM |
-| `dep-sbom.spdx.json.sigstore.json` | Full Sigstore SBOM-attestation bundle |
-| `dep-sbom.spdx.json.intoto.jsonl` | DSSE envelope |
-| `manifest.json` | Fixed subject, digest, sidecar, and producer manifest |
-| `sbom-diff.txt` | Informational comparison with the previous release |
+| Asset                               | Purpose                                               |
+|-------------------------------------|-------------------------------------------------------|
+| `source-<tag>.tar.gz`               | Explicitly attached source archive                    |
+| `source-<tag>.tar.gz.sigstore.json` | Full Sigstore provenance bundle                       |
+| `source-<tag>.tar.gz.intoto.jsonl`  | DSSE envelope                                         |
+| `dep-sbom.spdx.json`                | SPDX dependency SBOM                                  |
+| `dep-sbom.spdx.json.sigstore.json`  | Full Sigstore SBOM-attestation bundle                 |
+| `dep-sbom.spdx.json.intoto.jsonl`   | DSSE envelope                                         |
+| `manifest.json`                     | Fixed subject, digest, sidecar, and producer manifest |
+| `sbom-diff.txt`                     | Informational comparison with the previous release    |
 
 GitHub-generated source archives are outside the attested release inventory.
 The `manifest.json` is validated against the independent release asset

@@ -87,7 +87,9 @@
   "publication": {
     "consumerVerifierScript": "scripts/security/Invoke-SlsaProvenanceVerification.ps1",
     "verifierWorkflow": ".github/workflows/check-binary-integrity.yml",
+    "verifierRevision": "5e1179973fca590d38a6cdf575cbb3866f810c84",
     "registryPublisherWorkflow": ".github/workflows/slsa-registry-publisher.yml",
+    "registryPublisherRevision": "5e1179973fca590d38a6cdf575cbb3866f810c84",
     "consumerPolicy": {
       "predicateTypes": ["https://slsa.dev/provenance/v1", "https://spdx.dev/Document/v2.3"],
       "requiresHostedRunner": true,
