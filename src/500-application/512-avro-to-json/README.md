@@ -53,14 +53,12 @@ The operator receives Avro binary payloads from the dataflow source, transforms 
 │       └── equipment-telemetry.avsc # Sample Avro schema
 └── scripts/
     ├── build-wasm.sh               # Build WASM module
-    └── push-to-acr.sh              # Push module and graph to ACR
+    └── push-to-acr.sh              # Rejects direct registry publication
 ```
 
 ## Prerequisites
 
 - [Rust toolchain](https://rustup.rs/) with `wasm32-wasip2` target
-- [ORAS CLI](https://oras.land/docs/installation) for pushing to container registry
-- [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) with container registry access
 - A Kafka broker producing Avro-encoded messages
 
 ## Deployment
@@ -69,7 +67,11 @@ The operator receives Avro binary payloads from the dataflow source, transforms 
 
 Deploy the [Full Multi-Node Cluster](../../../blueprints/full-multi-node-cluster/) blueprint using [dataflow-graphs-avro-json.tfvars.example](../../../blueprints/full-multi-node-cluster/terraform/dataflow-graphs-avro-json.tfvars.example) as the starting point for your `terraform.tfvars`.
 
-This creates the complete infrastructure including ACR, the AIO cluster, and a [Kafka DataflowEndpoint](https://learn.microsoft.com/azure/iot-operations/connect-to-cloud/howto-configure-kafka-endpoint?tabs=portal) (`kafka-source`) connecting to your Kafka broker. It also provisions the dataflow graph referencing the WASM module. The graph will temporarily reference an ACR artifact that does not yet exist — this is expected. The graph enters a pending state until Steps 2–4 publish the module.
+This creates the complete infrastructure including ACR, the AIO cluster, and a
+[Kafka DataflowEndpoint](https://learn.microsoft.com/azure/iot-operations/connect-to-cloud/howto-configure-kafka-endpoint?tabs=portal)
+(`kafka-source`) connecting to your Kafka broker. It also provisions the
+dataflow graph referencing the WASM module. The graph remains pending until
+the protected release workflow promotes the verified artifact.
 
 > [!NOTE]
 > If the full stack is already deployed from a previous run, skip to Step 2.
@@ -90,20 +92,12 @@ Run the build script from the application root:
 
 The compiled WASM module is output to `operators/avro-to-json/target/wasm32-wasip2/release/avro_to_json.wasm`.
 
-### Step 4: Push to Azure Container Registry
+### Step 4: Protected Publication
 
-Push the compiled module and graph definition to your Azure Container Registry using the provided script. Pass your ACR name as an argument (without the `.azurecr.io` suffix). The script tags the artifacts with the version from `Cargo.toml` and pushes to ACR.
-
-```bash
-./scripts/push-to-acr.sh <acr_name>
-```
-
-This pushes:
-
-- `<acr_name>.azurecr.io/avro-to-json:<version>` — WASM module
-- `<acr_name>.azurecr.io/avro-to-json-graph:<version>` — Graph definition
-
-Once the artifacts are available in ACR, the dataflow graph resolves and begins processing.
+Direct registry publication is disabled, and `./scripts/push-to-acr.sh`
+intentionally fails closed. The protected GitHub release workflow builds,
+attests, verifies, and promotes the module and graph using the reviewed release
+version.
 
 ## Updating the Version
 
@@ -122,11 +116,10 @@ To release a new version of the module:
    artifact = "avro-to-json-graph:2.0.0"
    ```
 
-3. Rebuild and push the updated artifacts:
+3. Rebuild the updated artifacts for validation:
 
    ```bash
    ./scripts/build-wasm.sh
-   ./scripts/push-to-acr.sh <acr_name>
    ```
 
 ## Configuration
@@ -219,18 +212,11 @@ The WASM target is not installed:
 rustup target add wasm32-wasip2
 ```
 
-### Build fails with `oras CLI not found`
+### Protected publication is unavailable
 
-Install the ORAS CLI from <https://oras.land/docs/installation>.
-
-### ACR push fails with authentication error
-
-Ensure you are logged in with the Azure CLI:
-
-```bash
-az login
-az acr login --name <acr_name>
-```
+`./scripts/push-to-acr.sh` is intentionally fail-closed. Do not bypass it with
+workstation Azure or ORAS credentials. Use the protected GitHub release
+workflow and resolve verification or production-environment failures there.
 
 ### Avro parsing fails with negative length or "Cannot convert i64 to usize" errors
 

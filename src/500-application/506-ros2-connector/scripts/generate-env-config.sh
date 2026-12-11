@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+# SPDX-License-Identifier: MIT
+
 set -euo pipefail
 
 # generate-env-config.sh
@@ -86,7 +89,7 @@ HDR
 prompt_for_acr_name() {
   if [[ -t 0 ]]; then # Check if running in an interactive terminal
     echo ""
-    echo "ACR_NAME is required for building and pushing container images."
+    echo "ACR_NAME identifies the registry containing protected release images."
     echo "Please enter your Azure Container Registry name (without .azurecr.io):"
     echo "Example: if your ACR is 'mycompany.azurecr.io', enter 'mycompany'"
     echo ""
@@ -114,7 +117,7 @@ generate_fresh() {
   create_header >"${ENV_FILE}"
   cat >>"${ENV_FILE}" <<EOF
 
-# Build and Deployment Configuration (REQUIRED)
+# Protected Deployment Registry (REQUIRED)
 ACR_NAME=${DEFAULTS[ACR_NAME]}
 BUILD_PLATFORM=${DEFAULTS[BUILD_PLATFORM]}
 
@@ -180,7 +183,7 @@ check_acr_name_after_generation() {
   acr_name_value=$(grep -E "^ACR_NAME=" "${ENV_FILE}" 2>/dev/null | cut -d'=' -f2- | tr -d '"' | tr -d "'" | tr -d ' ' || echo "")
   if [[ -z "${acr_name_value}" ]]; then
     warn "IMPORTANT: ACR_NAME is not set in ${ENV_FILE}"
-    warn "This is REQUIRED for building and pushing container images."
+    warn "This is REQUIRED for deployments that use a protected ACR image."
     warn "Please edit ${ENV_FILE} and set: ACR_NAME=your-registry-name"
     warn "Example: ACR_NAME=mycompanyregistry"
     echo ""

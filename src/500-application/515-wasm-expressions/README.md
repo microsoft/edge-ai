@@ -68,15 +68,12 @@ For a precise ingestion time, ensure upstream publishers set `__ts` from a trust
 │       └── graph-datetime.yaml     # WASM graph definition (OCI artifact)
 └── scripts/
     ├── build-wasm.sh               # Build operator WASM modules
-    └── push-to-acr.sh              # Push modules and graphs to ACR
+    └── push-to-acr.sh              # Rejects direct registry publication
 ```
 
 ## Prerequisites
 
 * [Rust toolchain](https://rustup.rs/) with the `wasm32-wasip2` target
-* [ORAS CLI](https://oras.land/docs/installation) for pushing to a container registry
-* [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) with container registry access
-* An Azure Container Registry (ACR) instance
 
 ## Deployment
 
@@ -90,24 +87,12 @@ The `wasm32-wasip2` target is declared in `rust-toolchain.toml`, so rustup insta
 
 Before producing the WASM artifact, the build script runs the quality gates this component would otherwise get from CI (it is excluded from the Docker pipeline via `.nobuild`): `clippy` with the crate's `correctness = deny` lints, the unit tests on the host target, and a `cargo audit` dependency scan when `cargo-audit` is installed (set `SKIP_AUDIT=true` to skip it offline). The compiled WASM module is output to `operators/datetime/target/wasm32-wasip2/release/datetime.wasm`.
 
-### Step 2: Push to Azure Container Registry
+### Step 2: Protected Publication
 
-Push the compiled module and graph definition to your Azure Container Registry using the provided script. Pass your ACR name as an argument (without the `.azurecr.io` suffix). The script tags the artifacts with the version from `Cargo.toml` and pushes to ACR.
-
-```bash
-./scripts/push-to-acr.sh <acr_name>
-```
-
-The identity running the push needs only the `AcrPush` role on the target registry; do not use `Owner` or `Contributor` credentials. When this step is promoted to automation, use an OIDC-federated service principal scoped to `AcrPush`. The login token is revoked when the script exits.
-
-By default the script refuses to overwrite an existing tag so a published artifact is never silently replaced; set `ALLOW_OVERWRITE=true` to replace one intentionally. Each run records the pushed references and their digests to a `push-audit-<timestamp>.log` file in the component root for provenance.
-
-This pushes:
-
-* `<acr_name>.azurecr.io/datetime:<version>` : WASM module
-* `<acr_name>.azurecr.io/datetime-graph:<version>` : Graph definition
-
-Once the artifacts are available in ACR, the dataflow graph resolves and begins processing.
+Direct registry publication is disabled, and `./scripts/push-to-acr.sh`
+intentionally fails closed. The protected GitHub release workflow stages,
+attests, verifies, and promotes the module and graph with governed registry
+identity.
 
 ## Configuration
 
@@ -222,9 +207,9 @@ To release a new version of the module:
    artifact = "datetime-graph:2.0.0"
    ```
 
-3. Rebuild and push the updated artifacts:
+3. Rebuild locally, then submit the reviewed version through the protected
+   release workflow:
 
    ```bash
    ./scripts/build-wasm.sh
-   ./scripts/push-to-acr.sh <acr_name>
    ```

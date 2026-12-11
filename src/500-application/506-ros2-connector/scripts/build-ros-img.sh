@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+# SPDX-License-Identifier: MIT
 
 # build-ros-img.sh
-# Builds and pushes ROS2 simulator and connector container images to the specified Azure Container Registry (ACR)
+# Builds ROS2 simulator and connector container images locally without publishing them.
 
 set -euo pipefail
 
@@ -18,24 +20,24 @@ err() {
 
 usage() {
   cat <<EOF
-Usage: $0 [--no-push] [--platform PLATFORM] [--tag TAG]
+Usage: $0 [--platform PLATFORM] [--tag TAG]
 
-Build ROS2 simulator and connector images (multi-arch aware). Auto-loads .env if present.
+Build ROS2 simulator and connector images (multi-arch aware) for local
+validation. This script never publishes images. Auto-loads .env if present.
 
 Options:
-  --no-push            Build only; skip pushing to ACR
   --platform PLATFORM  Target platform (default: auto / linux/amd64)
   --tag TAG            Base image tag (default: latest)
   --help               Show this help
 
 Env / .env keys:
-  ACR_NAME (required to push)  SIMULATOR_IMAGE  CONNECTOR_IMAGE  IMAGE_TAG
+  SIMULATOR_IMAGE  CONNECTOR_IMAGE  IMAGE_TAG
   BUILD_PLATFORM (linux/amd64|linux/arm64)  DOCKERFILE_SIMULATOR_PATH  DOCKERFILE_CONNECTOR_PATH
 
 Examples:
   $0
-  ACR_NAME=myacr $0 --tag dev
-  BUILD_PLATFORM=linux/arm64 ACR_NAME=myacr $0
+  $0 --tag dev
+  BUILD_PLATFORM=linux/arm64 $0
 EOF
 }
 
@@ -52,8 +54,7 @@ done
 # -----------------------------------------------------------------------------
 # Environment Configuration
 # -----------------------------------------------------------------------------
-# Container image build/publish configuration
-ACR_NAME="${ACR_NAME:-}"                                                                     # Azure Container Registry name, no domain e.g. myregistry (required)
+# Container image build configuration
 SIMULATOR_IMAGE_NAME="${SIMULATOR_IMAGE_NAME:-ros2-simulator}"                               # Simulator image name (no registry domain)
 SIMULATOR_IMAGE_TAG="${SIMULATOR_IMAGE_TAG:-latest}"                                         # Simulator image tag
 DOCKERFILE_SIMULATOR_PATH="${DOCKERFILE_SIMULATOR_PATH:-services/ros2-simulator/Dockerfile}" # Simulator Dockerfile relative to project root
@@ -62,14 +63,34 @@ CONNECTOR_IMAGE_TAG="${CONNECTOR_IMAGE_TAG:-${SIMULATOR_IMAGE_TAG}}"            
 DOCKERFILE_CONNECTOR_PATH="${DOCKERFILE_CONNECTOR_PATH:-services/ros2-connector/Dockerfile}" # Connector Dockerfile
 BUILD_PLATFORM="${BUILD_PLATFORM:-linux/amd64}"                                              # Target platform for deployment (amd64 by default)
 PROJECT_ROOT="${PROJECT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && cd .. && pwd)}"       # Component root directory
-PUSH_IMAGES="${PUSH_IMAGES:-true}"                                                           # Push images to ACR
+platform_from_cli=false
+tag_from_cli=false
+
+parse_args() {
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --platform)
+        [[ -n "${2:-}" && "${2}" != --* ]] || err "--platform requires a value"
+        BUILD_PLATFORM="$2"
+        platform_from_cli=true
+        shift 2
+        ;;
+      --tag)
+        [[ -n "${2:-}" && "${2}" != --* ]] || err "--tag requires a value"
+        SIMULATOR_IMAGE_TAG="$2"
+        CONNECTOR_IMAGE_TAG="$2"
+        tag_from_cli=true
+        shift 2
+        ;;
+      *)
+        err "Unknown option: $1"
+        ;;
+    esac
+  done
+}
 
 check_prereqs() {
   command -v docker >/dev/null 2>&1 || err "docker required to build image"
-  if [[ ${PUSH_IMAGES} == "true" ]]; then
-    [[ -n ${ACR_NAME} ]] || err "ACR_NAME required for pushing images"
-    command -v az >/dev/null 2>&1 || warn "az CLI not found (will rely on existing docker login to ${ACR_NAME}.azurecr.io)"
-  fi
 }
 
 # Detect local architecture and convert to Docker platform format
@@ -100,14 +121,10 @@ parse_env_file() {
 
   log "Loading configuration from ${env_file}"
 
-  # Parse common build-related variables from .env if not already set
-  if [[ -z "${ACR_NAME:-}" ]]; then
-    ACR_NAME=$(grep -E "^ACR_NAME=" "${env_file}" 2>/dev/null | cut -d'=' -f2- | tr -d '"' | tr -d "'" | tr -d ' ' || echo "")
-  fi
-
   if [[ -z "${BUILD_PLATFORM_FROM_ENV:-}" ]]; then
     BUILD_PLATFORM_FROM_ENV=$(grep -E "^BUILD_PLATFORM=" "${env_file}" 2>/dev/null | cut -d'=' -f2- | tr -d '"' | tr -d "'" | tr -d ' ' || echo "")
-    if [[ -n "${BUILD_PLATFORM_FROM_ENV}" && "${BUILD_PLATFORM}" == "$(detect_local_platform)" ]]; then
+    if [[ -n "${BUILD_PLATFORM_FROM_ENV}" && "${platform_from_cli}" == "false" &&
+      "${BUILD_PLATFORM}" == "$(detect_local_platform)" ]]; then
       BUILD_PLATFORM="${BUILD_PLATFORM_FROM_ENV}"
       log "Using BUILD_PLATFORM from .env: ${BUILD_PLATFORM}"
     fi
@@ -131,15 +148,15 @@ parse_env_file() {
 
   if [[ -z "${IMAGE_TAG_FROM_ENV:-}" ]]; then
     IMAGE_TAG_FROM_ENV=$(grep -E "^IMAGE_TAG=" "${env_file}" 2>/dev/null | cut -d'=' -f2- | tr -d '"' | tr -d "'" | tr -d ' ' || echo "")
-    if [[ -n "${IMAGE_TAG_FROM_ENV}" ]]; then
+    if [[ -n "${IMAGE_TAG_FROM_ENV}" && "${tag_from_cli}" == "false" ]]; then
       SIMULATOR_IMAGE_TAG="${IMAGE_TAG_FROM_ENV}"
+      CONNECTOR_IMAGE_TAG="${IMAGE_TAG_FROM_ENV}"
       log "Using IMAGE_TAG from .env: ${SIMULATOR_IMAGE_TAG}"
     fi
   fi
 
   # Log final configuration
   log "Configuration loaded:"
-  log "  ACR_NAME: ${ACR_NAME:-<not set>}"
   log "  BUILD_PLATFORM: ${BUILD_PLATFORM}"
   log "  SIMULATOR_IMAGE_NAME: ${SIMULATOR_IMAGE_NAME}"
   log "  SIMULATOR_IMAGE_TAG: ${SIMULATOR_IMAGE_TAG}"
@@ -151,13 +168,13 @@ full_simulator_image_ref() {
   local arch_suffix
   # Extract architecture from platform format (linux/amd64 -> amd64)
   arch_suffix=$(echo "${BUILD_PLATFORM}" | cut -d'/' -f2)
-  printf "%s/%s:%s-%s" "${ACR_NAME}.azurecr.io" "${SIMULATOR_IMAGE_NAME}" "${SIMULATOR_IMAGE_TAG}" "${arch_suffix}"
+  printf "%s:%s-%s" "${SIMULATOR_IMAGE_NAME}" "${SIMULATOR_IMAGE_TAG}" "${arch_suffix}"
 }
 
 full_connector_image_ref() {
   local arch_suffix
   arch_suffix=$(echo "${BUILD_PLATFORM}" | cut -d'/' -f2)
-  printf "%s/%s:%s-%s" "${ACR_NAME}.azurecr.io" "${CONNECTOR_IMAGE_NAME}" "${CONNECTOR_IMAGE_TAG}" "${arch_suffix}"
+  printf "%s:%s-%s" "${CONNECTOR_IMAGE_NAME}" "${CONNECTOR_IMAGE_TAG}" "${arch_suffix}"
 }
 
 check_cross_compile_needed() {
@@ -214,31 +231,6 @@ build_simulator_image() {
   fi
 }
 
-push_simulator_image() {
-  if [[ ${PUSH_IMAGES} != "true" ]]; then
-    log "Skipping push of simulator image (PUSH_IMAGES=false)"
-    return 0
-  fi
-
-  local image_ref
-  image_ref="$(full_simulator_image_ref)"
-  local login_server="${ACR_NAME}.azurecr.io"
-
-  if command -v az >/dev/null 2>&1; then
-    log "Ensuring ACR login via az for ${login_server}"
-    if az acr login --name "${ACR_NAME}" >/dev/null; then
-      log "Pushing simulator image ${image_ref}"
-      docker push "${image_ref}"
-    else
-      warn "ACR login failed, skipping simulator image push"
-      return 0
-    fi
-  else
-    warn "az CLI not available"
-    return 0
-  fi
-}
-
 build_connector_image() {
   local dockerfile_path="${PROJECT_ROOT}/${DOCKERFILE_CONNECTOR_PATH}"
   if [[ ! -f "${dockerfile_path}" ]]; then
@@ -260,47 +252,15 @@ build_connector_image() {
   fi
 }
 
-push_connector_image() {
-  if [[ ${PUSH_IMAGES} != "true" ]]; then
-    log "Skipping push of connector image (PUSH_IMAGES=false)"
-    return 0
-  fi
-
-  local image_ref
-  image_ref="$(full_connector_image_ref)"
-  local login_server="${ACR_NAME}.azurecr.io"
-
-  if command -v az >/dev/null 2>&1; then
-    log "Ensuring ACR login via az for ${login_server}"
-    if az acr login --name "${ACR_NAME}" >/dev/null; then
-      log "Pushing connector image ${image_ref}"
-      docker push "${image_ref}"
-    else
-      warn "ACR login failed, skipping connector image push"
-      return 0
-    fi
-  else
-    warn "az CLI not available"
-    return 0
-  fi
-}
-
 main() {
+  parse_args "$@"
   parse_env_file
   check_prereqs
 
-  # Build application images
   build_simulator_image || err "Simulator image build failed"
-  if [[ ${PUSH_IMAGES} == "true" ]]; then
-    push_simulator_image || err "Simulator image push failed"
-  fi
-
   build_connector_image || err "Connector image build failed"
-  if [[ ${PUSH_IMAGES} == "true" ]]; then
-    push_connector_image || err "Connector image push failed"
-  fi
 
-  log "Build process completed successfully"
+  log "Local image build completed successfully; no images were published"
 }
 
 main "$@"

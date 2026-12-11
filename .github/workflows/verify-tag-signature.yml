@@ -22,7 +22,6 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      id-token: write
     env:
       TAG_NAME: ${{ inputs.tag || github.ref_name }}
     steps:

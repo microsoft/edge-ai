@@ -1,4 +1,7 @@
 ﻿#!/usr/bin/env pwsh
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+# SPDX-License-Identifier: MIT
+#Requires -Version 7.4
 
 <#
 .SYNOPSIS
@@ -17,7 +20,7 @@ Features:
 - Docker image builds with consistent naming and labeling conventions
 - Optional container security scanning with configurable severity thresholds
 - SLSA provenance bundle generation for supply chain security
-- Support for multiple container registries with authentication
+- Local image builds with protected publication delegated to the GitHub signer
 - Comprehensive build logging and structured output
 - Dry-run mode for build validation without execution
 
@@ -46,7 +49,7 @@ Base image tag for multi-stage builds. Defaults to BuildId if not specified.
 Additional Docker build arguments as JSON string. Supports key-value pairs and special flags.
 
 .PARAMETER PushImages
-Switch to enable pushing built images to the configured registry.
+Rejected fail-closed; the protected GitHub publisher owns registry mutation.
 
 .PARAMETER EnableSecurityScan
 Switch to enable container security scanning using external vulnerability scanners.
@@ -67,15 +70,10 @@ Switch to preview build commands without executing them.
 ./Application-Builder.ps1 -AppPath src/500-application/501-sample-app -AppName sample-app -BuildId build-123 -BuildEnv dev -CommitSha abc123
 
 .EXAMPLE
-# Build and push with all features
-./Application-Builder.ps1 -AppPath src/500-application/501-sample-app -AppName sample-app -Registry myregistry.azurecr.io -BuildId build-123 -BuildEnv prod -CommitSha abc123 -PushImages -GenerateSlsa -EnableSecurityScan -SecurityThreshold high
+./Application-Builder.ps1 -AppPath src/500-application/501-sample-app -AppName sample-app -BuildId build-123 -BuildEnv prod -CommitSha abc123 -GenerateSlsa -EnableSecurityScan -SecurityThreshold high
 
-Builds application with basic configuration for development environment.
-
-.EXAMPLE
-./application-builder.ps1 -AppPath src/500-application/501-sample-app -AppName sample-app -Registry myregistry.azurecr.io -BuildId build-123 -BuildEnv prod -CommitSha abc123 -PushImages -GenerateSlsa -EnableSecurityScan -SecurityThreshold high
-
-Builds application with full production pipeline including security scanning, SLSA provenance, and registry push.
+Builds an application with security scanning and provenance metadata; publication
+remains owned by the protected GitHub publisher.
 
 .NOTES
 Version: 1.0
@@ -127,6 +125,10 @@ param(
     [Parameter(Mandatory = $false)]
     [switch]$DryRun
 )
+
+if ($PushImages.IsPresent) {
+    throw "Direct registry publication is disabled. Use the protected GitHub publisher."
+}
 
 # Import ApplicationBuilder modules
 $ModulePath = Join-Path $PSScriptRoot "modules"

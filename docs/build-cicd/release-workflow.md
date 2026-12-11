@@ -2,7 +2,7 @@
 title: Release Workflow - Dual-Branch Architecture
 description: Comprehensive guide for the dual-branch release workflow between Azure DevOps and GitHub, including branch architecture, release process, and team guidelines
 author: Edge AI Team
-ms.date: 2025-11-12
+ms.date: 2026-12-10
 ms.topic: concept
 keywords:
   - release
@@ -25,6 +25,7 @@ This guide documents the dual-branch release workflow for the Edge AI Accelerato
 - [Branch structure](#branch-structure)
 - [Development workflow](#development-workflow)
 - [Release workflow](#release-workflow)
+- [Supply-chain controls and SLSA scope](#supply-chain-controls-and-slsa-scope)
 - [Synchronization process](#synchronization-process)
 - [Team guidelines](#team-guidelines)
 - [Troubleshooting](#troubleshooting)
@@ -282,12 +283,12 @@ Releases are managed by [release-please](https://github.com/googleapis/release-p
 
 1. **Land changes on GitHub `main`**:
    - Conventional commits (`feat:`, `fix:`, `feat!:`, etc.) reach GitHub `main` via the `github-push` pipeline (ADO `dev` → GitHub `main` PR), which is itself triggered manually.
-   - The `release-please.yml` workflow is **manual-only** (`workflow_dispatch`); it does not auto-run on pushes to `main`. This decouples release cuts from ADO→GitHub mirror activity.
+   - Each push to `main` runs `release-please.yml`; maintainers can also run it manually for the `main` ref.
+   - A release is created only after release-please recognizes a merged release pull request. Other runs only create or refresh the release pull request.
 
 2. **Open or refresh the release PR**:
-   - From GitHub Actions → **Release Please** → **Run workflow** (against `main`), invoke release-please when ready to propose the next release.
-   - release-please opens (or refreshes) a single release PR against `main` containing the next version, updated `CHANGELOG.md`, and bumped manifest entries computed from conventional commits since the last tag.
-   - Re-run the workflow any time you want the release PR refreshed with newly landed commits.
+   - The push-triggered workflow opens or refreshes a single release PR against `main` containing the next version, updated `CHANGELOG.md`, and bumped manifest entries computed from conventional commits since the last tag.
+   - Use **Run workflow** on `main` to refresh it manually before the next qualifying push.
 
 3. **Release review**:
    - Reviewers examine the release PR diff and changelog on GitHub.
@@ -296,8 +297,75 @@ Releases are managed by [release-please](https://github.com/googleapis/release-p
 
 4. **Release publication**:
    - Merge the release PR into GitHub `main`.
-   - Re-run the **Release Please** workflow once more so release-please tags the release commit and publishes the GitHub Release with the generated changelog.
+   - The push to `main` runs release-please again. It creates a signed tag and a draft release, generates and attests the release evidence, verifies the exact release asset inventory, and waits at the `production` environment.
+   - After an environment reviewer approves the deployment, the workflow publishes the release and closes its matching milestone.
    - Bring the release commit and tags back into AzDO by running the `github-pull` pipeline (see [Synchronization process](#synchronization-process)).
+
+### Supply-chain controls and SLSA scope
+
+The release workflow keeps build and OIDC signing authority in separate jobs:
+
+| Control                   | Repository evidence                                                                                                                                                                                                                                                   |
+|---------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Hosted builder**        | Every job uses the dated `ubuntu-24.04` GitHub-hosted label. The `workflow-runner-scan` check blocks floating, self-hosted, expression, list, and group labels.                                                                                                       |
+| **Signing-key isolation** | Source and SBOM generation jobs do not receive `id-token: write`. Separate artifact-signing jobs have `id-token: write` and do not check out repository code. The dedicated tag-signing job checks out the release commit but executes no repository-controlled code. |
+| **Signed release tag**    | A dedicated job signs the annotated release tag with gitsign and verifies the workflow identity and GitHub OIDC issuer before any release assets are staged.                                                                                                          |
+| **Distribution**          | The full Sigstore bundle, including its signing certificate and transparency-log material, is attached next to each attested asset. The raw DSSE envelope alone is not treated as an offline-verifiable bundle.                                                       |
+| **Consumer policy**       | Before publication, the reusable integrity workflow requires the exact asset inventory, verifies the tag, rejects self-hosted runner attestations, and binds each attestation to the release workflow identity, `refs/heads/main`, and the tag's commit digest.       |
+| **Release gate**          | Publication depends on the integrity workflow and targets the `production` environment.                                                                                                                                                                               |
+
+This repository does **not** claim SLSA Build Level 3 from signed or attested releases alone. It establishes the repository-controlled evidence for the covered release assets, while the platform and operator controls below remain prerequisites for any L3 declaration.
+
+The covered release inventory is the explicitly attached `source-<tag>.tar.gz`, `dep-sbom.spdx.json`, and their Sigstore bundles. `sbom-diff.txt` is release evidence, not a software deliverable, so the verifier requires its presence but does not classify it as an attested build artifact. Consumers must use the attached `source-<tag>.tar.gz`; GitHub's automatically generated source archives are not release-attested.
+
+Application container images, registries, binaries, and the `.slsa-bundles` JSON emitted by `Application-Builder.ps1` are outside the current GitHub Release inventory. That JSON is unsigned build metadata, not a Sigstore SLSA provenance attestation, and the release workflow does not distribute or verify it. A repository-wide L3 statement is blocked until every published software artifact is brought under the same signed inventory and consumer-policy gate.
+
+### Required platform owner actions
+
+The following actions cannot be completed from repository content alone:
+
+1. **Protect the production environment**
+   - In **Settings → Environments → production**, require at least one reviewer for deployments.
+   - Disable administrator bypass and restrict deployment to the protected `main` branch.
+   - Confirm that the `publish-release` job pauses at this environment before a public release is visible.
+
+2. **Protect release tags**
+   - In **Settings → Rules → Rulesets**, create a repository tag ruleset targeting `v*`.
+   - Restrict tag creation, update, and deletion.
+   - Grant bypass only to the installed Release Please GitHub App configured by `RELEASE_APP_CLIENT_ID`; do not add a general Actions, self-hosted runner, or administrator bypass.
+   - Confirm the signed `v*` tag cannot be moved or deleted after publication.
+
+3. **Confirm hosted-builder guarantees**
+   - The GitHub organization or platform owner must confirm that standard `ubuntu-24.04` runners are fresh, ephemeral hosted runners and that GitHub OIDC and artifact-attestation services are enabled for this repository.
+   - Keep the repository's dated-runner, action-pin, permissions, and dangerous-workflow checks required through **PR Validation Gate**.
+   - The owner must verify those platform guarantees independently; repository YAML cannot prove GitHub's internal runner isolation or signer control plane.
+
+4. **Expand artifact coverage before broadening the claim**
+   - If releases add binaries, packages, OCI images, or other outputs, generate them on a dated GitHub-hosted runner.
+   - Attest the exact digest of each output, attach a full Sigstore bundle, add the output to the strict release inventory, and verify its signer, source digest, and runner environment before publication.
+   - Do not treat application `.slsa-bundles` JSON, an unsigned checksum, or a tag signature as a substitute for artifact provenance.
+
+### Verify a release
+
+Consumers receive concrete commands in every release's **Verification** appendix. The verification policy includes:
+
+```bash
+TAG=vX.Y.Z
+REPOSITORY=microsoft/edge-ai
+SOURCE_DIGEST="$(git rev-parse "${TAG}^{commit}")"
+
+gh release download "${TAG}" --repo "${REPOSITORY}"
+gh attestation verify "source-${TAG}.tar.gz" \
+  --repo "${REPOSITORY}" \
+  --bundle "source-${TAG}.tar.gz.intoto.jsonl" \
+  --cert-identity "https://github.com/microsoft/edge-ai/.github/workflows/release-please.yml@refs/heads/main" \
+  --cert-oidc-issuer "https://token.actions.githubusercontent.com" \
+  --deny-self-hosted-runners \
+  --source-ref refs/heads/main \
+  --source-digest "${SOURCE_DIGEST}"
+```
+
+The same policy verifies `dep-sbom.spdx.json` with `--predicate-type https://spdx.dev/Document/v2.3`. A successful signature check without the expected workflow identity, source digest, hosted-runner policy, and predicate type is insufficient.
 
 ### Release versioning
 
@@ -333,6 +401,8 @@ Releases are managed by [release-please](https://github.com/googleapis/release-p
 **After release**:
 
 - [ ] GitHub Release published
+- [ ] Exact release asset inventory and attestations verified
+- [ ] `production` deployment was reviewed
 - [ ] Documentation site updated
 - [ ] Team notified of release
 - [ ] Monitor for issues
@@ -360,7 +430,7 @@ Use the `github-push` pipeline to publish AzDO `main` changes out to GitHub.
 3. **Post-sync follow-up**:
    - Confirm GitHub `main` now matches AzDO `main`.
    - The scheduled `main-to-dev-sync` AzDO pipeline merges AzDO `main` into AzDO `dev` daily at 03:00 UTC; the `github-pull` pipeline also chains this sync after a force-update of AzDO `main`.
-   - Note: this push step does **not** trigger a GitHub release — release-please is manual-only on the GitHub side.
+   - The push can trigger the GitHub-side release workflow. A release is published only after the release PR transition, evidence verification, and `production` approval described above.
 
 ### GitHub main → AzDO main (pull)
 
@@ -989,6 +1059,25 @@ permissions:
 
 ---
 
+#### Issue 10: Supply-Chain Verification Blocks Publication
+
+**Symptoms**:
+
+- The draft release exists, but the `publish-release` job is waiting or skipped.
+- `check-binary-integrity.yml` reports an unexpected asset, invalid bundle, signer identity mismatch, or self-hosted runner.
+- The `production` environment has no eligible reviewer.
+
+**Solutions**:
+
+- Inspect the reusable verifier run from the Release Please run, not only the post-release integrity workflow.
+- Confirm the five expected release assets exist on the draft release: the tagged source tarball and bundle, the SPDX SBOM and bundle, and `sbom-diff.txt`.
+- Verify that the bundle files are full Sigstore bundles, not extracted `dsseEnvelope` objects.
+- Confirm the attestation's source digest equals `git rev-parse <tag>^{commit}` and that its workflow identity is `release-please.yml@refs/heads/main`.
+- Configure the required `production` reviewer and tag ruleset described in [Required platform owner actions](#required-platform-owner-actions).
+- Do not bypass the verifier or publish the draft manually; fix the evidence and rerun the workflow from `main`.
+
+---
+
 ### Diagnostic Commands
 
 **Health Check Script**:
@@ -1146,10 +1235,11 @@ chmod +x scripts/release-health-check.sh
 4. Contact team DevOps lead
 5. Open GitHub issue with full context
 
-## Related documentation
+## Related Documentation
 
 - [Azure DevOps Guide](./azure-devops.md) - Pipeline configuration and usage
 - [GitHub Actions Guide](./github-actions.md) - Workflow configuration and usage
+- [Security Scanning Guide](./security-scanning.md) - Workflow, action, runner, and dependency scanning controls
 - [Contributing Guidelines](../contributing/README.md) - Code contribution standards
 - [Build & CI/CD Overview](./README.md) - Complete build documentation
 

@@ -669,7 +669,8 @@ The build pipeline automatically:
 1. **Detects Changes**: Monitors `src/500-application/` for changes
 2. **Builds Images**: Creates Docker images for modified services
 3. **Tags Images**: Uses date and commit SHA for versioning
-4. **Pushes to ACR**: Uploads to Azure Container Registry
+4. **Stages and Promotes**: Publishes to protected GHCR staging and promotes
+   only verified digests to the configured final registry
 5. **Updates Charts**: Optionally updates Helm chart image tags
 
 ## Best Practices

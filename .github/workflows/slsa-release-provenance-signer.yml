@@ -1,0 +1,569 @@
+---
+name: Release Provenance Signer
+
+on:
+  workflow_call:
+    inputs:
+      source-ref:
+        description: Immutable source commit from the protected tag event
+        required: true
+        type: string
+      release-tag:
+        description: Canonical release tag from the protected tag event
+        required: true
+        type: string
+      version:
+        description: Canonical release version
+        required: true
+        type: string
+      artifact-family:
+        description: Protected artifact-family identifier
+        required: true
+        type: string
+    secrets:
+      RELEASE_APP_PRIVATE_KEY:
+        description: Release App key used only to authorize the immutable release identity
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: release-provenance-signer-${{ inputs.release-tag }}
+  cancel-in-progress: false
+
+jobs:
+  authorize:
+    name: Authorize Release Evidence
+    runs-on: ubuntu-24.04
+    environment:
+      name: release-governance
+      deployment: false
+    permissions:
+      contents: read
+    outputs:
+      source-sha: ${{ steps.identity.outputs.source-sha }}
+      release-tag: ${{ steps.identity.outputs.release-tag }}
+      version: ${{ steps.identity.outputs.version }}
+      artifact-family: ${{ steps.identity.outputs.artifact-family }}
+      workflow-sha: ${{ steps.identity.outputs.workflow-sha }}
+    steps:
+      - name: Create release authorization token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: read
+
+      - name: Authenticate immutable release identity
+        id: identity
+        shell: bash
+        env:
+          EVENT_ACTOR: ${{ github.actor }}
+          EVENT_ACTOR_ID: ${{ github.actor_id }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
+          EVENT_REF_NAME: ${{ github.ref_name }}
+          EVENT_REF_PROTECTED: ${{ github.ref_protected }}
+          EVENT_REF_TYPE: ${{ github.ref_type }}
+          EVENT_SHA: ${{ github.sha }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          INPUT_ARTIFACT_FAMILY: ${{ inputs.artifact-family }}
+          INPUT_RELEASE_TAG: ${{ inputs.release-tag }}
+          INPUT_SOURCE_REF: ${{ inputs.source-ref }}
+          INPUT_VERSION: ${{ inputs.version }}
+          RELEASE_APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+          REPOSITORY: ${{ github.repository }}
+          WORKFLOW_SHA: ${{ github.workflow_sha }}
+        run: |
+          set -euo pipefail
+
+          readonly expected_repository='microsoft/edge-ai'
+          readonly expected_app_slug='edge-ai-release-please'
+          readonly expected_actor='edge-ai-release-please[bot]'
+          readonly expected_actor_id='282732779'
+          readonly creation_ruleset='release-tags-creation-by-release-app'
+          readonly immutable_ruleset='release-tags-immutable'
+
+          if [[ "$REPOSITORY" != "$expected_repository" \
+            || "$EVENT_NAME" != 'push' \
+            || "$EVENT_REF_TYPE" != 'tag' \
+            || "$EVENT_REF" != "refs/tags/$EVENT_REF_NAME" ]]; then
+            echo '::error::Signer requires the canonical Edge AI tag push context.'
+            exit 1
+          fi
+          if [[ "$EVENT_ACTOR" != "$expected_actor" \
+            || "$EVENT_ACTOR_ID" != "$expected_actor_id" \
+            || "$RELEASE_APP_SLUG" != "$expected_app_slug" ]]; then
+            echo '::error::Release tag was not created by the expected Release App.'
+            exit 1
+          fi
+          if [[ "$EVENT_REF_PROTECTED" != 'true' ]]; then
+            echo '::error::Release tag is not protected by an active ruleset.'
+            exit 1
+          fi
+          if [[ ! "$EVENT_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo '::error::Release tag is not canonical vMAJOR.MINOR.PATCH.'
+            exit 1
+          fi
+          derived_version=${BASH_REMATCH[1]}
+          if [[ ! "$EVENT_SHA" =~ ^[0-9a-f]{40}$ \
+            || "$INPUT_SOURCE_REF" != "$EVENT_SHA" \
+            || "$INPUT_RELEASE_TAG" != "$EVENT_REF_NAME" \
+            || "$INPUT_VERSION" != "$derived_version" \
+            || "$INPUT_ARTIFACT_FAMILY" != 'release-evidence' \
+            || ! "$WORKFLOW_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo '::error::Caller inputs do not match the immutable release event.'
+            exit 1
+          fi
+
+          release_file="$RUNNER_TEMP/release.json"
+          gh api "/repos/$REPOSITORY/releases/tags/$EVENT_REF_NAME" > "$release_file"
+          if ! jq -e --arg tag "$EVENT_REF_NAME" --arg sha "$EVENT_SHA" '
+            .tag_name == $tag
+            and .target_commitish == $sha
+            and .draft == true
+            and .prerelease == false
+          ' "$release_file" >/dev/null; then
+            echo '::error::Exact draft release identity does not match the tag event.'
+            exit 1
+          fi
+
+          main_file="$RUNNER_TEMP/main.json"
+          compare_file="$RUNNER_TEMP/compare.json"
+          gh api "/repos/$REPOSITORY/git/ref/heads/main" > "$main_file"
+          main_sha=$(jq -er '.object.sha | select(test("^[0-9a-f]{40}$"))' "$main_file")
+          gh api "/repos/$REPOSITORY/compare/$EVENT_SHA...$main_sha" > "$compare_file"
+          if ! jq -e '.status == "ahead" or .status == "identical"' \
+            "$compare_file" >/dev/null; then
+            echo '::error::Release commit is not contained in main.'
+            exit 1
+          fi
+
+          pages_file="$RUNNER_TEMP/tag-ruleset-pages.json"
+          list_file="$RUNNER_TEMP/tag-rulesets.json"
+          gh api --paginate --slurp \
+            "/repos/$REPOSITORY/rulesets?includes_parents=true&targets=tag&per_page=100" \
+            > "$pages_file"
+          jq -e \
+            'type == "array" and length > 0 and all(.[]; type == "array")' \
+            "$pages_file" >/dev/null
+          jq '[.[][]]' "$pages_file" > "$list_file"
+
+          for ruleset_name in "$creation_ruleset" "$immutable_ruleset"; do
+            match_count=$(jq --arg name "$ruleset_name" \
+              '[.[] | select(.name == $name)] | length' "$list_file")
+            if (( match_count != 1 )); then
+              echo "::error::$ruleset_name match count is $match_count."
+              exit 1
+            fi
+            ruleset_id=$(jq -er --arg name "$ruleset_name" \
+              '.[] | select(.name == $name) | .id | select(type == "number")' \
+              "$list_file")
+            gh api \
+              "/repos/$REPOSITORY/rulesets/$ruleset_id?includes_parents=true" \
+              > "$RUNNER_TEMP/$ruleset_name.json"
+          done
+
+          if ! jq -e --arg name "$creation_ruleset" '
+            .name == $name
+            and .target == "tag"
+            and .enforcement == "active"
+            and .source_type == "Repository"
+            and .source == "microsoft/edge-ai"
+            and ((.conditions.ref_name.include | sort) == ["refs/tags/v*"])
+            and .conditions.ref_name.exclude == []
+            and (([.rules[].type] | sort) == ["creation"])
+            and .current_user_can_bypass == "always"
+            and ((.bypass_actors // []) | all(
+              .actor_type == "Integration"
+              and .actor_id == 3638759
+              and .bypass_mode == "always"
+            ))
+          ' "$RUNNER_TEMP/$creation_ruleset.json" >/dev/null; then
+            echo '::error::Release tag creation ruleset does not match the approved boundary.'
+            exit 1
+          fi
+
+          if ! jq -e --arg name "$immutable_ruleset" '
+            .name == $name
+            and .target == "tag"
+            and .enforcement == "active"
+            and .source_type == "Repository"
+            and .source == "microsoft/edge-ai"
+            and ((.conditions.ref_name.include | sort) == ["refs/tags/v*"])
+            and .conditions.ref_name.exclude == []
+            and (([.rules[].type] | sort) == ["deletion", "non_fast_forward", "update"])
+            and .current_user_can_bypass == "never"
+            and (.bypass_actors // []) == []
+          ' "$RUNNER_TEMP/$immutable_ruleset.json" >/dev/null; then
+            echo '::error::Release tag immutability ruleset does not match the approved boundary.'
+            exit 1
+          fi
+
+          {
+            echo "source-sha=$EVENT_SHA"
+            echo "release-tag=$EVENT_REF_NAME"
+            echo "version=$derived_version"
+            echo "artifact-family=$INPUT_ARTIFACT_FAMILY"
+            echo "workflow-sha=$WORKFLOW_SHA"
+          } >> "$GITHUB_OUTPUT"
+
+  package:
+    name: Package Release Evidence
+    needs: authorize
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout immutable source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.authorize.outputs.source-sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Confirm immutable source checkout
+        shell: bash
+        env:
+          SOURCE_SHA: ${{ needs.authorize.outputs.source-sha }}
+        run: |
+          set -euo pipefail
+          checked_out_sha=$(git rev-parse HEAD)
+          if [[ "$checked_out_sha" != "$SOURCE_SHA" ]]; then
+            echo '::error::Checked-out source differs from the authorized release commit.'
+            exit 1
+          fi
+
+      - name: Generate source archive
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ needs.authorize.outputs.release-tag }}
+          SOURCE_SHA: ${{ needs.authorize.outputs.source-sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p attestation-input
+          archive="attestation-input/source-${RELEASE_TAG}.tar.gz"
+          git archive \
+            --format=tar.gz \
+            --prefix="edge-ai-${RELEASE_TAG}/" \
+            --output="$archive" \
+            "$SOURCE_SHA"
+          [[ -s "$archive" ]]
+
+      - name: Generate dependency SBOM
+        id: generate-sbom
+        continue-on-error: true
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          format: spdx-json
+          output-file: attestation-input/dep-sbom.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: Wait before SBOM retry
+        if: steps.generate-sbom.outcome == 'failure'
+        run: sleep 15
+
+      - name: Generate dependency SBOM retry
+        if: steps.generate-sbom.outcome == 'failure'
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          format: spdx-json
+          output-file: attestation-input/dep-sbom.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: Validate package inputs and fixed manifest
+        shell: bash
+        env:
+          ARTIFACT_FAMILY: ${{ needs.authorize.outputs.artifact-family }}
+          RELEASE_TAG: ${{ needs.authorize.outputs.release-tag }}
+          SOURCE_SHA: ${{ needs.authorize.outputs.source-sha }}
+          VERSION: ${{ needs.authorize.outputs.version }}
+        run: |
+          set -euo pipefail
+          archive="source-${RELEASE_TAG}.tar.gz"
+          sbom='dep-sbom.spdx.json'
+
+          jq -e '
+            .spdxVersion == "SPDX-2.3"
+            and (.dataLicense | type == "string")
+            and (.documentNamespace | type == "string")
+            and (.creationInfo.created | type == "string")
+            and (.creationInfo.creators | type == "array" and length > 0)
+            and (.packages | type == "array" and length > 0)
+            and (.relationships | type == "array" and length > 0)
+          ' "attestation-input/$sbom" >/dev/null
+
+          archive_sha=$(sha256sum "attestation-input/$archive" | cut -d' ' -f1)
+          sbom_sha=$(sha256sum "attestation-input/$sbom" | cut -d' ' -f1)
+          jq -n \
+            --arg sourceSha "$SOURCE_SHA" \
+            --arg releaseTag "$RELEASE_TAG" \
+            --arg version "$VERSION" \
+            --arg family "$ARTIFACT_FAMILY" \
+            --arg archive "$archive" \
+            --arg archiveSha "$archive_sha" \
+            --arg sbom "$sbom" \
+            --arg sbomSha "$sbom_sha" \
+            '{
+              sourceSha: $sourceSha,
+              releaseTag: $releaseTag,
+              version: $version,
+              artifactFamily: $family,
+              files: [
+                {name: $archive, sha256: $archiveSha},
+                {name: $sbom, sha256: $sbomSha}
+              ]
+            }' > attestation-input/package-manifest.json
+
+          mapfile -t actual_files < <(
+            find attestation-input -maxdepth 1 -type f -printf '%f\n' | sort
+          )
+          mapfile -t expected_files < <(
+            printf '%s\n' "$archive" "$sbom" package-manifest.json | sort
+          )
+          if [[ "${actual_files[*]}" != "${expected_files[*]}" ]]; then
+            echo '::error::Package input does not contain the exact fixed file set.'
+            exit 1
+          fi
+
+      - name: Upload fixed package input
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-attestation-input
+          path: |
+            attestation-input/dep-sbom.spdx.json
+            attestation-input/package-manifest.json
+            attestation-input/source-${{ needs.authorize.outputs.release-tag }}.tar.gz
+          if-no-files-found: error
+          retention-days: 30
+
+  attest:
+    name: Attest Release Evidence
+    needs: [authorize, package]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - name: Download fixed package input
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-attestation-input
+          path: input
+          digest-mismatch: error
+
+      - name: Validate fixed attestation input
+        shell: bash
+        env:
+          ARTIFACT_FAMILY: ${{ needs.authorize.outputs.artifact-family }}
+          RELEASE_TAG: ${{ needs.authorize.outputs.release-tag }}
+          SOURCE_SHA: ${{ needs.authorize.outputs.source-sha }}
+          VERSION: ${{ needs.authorize.outputs.version }}
+        run: |
+          set -euo pipefail
+          archive="source-${RELEASE_TAG}.tar.gz"
+          sbom='dep-sbom.spdx.json'
+          mapfile -t actual_files < <(
+            find input -maxdepth 1 -type f -printf '%f\n' | sort
+          )
+          mapfile -t expected_files < <(
+            printf '%s\n' "$archive" "$sbom" package-manifest.json | sort
+          )
+          if [[ "${actual_files[*]}" != "${expected_files[*]}" ]]; then
+            echo '::error::Attestation input does not contain the exact fixed file set.'
+            exit 1
+          fi
+
+          archive_sha=$(sha256sum "input/$archive" | cut -d' ' -f1)
+          sbom_sha=$(sha256sum "input/$sbom" | cut -d' ' -f1)
+          if ! jq -e \
+            --arg sourceSha "$SOURCE_SHA" \
+            --arg releaseTag "$RELEASE_TAG" \
+            --arg version "$VERSION" \
+            --arg family "$ARTIFACT_FAMILY" \
+            --arg archive "$archive" \
+            --arg archiveSha "$archive_sha" \
+            --arg sbom "$sbom" \
+            --arg sbomSha "$sbom_sha" '
+              type == "object"
+              and (.sourceSha == $sourceSha)
+              and (.releaseTag == $releaseTag)
+              and (.version == $version)
+              and (.artifactFamily == $family)
+              and ((keys | sort) == (
+                ["artifactFamily", "files", "releaseTag", "sourceSha", "version"]
+                | sort
+              ))
+              and (.files | length == 2)
+              and ((.files | sort_by(.name)) == ([
+                {name: $archive, sha256: $archiveSha},
+                {name: $sbom, sha256: $sbomSha}
+              ] | sort_by(.name)))
+            ' input/package-manifest.json >/dev/null; then
+            echo '::error::Package manifest does not match the frozen release policy and local digests.'
+            exit 1
+          fi
+
+      - name: Attest source archive provenance
+        id: attest-provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: input/source-${{ needs.authorize.outputs.release-tag }}.tar.gz
+
+      - name: Attest dependency SBOM over source archive
+        id: attest-sbom
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: input/source-${{ needs.authorize.outputs.release-tag }}.tar.gz
+          sbom-path: input/dep-sbom.spdx.json
+
+      - name: Export attestation bundles and manifest
+        shell: bash
+        env:
+          ARTIFACT_FAMILY: ${{ needs.authorize.outputs.artifact-family }}
+          PROVENANCE_BUNDLE: ${{ steps.attest-provenance.outputs.bundle-path }}
+          RELEASE_TAG: ${{ needs.authorize.outputs.release-tag }}
+          SBOM_BUNDLE: ${{ steps.attest-sbom.outputs.bundle-path }}
+          SOURCE_SHA: ${{ needs.authorize.outputs.source-sha }}
+          VERSION: ${{ needs.authorize.outputs.version }}
+          WORKFLOW_SHA: ${{ needs.authorize.outputs.workflow-sha }}
+        run: |
+          set -euo pipefail
+          archive="source-${RELEASE_TAG}.tar.gz"
+          sbom='dep-sbom.spdx.json'
+          mkdir -p attested
+
+          cp "input/$archive" "attested/$archive"
+          cp "input/$sbom" "attested/$sbom"
+          cp "$PROVENANCE_BUNDLE" "attested/$archive.sigstore.json"
+          jq -c '.dsseEnvelope' "$PROVENANCE_BUNDLE" \
+            > "attested/$archive.intoto.jsonl"
+          cp "$SBOM_BUNDLE" "attested/$sbom.sigstore.json"
+          jq -c '.dsseEnvelope' "$SBOM_BUNDLE" \
+            > "attested/$sbom.intoto.jsonl"
+
+          for bundle in "$archive.sigstore.json" "$sbom.sigstore.json"; do
+            jq -e 'type == "object" and (.dsseEnvelope | type == "object")' \
+              "attested/$bundle" >/dev/null
+          done
+
+          archive_sha=$(sha256sum "attested/$archive" | cut -d' ' -f1)
+          sbom_sha=$(sha256sum "attested/$sbom" | cut -d' ' -f1)
+          archive_sigstore_sha=$(
+            sha256sum "attested/$archive.sigstore.json" | cut -d' ' -f1
+          )
+          archive_intoto_sha=$(
+            sha256sum "attested/$archive.intoto.jsonl" | cut -d' ' -f1
+          )
+          sbom_sigstore_sha=$(
+            sha256sum "attested/$sbom.sigstore.json" | cut -d' ' -f1
+          )
+          sbom_intoto_sha=$(
+            sha256sum "attested/$sbom.intoto.jsonl" | cut -d' ' -f1
+          )
+
+          jq -n \
+            --arg sha "$SOURCE_SHA" \
+            --arg releaseTag "$RELEASE_TAG" \
+            --arg version "$VERSION" \
+            --arg family "$ARTIFACT_FAMILY" \
+            --arg signerRevision "$WORKFLOW_SHA" \
+            --arg archive "$archive" \
+            --arg archiveSha "$archive_sha" \
+            --arg archiveSigstore "$archive.sigstore.json" \
+            --arg archiveSigstoreSha "$archive_sigstore_sha" \
+            --arg archiveIntoto "$archive.intoto.jsonl" \
+            --arg archiveIntotoSha "$archive_intoto_sha" \
+            --arg sbom "$sbom" \
+            --arg sbomSha "$sbom_sha" \
+            --arg sbomSigstore "$sbom.sigstore.json" \
+            --arg sbomSigstoreSha "$sbom_sigstore_sha" \
+            --arg sbomIntoto "$sbom.intoto.jsonl" \
+            --arg sbomIntotoSha "$sbom_intoto_sha" '
+              {
+                schemaVersion: 1,
+                repository: "microsoft/edge-ai",
+                source: {
+                  sha: $sha,
+                  ref: ("refs/tags/" + $releaseTag)
+                },
+                release: {
+                  tag: $releaseTag,
+                  version: $version
+                },
+                artifactFamily: $family,
+                producer: {
+                  signerWorkflow: ".github/workflows/slsa-release-provenance-signer.yml",
+                  signerRevision: $signerRevision,
+                  eventName: "push",
+                  runnerEnvironment: "github-hosted"
+                },
+                externalParameters: {
+                  releaseTag: $releaseTag,
+                  sourceSha: $sha,
+                  artifactFamily: $family
+                },
+                artifacts: [
+                  {
+                    name: $archive,
+                    kind: "source-archive",
+                    digest: {sha256: $archiveSha},
+                    mediaType: "application/gzip",
+                    distribution: {
+                      ecosystem: "github-release",
+                      reference: ($releaseTag + "/" + $archive)
+                    },
+                    sidecars: [
+                      {
+                        name: $archiveSigstore,
+                        kind: "sigstore",
+                        digest: {sha256: $archiveSigstoreSha}
+                      },
+                      {
+                        name: $archiveIntoto,
+                        kind: "intoto",
+                        digest: {sha256: $archiveIntotoSha}
+                      }
+                    ]
+                  },
+                  {
+                    name: $sbom,
+                    kind: "spdx-sbom-predicate",
+                    digest: {sha256: $sbomSha},
+                    mediaType: "application/spdx+json",
+                    distribution: {
+                      ecosystem: "github-release",
+                      reference: ($releaseTag + "/" + $sbom)
+                    },
+                    sidecars: [
+                      {
+                        name: $sbomSigstore,
+                        kind: "sigstore",
+                        digest: {sha256: $sbomSigstoreSha}
+                      },
+                      {
+                        name: $sbomIntoto,
+                        kind: "intoto",
+                        digest: {sha256: $sbomIntotoSha}
+                      }
+                    ]
+                  }
+                ]
+              }
+            ' > attested/manifest.json
+
+          node -e \
+            "const fs=require('fs'); JSON.parse(fs.readFileSync('attested/manifest.json','utf8'));"
+
+      - name: Upload fixed attested release evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-evidence-attested
+          path: attested
+          if-no-files-found: error
+          retention-days: 30
