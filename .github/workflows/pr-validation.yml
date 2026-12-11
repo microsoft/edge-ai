@@ -324,6 +324,7 @@ jobs:
     if: github.event_name != 'merge_group'
     permissions:
       contents: read
+      id-token: write
     uses: ./.github/workflows/javascript-tests.yml
 
   # Dependency advisory audit (cargo-audit + govulncheck) for PRs, scoped to
