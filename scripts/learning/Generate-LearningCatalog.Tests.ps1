@@ -1,3 +1,6 @@
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Pester fixture constructors create catalog test data only.')]
+param()
+
 Describe 'Learning catalog fixtures and generation' -Tag 'Unit' {
     BeforeAll {
         $script:SutPath = (Resolve-Path (Join-Path $PSScriptRoot 'Generate-LearningCatalog.ps1')).Path

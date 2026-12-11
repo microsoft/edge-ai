@@ -71,7 +71,7 @@ Describe 'Invoke-GrypeScan filename contract (issue #362)' -Tag 'Unit' {
         $sarifLeaf = Split-Path $result.sarifReport -Leaf
         $tableLeaf = Split-Path $result.tableReport -Leaf
 
-        $pattern = '^grype-mqtt-tools_edge-mqtt-broker-1\.0-\d{8}-\d{6}'
+        $pattern = '^grype-mqtt-tools_edge-mqtt-broker-1\.0-[0-9a-f]{32}'
         $jsonLeaf  | Should -Match ($pattern + '\.json$')
         $sarifLeaf | Should -Match ($pattern + '\.sarif$')
         $tableLeaf | Should -Match ($pattern + '\.txt$')
@@ -86,7 +86,24 @@ Describe 'Invoke-GrypeScan filename contract (issue #362)' -Tag 'Unit' {
             -DryRun
 
         $jsonLeaf = Split-Path $result.jsonReport -Leaf
-        $jsonLeaf | Should -Match '^grype-svc_port_img-tag_weird-\d{8}-\d{6}\.json$'
+        $jsonLeaf | Should -Match '^grype-svc_port_img-tag_weird-[0-9a-f]{32}\.json$'
+    }
+
+    It 'uses a distinct report identity for consecutive scans' {
+        $first = Invoke-GrypeScan `
+            -FullImageName 'team/service:42' `
+            -ImageName 'team/service' `
+            -ImageTag '42' `
+            -OutputPath $TestDrive `
+            -DryRun
+        $second = Invoke-GrypeScan `
+            -FullImageName 'team/service:42' `
+            -ImageName 'team/service' `
+            -ImageTag '42' `
+            -OutputPath $TestDrive `
+            -DryRun
+
+        $first.jsonReport | Should -Not -Be $second.jsonReport
     }
 }
 

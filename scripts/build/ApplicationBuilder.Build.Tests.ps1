@@ -1,5 +1,8 @@
 #Requires -Modules Pester
 
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Pester fixture constructors create in-memory test state only.')]
+param()
+
 $script:ModulesPath = Join-Path $PSScriptRoot 'modules'
 Import-Module (Join-Path $script:ModulesPath 'ApplicationBuilder.Helpers.psm1') -Global -Force
 Import-Module (Join-Path $script:ModulesPath 'ApplicationBuilder.Compose.psm1') -Global -Force

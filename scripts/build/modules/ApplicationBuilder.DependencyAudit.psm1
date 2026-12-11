@@ -133,10 +133,12 @@ function Test-DependencyAudit {
                                 $hasFrameworks = $project.PSObject.Properties.Name -contains 'frameworks'
                                 if ($hasFrameworks -and $null -ne $project.frameworks) {
                                     foreach ($framework in $project.frameworks) {
-                                        if (($topLevelProperty = $framework.PSObject.Properties['topLevelPackages']) -and $null -ne $topLevelProperty.Value) {
+                                        $topLevelProperty = $framework.PSObject.Properties['topLevelPackages']
+                                        if ($null -ne $topLevelProperty -and $null -ne $topLevelProperty.Value) {
                                             $vulnerablePackages += $topLevelProperty.Value | Where-Object { $null -ne $_.vulnerabilities }
                                         }
-                                        if (($transitiveProperty = $framework.PSObject.Properties['transitivePackages']) -and $null -ne $transitiveProperty.Value) {
+                                        $transitiveProperty = $framework.PSObject.Properties['transitivePackages']
+                                        if ($null -ne $transitiveProperty -and $null -ne $transitiveProperty.Value) {
                                             $vulnerablePackages += $transitiveProperty.Value | Where-Object { $null -ne $_.vulnerabilities }
                                         }
                                     }

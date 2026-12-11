@@ -8,7 +8,7 @@ Describe 'Checkov report orchestration' -Tag 'Unit' {
         $terraform = Join-Path $TestDrive 'terraform-one'
         $bicep = Join-Path $TestDrive 'bicep-one'
         New-Item -ItemType Directory -Path $terraform, $bicep -Force | Out-Null
-        $input = @{
+        $inputJson = @{
             terraform = @{
                 has_changes = $true
                 folders = @{
@@ -24,7 +24,7 @@ Describe 'Checkov report orchestration' -Tag 'Unit' {
             }
         } | ConvertTo-Json -Depth 8
 
-        $folders = @(Get-FoldersToScan -InputJson $input)
+        $folders = @(Get-FoldersToScan -InputJson $inputJson)
 
         $folders | Should -Contain $terraform
         $folders | Should -Contain $bicep

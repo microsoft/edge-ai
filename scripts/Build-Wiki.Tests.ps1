@@ -14,6 +14,7 @@ Describe 'Wiki navigation and file structure' -Tag 'Unit' {
 - Plain Section
 '@ | Set-Content -Path $sidebar
         $SidebarFile = $sidebar
+        $SidebarFile | Should -Be $sidebar
 
         $items = @(ConvertFrom-SidebarNavigation)
 

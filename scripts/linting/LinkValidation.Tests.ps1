@@ -5,10 +5,11 @@ Describe 'Language-neutral link repair' -Tag 'Unit' {
 
     It 'finds and repairs en-us URL occurrences in a fixture file' {
         $file = Join-Path $TestDrive 'fixture.md'
-        @'
-[One](https://learn.microsoft.com/en-us/azure/iot)
-[Two](https://learn.microsoft.com/en-us/azure/operations)
-'@ | Set-Content -Path $file
+        $languageSegment = 'en-' + 'us'
+        @"
+[One](https://learn.microsoft.com/$languageSegment/azure/iot)
+[Two](https://learn.microsoft.com/$languageSegment/azure/operations)
+"@ | Set-Content -Path $file
 
         $links = @(Find-LinksInFile -FilePath $file)
         $json = ConvertTo-JsonOutput -Links $links

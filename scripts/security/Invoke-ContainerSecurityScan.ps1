@@ -657,10 +657,10 @@ function Invoke-GrypeScan {
     # downstream Join-Path cannot create unintended subdirectories, and prefix the
     # base name with 'grype-' to match the Get-GrypeScanResult reader contract in
     # Invoke-SecurityGate.ps1 (issue #362).
-    $timestamp = Get-Date -Format 'yyyyMMdd-HHmmss'
     $safeImage = ($ImageName -replace '[\\/:]', '_').Trim('_')
     $safeTag = ($ImageTag -replace '[\\/:]', '_').Trim('_')
-    $reportBaseName = "grype-${safeImage}-${safeTag}-${timestamp}"
+    $reportIdentity = [guid]::NewGuid().ToString('N')
+    $reportBaseName = "grype-${safeImage}-${safeTag}-${reportIdentity}"
     $sarifReport = Join-Path $OutputPath "${reportBaseName}.sarif"
     $jsonReport = Join-Path $OutputPath "${reportBaseName}.json"
     $tableReport = Join-Path $OutputPath "${reportBaseName}.txt"

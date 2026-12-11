@@ -163,7 +163,8 @@ function New-GitHubAppJWT {
         [string]$PrivateKeyContent
     )
 
-    if ($MyInvocation.InvocationName -ne '.') { try {
+    $rsa = $null
+    try {
         # Parse the private key
         # Convert from Key Vault storage format to proper PEM format
         $PrivateKeyContent = ConvertTo-ProperPemFormat -PemContent $PrivateKeyContent
@@ -234,7 +235,7 @@ function New-GitHubAppJWT {
 
 #endregion
 
-try {
+if ($MyInvocation.InvocationName -ne '.') { try {
     # Step 1: Load private key
     Write-Verbose "Loading GitHub App private key..."
     if ($PSCmdlet.ParameterSetName -eq "File") {

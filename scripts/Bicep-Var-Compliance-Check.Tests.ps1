@@ -1,3 +1,6 @@
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'Pester command mocks share this fixture counter across mock scopes.')]
+param()
+
 Describe 'Bicep variable compliance' -Tag 'Unit' {
     BeforeAll {
         $script:SutPath = (Resolve-Path (Join-Path $PSScriptRoot 'Bicep-Var-Compliance-Check.ps1')).Path

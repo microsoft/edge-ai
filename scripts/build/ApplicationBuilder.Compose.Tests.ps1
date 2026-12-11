@@ -1,5 +1,9 @@
 #Requires -Modules Pester
 
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Pester fixture constructors create in-memory test state only.')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseApprovedVerbs', '', Justification = 'The docker-compose function is an exact command-name test stub.')]
+param()
+
 $script:ModulesPath = Join-Path $PSScriptRoot 'modules'
 Import-Module (Join-Path $script:ModulesPath 'ApplicationBuilder.Helpers.psm1') -Global -Force
 Import-Module (Join-Path $script:ModulesPath 'ApplicationBuilder.Compose.psm1') -Global -Force

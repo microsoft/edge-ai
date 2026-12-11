@@ -1,3 +1,6 @@
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '', Justification = 'The URL callback parameter is required by the production health-check callback signature.')]
+param()
+
 Describe 'Markdown frontmatter validation' -Tag 'Unit' {
     BeforeAll {
         $script:FrontmatterSut = (Resolve-Path (Join-Path $PSScriptRoot 'Validate-MarkdownFrontmatter.ps1')).Path

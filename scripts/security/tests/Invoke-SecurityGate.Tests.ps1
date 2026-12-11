@@ -1,6 +1,9 @@
 # Copyright (c) Microsoft Corporation.
 # SPDX-License-Identifier: MIT
 
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'The helper resets Pester-owned in-memory test state only.')]
+param()
+
 # Regression tests for issue #362: Security Gate Naming Mismatch.
 # Verifies the fail-closed reader contract in Get-GrypeScanResult so missing
 # grype-*.json reports cause the gate to throw rather than silently pass.

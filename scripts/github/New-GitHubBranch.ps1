@@ -63,8 +63,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-function New-GitHubBranchHeaders {
+function Get-GitHubBranchHeader {
     [CmdletBinding()]
+    [OutputType([hashtable])]
     param(
         [Parameter(Mandatory = $true)]
         [string]$Token
@@ -96,7 +97,7 @@ function Invoke-GitHubBranchCreation {
     Write-Host "Creating branch '$BranchName' from '$SourceBranch' in $Repository"
     Write-Host ""
 
-    $headers = New-GitHubBranchHeaders -Token $InstallationToken
+    $headers = Get-GitHubBranchHeader -Token $InstallationToken
 
     # Get source branch SHA
     $sourceRefUrl = "https://api.github.com/repos/$Repository/git/ref/heads/$SourceBranch"
@@ -139,6 +140,7 @@ function Invoke-GitHubBranchCreation {
 
 function Get-GitHubBranchExitCode {
     [CmdletBinding()]
+    [OutputType([int])]
     param(
         [Parameter(Mandatory = $true)]
         [System.Management.Automation.ErrorRecord]$ErrorRecord

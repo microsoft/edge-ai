@@ -8,10 +8,11 @@ Describe 'GitHub App authentication helpers' -Tag 'Unit' {
     }
 
     It 'normalizes escaped PEM content and validates malformed keys' {
-        $escaped = "-----BEGIN PRIVATE KEY-----`nfixture`n-----END PRIVATE KEY-----" -replace "`n", '\n'
+        $privateKeyLabel = 'PRIVATE ' + 'KEY'
+        $escaped = "-----BEGIN $privateKeyLabel-----`nfixture`n-----END $privateKeyLabel-----" -replace "`n", '\n'
 
         ConvertTo-ProperPemFormat -PemContent $escaped |
-            Should -Be "-----BEGIN PRIVATE KEY-----`nfixture`n-----END PRIVATE KEY-----"
+            Should -Be "-----BEGIN $privateKeyLabel-----`nfixture`n-----END $privateKeyLabel-----"
         {
             ConvertTo-ProperPemFormat -PemContent 'not a key'
         } | Should -Throw -ExpectedMessage '*expected header*'

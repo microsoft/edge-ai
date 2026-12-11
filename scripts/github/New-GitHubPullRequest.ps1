@@ -71,8 +71,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-function New-GitHubPullRequestHeaders {
+function Get-GitHubPullRequestHeader {
     [CmdletBinding()]
+    [OutputType([hashtable])]
     param(
         [Parameter(Mandatory = $true)]
         [string]$Token
@@ -85,8 +86,9 @@ function New-GitHubPullRequestHeaders {
     }
 }
 
-function New-GitHubPullRequestBody {
+function Get-GitHubPullRequestBody {
     [CmdletBinding()]
+    [OutputType([hashtable])]
     param(
         [Parameter(Mandatory = $true)]
         [string]$Head,
@@ -118,8 +120,9 @@ function New-GitHubPullRequestBody {
     return $requestBody
 }
 
-function Add-GitHubPullRequestLabels {
+function Add-GitHubPullRequestLabel {
     [CmdletBinding()]
+    [OutputType([bool])]
     param(
         [Parameter(Mandatory = $true)]
         [string]$Repository,
@@ -191,8 +194,8 @@ function Invoke-GitHubPullRequestCreation {
     }
     Write-Host ""
 
-    $headers = New-GitHubPullRequestHeaders -Token $InstallationToken
-    $requestBody = New-GitHubPullRequestBody `
+    $headers = Get-GitHubPullRequestHeader -Token $InstallationToken
+    $requestBody = Get-GitHubPullRequestBody `
         -Head $Head `
         -Base $Base `
         -Title $Title `
@@ -222,7 +225,7 @@ function Invoke-GitHubPullRequestCreation {
 
     # Apply labels if provided
     if ($Labels.Count -gt 0) {
-        $null = Add-GitHubPullRequestLabels `
+        $null = Add-GitHubPullRequestLabel `
             -Repository $Repository `
             -PullRequestNumber $response.number `
             -Headers $headers `

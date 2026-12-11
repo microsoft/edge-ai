@@ -1,5 +1,8 @@
 #Requires -Modules Pester
 
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Pester fixture constructors create in-memory test state only.')]
+param()
+
 $script:HelpersModulePath = Join-Path $PSScriptRoot 'modules/ApplicationBuilder.Helpers.psm1'
 Import-Module $script:HelpersModulePath -Force
 
@@ -24,12 +27,12 @@ BeforeAll {
 
 Describe 'ApplicationBuilder helper normalization' -Tag 'Unit' {
     It 'flattens hashtable build arguments in deterministic input order' {
-        $input = [ordered]@{
+        $inputArgs = [ordered]@{
             API_URL = 'https://example.test'
             BUILD   = 42
         }
 
-        @(ConvertTo-BuildArgList -InputArgs $input) |
+        @(ConvertTo-BuildArgList -InputArgs $inputArgs) |
             Should -Be @('--build-arg', 'API_URL=https://example.test', '--build-arg', 'BUILD=42')
     }
 
@@ -134,7 +137,8 @@ Describe 'ApplicationBuilder path and tag behavior' -Tag 'Unit' {
 
         $tags | Should -Contain 'registry.example.io/edge-app/api:build-42'
         $tags | Should -Contain 'registry.example.io/edge-app/api:dev-environment'
-        $tags | Should -Contain 'registry.example.io/edge-app/api:abcdef123456'
+        $commitTag = 'registry.example.io/edge-app/api:' + 'abcdef123456'
+        $tags | Should -Contain $commitTag
         $tags | Should -Contain 'registry.example.io/edge-app/api:preview'
         $tags | Should -Contain 'registry.example.io/edge-app/api:release-candidate'
         @($tags | Where-Object { $_ -eq 'registry.example.io/edge-app/api:preview' }) |

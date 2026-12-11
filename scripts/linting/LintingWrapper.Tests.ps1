@@ -1,3 +1,7 @@
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '', Justification = 'The Install-Module stub preserves the cmdlet signature for parameter-bound mocking.')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidOverwritingBuiltInCmdlets', '', Justification = 'The Install-Module definition is a guarded Pester fallback stub only.')]
+param()
+
 Describe 'PSScriptAnalyzer command wrapper' -Tag 'Unit' {
     BeforeAll {
         Import-Module (Join-Path $PSScriptRoot '../ci/Modules/CIHelpers.psm1') -Force
@@ -54,14 +58,17 @@ Describe 'PSScriptAnalyzer command wrapper' -Tag 'Unit' {
         Should -Invoke Install-Module -Times 1 -Exactly -ParameterFilter {
             $Name -eq 'PSScriptAnalyzer' -and $RequiredVersion -eq '1.23.0'
         }
+        Should -Invoke Import-Module -Times 1 -Exactly -ParameterFilter {
+            $Name -eq 'PSScriptAnalyzer' -and $RequiredVersion -eq '1.23.0'
+        }
     }
 
     It 'selects changed files only when requested' {
         Mock Get-ChangedFilesFromGit { @('changed.ps1') }
         Mock Get-FilesRecursive { @('all.ps1', 'other.psm1') }
 
-        @(Get-PSScriptAnalyzerFiles -ChangedOnly) | Should -Be @('changed.ps1')
-        @(Get-PSScriptAnalyzerFiles) | Should -Be @('all.ps1', 'other.psm1')
+        @(Get-PSScriptAnalyzerFile -ChangedOnly) | Should -Be @('changed.ps1')
+        @(Get-PSScriptAnalyzerFile) | Should -Be @('all.ps1', 'other.psm1')
         Should -Invoke Get-ChangedFilesFromGit -Times 1 -Exactly -ParameterFilter {
             $Extension -contains '.ps1' -and $Extension -contains '.psm1'
         }
@@ -152,7 +159,7 @@ Describe 'PSScriptAnalyzer command wrapper' -Tag 'Unit' {
 
     It 'returns success without scanning when changed-only mode has no files' {
         Mock Initialize-PSScriptAnalyzer
-        Mock Get-PSScriptAnalyzerFiles { @() }
+        Mock Get-PSScriptAnalyzerFile { @() }
 
         Invoke-PSScriptAnalyzerLint `
             -ChangedOnly `
@@ -169,7 +176,7 @@ Describe 'PSScriptAnalyzer command wrapper' -Tag 'Unit' {
 
     It 'returns failure for findings unless soft-fail is enabled' {
         Mock Initialize-PSScriptAnalyzer
-        Mock Get-PSScriptAnalyzerFiles { @('one.ps1') }
+        Mock Get-PSScriptAnalyzerFile { @('one.ps1') }
         Mock Invoke-PSScriptAnalyzerScan {
             [pscustomobject]@{
                 Results = @([pscustomobject]@{ RuleName = 'Fixture' })
@@ -189,5 +196,36 @@ Describe 'PSScriptAnalyzer command wrapper' -Tag 'Unit' {
             -SettingsPath 'settings.psd1' `
             -OutputPath (Join-Path $TestDrive 'soft-results') |
             Should -Be 0
+    }
+
+    It 'fails on analyzer crashes unless soft-fail is enabled' {
+        Mock Initialize-PSScriptAnalyzer
+        Mock Get-PSScriptAnalyzerFile { @('broken.ps1') }
+        Mock Invoke-PSScriptAnalyzerScan {
+            [pscustomobject]@{
+                Results      = @()
+                CrashedFiles = @('broken.ps1')
+            }
+        }
+        Mock Write-PSScriptAnalyzerReport {
+            [pscustomobject]@{ TotalCount = 0 }
+        }
+
+        Invoke-PSScriptAnalyzerLint `
+            -SettingsPath 'settings.psd1' `
+            -OutputPath (Join-Path $TestDrive 'crashed-results') |
+            Should -Be 1
+        Invoke-PSScriptAnalyzerLint `
+            -SoftFail `
+            -SettingsPath 'settings.psd1' `
+            -OutputPath (Join-Path $TestDrive 'crashed-soft-results') |
+            Should -Be 0
+
+        Should -Invoke Write-CIAnnotation -Times 2 -Exactly -ParameterFilter {
+            $Level -eq 'Error' -and $File -eq 'broken.ps1'
+        }
+        Should -Invoke Set-CIOutput -Times 2 -Exactly -ParameterFilter {
+            $Name -eq 'has-findings' -and $Value -eq 'true'
+        }
     }
 }

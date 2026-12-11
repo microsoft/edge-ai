@@ -15,14 +15,18 @@ function Initialize-PSScriptAnalyzer {
     Import-Module (Join-Path $PSScriptRoot '../ci/Modules/CIHelpers.psm1') -Force
     Import-Module (Join-Path $PSScriptRoot 'Modules/LintingHelpers.psm1') -Force
 
-    if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer)) {
+    $pinnedAnalyzer = Get-Module -ListAvailable -Name PSScriptAnalyzer |
+        Where-Object Version -eq ([version]'1.23.0') |
+        Select-Object -First 1
+    if (-not $pinnedAnalyzer) {
         Install-Module -Name PSScriptAnalyzer -RequiredVersion '1.23.0' -Force -Scope CurrentUser -AllowClobber
     }
-    Import-Module PSScriptAnalyzer -Force
+    Import-Module -Name PSScriptAnalyzer -RequiredVersion '1.23.0' -Force
 }
 
-function Get-PSScriptAnalyzerFiles {
+function Get-PSScriptAnalyzerFile {
     [CmdletBinding()]
+    [OutputType([object[]])]
     param(
         [Parameter(Mandatory = $false)]
         [switch]$ChangedOnly
@@ -37,6 +41,7 @@ function Get-PSScriptAnalyzerFiles {
 
 function Invoke-PSScriptAnalyzerFile {
     [CmdletBinding()]
+    [OutputType([object[]])]
     param(
         [Parameter(Mandatory = $true)]
         [string]$Path,
@@ -157,6 +162,7 @@ Files scanned: $($Files.Count)
 
 function Invoke-PSScriptAnalyzerLint {
     [CmdletBinding()]
+    [OutputType([int])]
     param(
         [Parameter(Mandatory = $false)]
         [switch]$ChangedOnly,
@@ -173,7 +179,7 @@ function Invoke-PSScriptAnalyzerLint {
 
     Initialize-PSScriptAnalyzer
 
-    $files = @(Get-PSScriptAnalyzerFiles -ChangedOnly:$ChangedOnly)
+    $files = @(Get-PSScriptAnalyzerFile -ChangedOnly:$ChangedOnly)
     if ($ChangedOnly -and $files.Count -eq 0) {
         Write-Host 'No changed PowerShell files found.'
         Write-CIStepSummary '## PSScriptAnalyzer Results\n\nNo changed PowerShell files to scan.'
@@ -189,8 +195,22 @@ function Invoke-PSScriptAnalyzerLint {
         -Files $files `
         -OutputPath $OutputPath
 
-    if ($report.TotalCount -gt 0 -and -not $SoftFail) {
+    $hasExecutionFailures = @($scan.CrashedFiles).Count -gt 0
+    if ($hasExecutionFailures) {
+        foreach ($file in $scan.CrashedFiles) {
+            Write-CIAnnotation `
+                -Level 'Error' `
+                -Message "PSScriptAnalyzer failed to analyze '$file'." `
+                -File $file
+        }
+        Set-CIOutput -Name 'has-findings' -Value 'true'
+    }
+
+    if (($report.TotalCount -gt 0 -or $hasExecutionFailures) -and -not $SoftFail) {
         Write-Host "Found $($report.TotalCount) issue(s)."
+        if ($hasExecutionFailures) {
+            Write-Host "PSScriptAnalyzer could not analyze $(@($scan.CrashedFiles).Count) file(s)."
+        }
         return 1
     }
 

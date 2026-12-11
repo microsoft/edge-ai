@@ -71,14 +71,33 @@ jobs:
 Describe 'CI helper output contracts' -Tag 'Unit' {
     BeforeAll {
         Import-Module (Join-Path $PSScriptRoot '../ci/Modules/CIHelpers.psm1') -Force
+        $script:CIEnvironmentNames = @(
+            'GITHUB_ACTIONS',
+            'TF_BUILD',
+            'AZURE_PIPELINES',
+            'GITHUB_OUTPUT',
+            'GITHUB_ENV'
+        )
+        $script:PreviousCIEnvironment = @{}
+        foreach ($name in $script:CIEnvironmentNames) {
+            $script:PreviousCIEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
+        }
+    }
+
+    BeforeEach {
+        foreach ($name in $script:CIEnvironmentNames) {
+            [Environment]::SetEnvironmentVariable($name, $null, 'Process')
+        }
     }
 
     AfterEach {
-        Remove-Item Env:GITHUB_ACTIONS -ErrorAction SilentlyContinue
-        Remove-Item Env:TF_BUILD -ErrorAction SilentlyContinue
-        Remove-Item Env:AZURE_PIPELINES -ErrorAction SilentlyContinue
-        Remove-Item Env:GITHUB_OUTPUT -ErrorAction SilentlyContinue
-        Remove-Item Env:GITHUB_ENV -ErrorAction SilentlyContinue
+        foreach ($name in $script:CIEnvironmentNames) {
+            [Environment]::SetEnvironmentVariable(
+                $name,
+                $script:PreviousCIEnvironment[$name],
+                'Process'
+            )
+        }
     }
 
     It 'detects local, GitHub, and Azure DevOps platforms' {

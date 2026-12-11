@@ -12,6 +12,7 @@ $ErrorActionPreference = 'Stop'
 
 function Get-ChangedTestFile {
     [CmdletBinding()]
+    [OutputType([object[]])]
     param(
         [Parameter(Mandatory = $false)]
         [string]$BaseBranch = 'origin/main',

@@ -1,5 +1,9 @@
 #Requires -Modules Pester
 
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'Pester module mocks share dependency-audit fixture state across mock scopes.')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Pester fixture constructors create test files and in-memory state only.')]
+param()
+
 $script:ModulesPath = Join-Path $PSScriptRoot 'modules'
 Import-Module (Join-Path $script:ModulesPath 'ApplicationBuilder.Helpers.psm1') -Global -Force
 Import-Module (Join-Path $script:ModulesPath 'ApplicationBuilder.DependencyAudit.psm1') -Global -Force

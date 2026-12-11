@@ -246,7 +246,11 @@ function Invoke-ScorecardAnalysis {
     param(
         [string]$ScorecardPath,
         [string]$RepoToAnalyze,
-        [string]$GitHubToken
+        [string]$GitHubToken,
+        [string]$Format = 'json',
+        [string]$OutputPath = 'scorecard-results.json',
+        [string]$Branch = '',
+        [string]$Checks = ''
     )
 
     # Build scorecard command arguments
@@ -386,7 +390,14 @@ if ($MyInvocation.InvocationName -ne '.') { try { Write-SecurityLog "Starting OS
     $scorecardPath = Get-OSSFScorecard
 
     # Execute analysis
-    Invoke-ScorecardAnalysis -ScorecardPath $scorecardPath -RepoToAnalyze $repository -GitHubToken $Token
+    Invoke-ScorecardAnalysis `
+        -ScorecardPath $scorecardPath `
+        -RepoToAnalyze $repository `
+        -GitHubToken $Token `
+        -Format $Format `
+        -OutputPath $OutputPath `
+        -Branch $Branch `
+        -Checks $Checks
 
     # Export artifacts for CI/CD
     Export-ScorecardArtifact -ResultsPath $OutputPath

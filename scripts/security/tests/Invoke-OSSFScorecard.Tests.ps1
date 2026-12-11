@@ -30,7 +30,11 @@ Write-Output '{"score":8.4,"date":"2026-12-10","scorecard":{"version":"fixture"}
         $result = Invoke-ScorecardAnalysis `
             -ScorecardPath $fixture `
             -RepoToAnalyze 'microsoft/edge-ai' `
-            -GitHubToken 'token-1'
+            -GitHubToken 'token-1' `
+            -Format $Format `
+            -OutputPath $OutputPath `
+            -Branch $Branch `
+            -Checks $Checks
 
         ($result | ConvertFrom-Json).score | Should -Be 8.4
         (Get-Content -Path $OutputPath -Raw | ConvertFrom-Json).score |
@@ -49,7 +53,11 @@ Write-Output 'failure'
             Invoke-ScorecardAnalysis `
                 -ScorecardPath $fixture `
                 -RepoToAnalyze 'microsoft/edge-ai' `
-                -GitHubToken ''
+                -GitHubToken '' `
+                -Format $Format `
+                -OutputPath $OutputPath `
+                -Branch $Branch `
+                -Checks $Checks
         } | Should -Throw -ExpectedMessage '*exit code: 2*'
     }
 

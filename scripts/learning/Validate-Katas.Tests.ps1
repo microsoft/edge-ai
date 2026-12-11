@@ -1,3 +1,7 @@
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'The Pester npx mock shares its invocation counter across command scopes.')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Pester fixture constructors create kata test data only.')]
+param()
+
 Describe 'Kata validation and repair behavior' -Tag 'Unit' {
     BeforeAll {
         $script:SutPath = (Resolve-Path (Join-Path $PSScriptRoot 'kata-validation/Validate-Katas.ps1')).Path

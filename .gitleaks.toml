@@ -28,6 +28,14 @@ paths = [
   '''.*integration-tests?.*''',
 ]
 
+[[allowlists]]
+description = "Known synthetic PowerShell coverage fixtures from PR #982"
+regexTarget = "match"
+regexes = [
+  '''-----BEGIN PRIVATE KEY-----`nfixture`n-----END PRIVATE KEY-----''',
+  '''api:abcdef123456''',
+]
+
 # Commit-based allowlist for historical false positives
 [[allowlists]]
 description = "Ignore commits with files that were later deleted or refactored"

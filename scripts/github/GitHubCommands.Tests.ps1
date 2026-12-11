@@ -118,13 +118,13 @@ Describe 'GitHub pull-request command construction' -Tag 'Unit' {
     }
 
     It 'includes optional body and draft fields only as configured' {
-        $withBody = New-GitHubPullRequestBody `
+        $withBody = Get-GitHubPullRequestBody `
             -Head 'feature/test' `
             -Base 'main' `
             -Title 'Fixture' `
             -Body 'Details' `
             -Draft $true
-        $withoutBody = New-GitHubPullRequestBody `
+        $withoutBody = Get-GitHubPullRequestBody `
             -Head 'feature/test' `
             -Base 'main' `
             -Title 'Fixture'
