@@ -96,7 +96,7 @@ Terraform compares configuration with refreshed resource state during a normal p
 4. Review remaining configuration drift separately. Only a successful full plan reporting `No changes` establishes a no-op. If intentional changes remain, approve them through your normal deployment process and review a fresh plan before applying; do not apply the whole blueprint merely to finish a refresh.
 
 > [!WARNING]
-> Bootstrap maintenance is separate from AIO reconciliation. Coordinate stored script formats and retrieval loaders before rebuilding VMs, adding nodes, or rerunning setup. See [Bootstrap Maintenance](../../src/100-edge/100-cncf-cluster/README.md#bootstrap-maintenance) for the lifecycle exclusions and the Arc-machine/SSH boundary.
+> Bootstrap maintenance is separate from AIO reconciliation. Coordinate stored script formats and retrieval loaders before rebuilding VMs, adding nodes, or rerunning setup. See [Bootstrap Maintenance](https://github.com/microsoft/edge-ai/blob/main/src/100-edge/100-cncf-cluster/README.md#bootstrap-maintenance) for the lifecycle exclusions and the Arc-machine/SSH boundary.
 
 ## Reconcile with Bicep
 
@@ -106,7 +106,7 @@ Bicep is stateless — there is no per-deployment record of previously applied v
 
 2. Re-run edge-ai with the latest AIO version pins and any updated components.
 
-   - Pull the latest edge-ai changes (which may bump the defaults in [109-arc-extensions/bicep/types.bicep](../../src/100-edge/109-arc-extensions/bicep/types.bicep) and [110-iot-ops/bicep/types.bicep](../../src/100-edge/110-iot-ops/bicep/types.bicep)).
+   - Pull the latest edge-ai changes (which may bump the defaults in [109-arc-extensions/bicep/types.bicep](https://github.com/microsoft/edge-ai/blob/main/src/100-edge/109-arc-extensions/bicep/types.bicep) and [110-iot-ops/bicep/types.bicep](https://github.com/microsoft/edge-ai/blob/main/src/100-edge/110-iot-ops/bicep/types.bicep)).
    - Re-deploy your blueprint with `az deployment group create` (or your existing pipeline) using the same parameters.
 
    If the parameter values are equal to or newer than what `az iot ops upgrade` installed, ARM applies the new versions. Otherwise the deployment is a no-op for the AIO extensions.

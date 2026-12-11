@@ -3,7 +3,7 @@ title: Azure IoT Operations (AIO) Messaging
 description: Comprehensive technical guide to Azure IoT Operations messaging architecture covering MQTT broker, CloudEvents implementation, OPC UA connectors, schema registry, data transformation patterns, integration with Azure Event Hub and Microsoft Fabric, and message contracts for custom workloads in industrial edge messaging solutions
 author: Suneet Nangia
 ms.date: 2026-10-05
-ms.topic: solution-article
+ms.topic: concept
 estimated_reading_time: 22
 keywords:
   - azure-iot-operations
@@ -86,13 +86,15 @@ Given the diversity of metadata information models across protocols and the nece
 This initiative aims to establish a standardized metadata information model for events, with well-defined [bindings](https://github.com/cloudevents/spec/blob/main/cloudevents/bindings) and [extensions](https://github.com/cloudevents/spec/blob/main/cloudevents/extensions) enabling interoperation across key messaging protocols.
 The goal being uniform event metadata definitions and preservation of metadata across multi-protocol routes, as illustrated in the following diagram:
 
-![Message Flow](media/message-flow.png)
+![Flow diagram: the AIO asset connector converts OPC UA, Modbus, and custom messages into canonical OPC UA events with CloudEvents MQTT metadata, and AIO Data Flow maps them to Event Hub metadata](media/message-flow.png)
 
 ## AIO Messaging Stages
 
 The messaging path in AIO consists of three primary stages i.e. Data Source, Data Transformation and Data Destination. Additionally, AIO is supported by a built-in MQTT broker as the messaging backbone on the edge.
 
-![Messaging Flow](media/messaging-flow.png)
+![Diagram of AIO messaging stages: data source connectors publish JSON events with CloudEvents metadata to MQTT, data transformation filters and enriches them, and data destination connectors send them to Azure or Fabric](media/messaging-flow.png)
+
+The Event Hub connector keeps MQTT system properties, OPC UA CloudEvents properties, and custom properties as Event Hub metadata, while the Fabric OneLake connector sends no metadata and adds it to the JSON payload instead.
 
 ## Data Source (Acquisition)
 
@@ -389,7 +391,7 @@ To flatten the structure in AIO, utilize the DataFlow [mapping feature](https://
 
 ## Custom Workload Messaging Contracts
 
-Custom workloads that publish to or consume from the AIO MQTT broker benefit from a documented message contract. A contract lets producers and consumers evolve independently, keeps authorization narrow, and keeps payloads out of logs. The following principles are product-neutral and don't replace the schema of any message type that a component already owns, such as the component 507 [`image_snapshot` v1 schema](../../src/500-application/507-ai-inference/resources/schemas/image-snapshot-v1.schema.json).
+Custom workloads that publish to or consume from the AIO MQTT broker benefit from a documented message contract. A contract lets producers and consumers evolve independently, keeps authorization narrow, and keeps payloads out of logs. The following principles are product-neutral and don't replace the schema of any message type that a component already owns, such as the component 507 [`image_snapshot` v1 schema](https://github.com/microsoft/edge-ai/blob/main/src/500-application/507-ai-inference/resources/schemas/image-snapshot-v1.schema.json).
 
 Version-specific behavior in this section refers to [AIO 2609 (1.4.112)](https://github.com/Azure/azure-iot-operations/releases/tag/v1.4.112).
 

@@ -1,0 +1,67 @@
+# Derived from google/clusterfuzzlite at
+# 884713a6c30a92e5e8544c39945cd7cb630abcd1 under Apache-2.0.
+# Modified to pin the ClusterFuzzLite container image by digest.
+---
+name: Build ClusterFuzzLite fuzzers
+description: Builds fuzz targets with the Edge AI-pinned ClusterFuzzLite image.
+inputs:
+  language:
+    description: Programming language project is written in.
+    required: false
+    default: c++
+  dry-run:
+    description: If set, run the action without reporting a failure.
+    required: false
+    default: 'false'
+  allowed-broken-targets-percentage:
+    description: Percentage of broken targets allowed by the bad-build check.
+    required: false
+  sanitizer:
+    description: Sanitizer to build the fuzzers with.
+    required: false
+    default: address
+  project-src-path:
+    description: Path to the project's source checkout.
+    required: false
+  bad-build-check:
+    description: Whether OSS-Fuzz's bad-build check runs.
+    required: false
+    default: 'true'
+  keep-unaffected-fuzz-targets:
+    description: Whether unaffected fuzz targets remain in the build.
+    required: false
+    default: 'false'
+  storage-repo:
+    description: Git repository used to store fuzzing artifacts.
+    required: false
+  storage-repo-branch:
+    description: Branch used to store fuzzing artifacts.
+    required: false
+  storage-repo-branch-coverage:
+    description: Branch used to store coverage artifacts.
+    required: false
+  upload-build:
+    description: Whether to upload the build.
+    required: false
+    default: 'false'
+  github-token:
+    description: GitHub token used for GitHub API access.
+    required: false
+runs:
+  using: docker
+  image: docker://gcr.io/oss-fuzz-base/clusterfuzzlite-build-fuzzers@sha256:98125f92b05346cdb6343f71bc569ac333aa9e28aefbbb5ae56e5f7ec8e318fc
+  env:
+    ALLOWED_BROKEN_TARGETS_PERCENTAGE: ${{ inputs.allowed-broken-targets-percentage }}
+    BAD_BUILD_CHECK: ${{ inputs.bad-build-check }}
+    UPLOAD_BUILD: ${{ inputs.upload-build }}
+    LANGUAGE: ${{ inputs.language }}
+    DRY_RUN: ${{ inputs.dry-run }}
+    SANITIZER: ${{ inputs.sanitizer }}
+    PROJECT_SRC_PATH: ${{ inputs.project-src-path }}
+    GITHUB_TOKEN: ${{ inputs.github-token }}
+    GIT_STORE_REPO: ${{ inputs.storage-repo }}
+    GIT_STORE_BRANCH: ${{ inputs.storage-repo-branch }}
+    GIT_STORE_BRANCH_COVERAGE: ${{ inputs.storage-repo-branch-coverage }}
+    CFL_PLATFORM: github
+    LOW_DISK_SPACE: 'True'
+    KEEP_UNAFFECTED_FUZZ_TARGETS: ${{ inputs.keep-unaffected-fuzz-targets }}

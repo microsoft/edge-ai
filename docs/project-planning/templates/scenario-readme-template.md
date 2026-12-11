@@ -3,7 +3,7 @@ title: Scenario README Template
 description: Template for creating comprehensive scenario overview documentation with navigation, technical summaries, and implementation guidance
 author: Edge AI Team
 ms.date: 2025-06-06
-ms.topic: template
+ms.topic: reference
 estimated_reading_time: 2
 keywords:
   - template
@@ -225,26 +225,26 @@ then carefully refined by our team of discerning human reviewers.*
 <!-- markdownlint-enable MD036 -->
 
 <!-- Reference Links -->
-[business-value-analysis]: /docs/project-planning/scenarios/predictive-maintenance/README#business-value-roi-analysis
-[capability-evaluation-framework]: /docs/project-planning/comprehensive-scenario-capability-mapping
-[capability-mapping]: /docs/project-planning/scenarios/predictive-maintenance/capability-mapping
-[capability-mapping-1]: /docs/project-planning/scenarios/predictive-maintenance/capability-mapping
-[community-channels]: /README#community
-[community-discussions]: /README#community
-[complete-scenario-description]: /docs/project-planning/scenarios/predictive-maintenance/README
-[contributing-guidelines]: /docs/contributing/README
-[implementation-roadmap]: /docs/project-planning/scenarios/predictive-maintenance/README#implementation-roadmap
-[kpi-framework]: /docs/project-planning/scenarios/predictive-maintenance/README#success-metrics-kpis
-[main-scenario-description]: /docs/project-planning/scenarios/predictive-maintenance/README
-[main-scenario-documentation]: /docs/project-planning/scenarios/predictive-maintenance/README
-[organizational]: /docs/project-planning/scenarios/predictive-maintenance/prerequisites#organizational-prerequisites
-[organizational-prerequisites]: /docs/project-planning/scenarios/predictive-maintenance/prerequisites#organizational-prerequisites
-[prerequisites]: /docs/project-planning/scenarios/predictive-maintenance/prerequisites
-[prerequisites-guide]: /docs/project-planning/scenarios/predictive-maintenance/prerequisites
-[project-planning-documentation]: /docs/project-planning/README
-[project-planning-guide]: /docs/project-planning/README
-[related-scenarios]: /docs/project-planning/scenarios/README
-[scenario-description]: /docs/project-planning/scenarios/predictive-maintenance/README
-[support-resources]: /SUPPORT
-[technical]: /docs/project-planning/scenarios/predictive-maintenance/prerequisites#technical-prerequisites
-[technical-requirements]: /docs/project-planning/scenarios/predictive-maintenance/prerequisites#technical-prerequisites
+[business-value-analysis]: ../scenarios/predictive-maintenance/README.md#-business-planning--roi-analysis
+[capability-evaluation-framework]: ../comprehensive-scenario-capability-mapping.md
+[capability-mapping]: ../scenarios/predictive-maintenance/capability-mapping.md
+[capability-mapping-1]: ../scenarios/predictive-maintenance/capability-mapping.md
+[community-channels]: ../../README.md#community-and-support
+[community-discussions]: ../../README.md#community-and-support
+[complete-scenario-description]: ../scenarios/predictive-maintenance/README.md
+[contributing-guidelines]: ../../contributing/README.md
+[implementation-roadmap]: ../scenarios/predictive-maintenance/README.md#implementation-roadmap
+[kpi-framework]: ../scenarios/predictive-maintenance/README.md#-implementation-success-checklist
+[main-scenario-description]: ../scenarios/predictive-maintenance/README.md
+[main-scenario-documentation]: ../scenarios/predictive-maintenance/README.md
+[organizational]: ../scenarios/predictive-maintenance/prerequisites.md#-executive-prerequisites-summary
+[organizational-prerequisites]: ../scenarios/predictive-maintenance/prerequisites.md#-executive-prerequisites-summary
+[prerequisites]: ../scenarios/predictive-maintenance/prerequisites.md
+[prerequisites-guide]: ../scenarios/predictive-maintenance/prerequisites.md
+[project-planning-documentation]: ../README.md
+[project-planning-guide]: ../README.md
+[related-scenarios]: ../scenarios/README.md
+[scenario-description]: ../scenarios/predictive-maintenance/README.md
+[support-resources]: https://github.com/microsoft/edge-ai/blob/main/SUPPORT.md
+[technical]: ../scenarios/predictive-maintenance/prerequisites.md#-phase-1-foundation-prerequisites
+[technical-requirements]: ../scenarios/predictive-maintenance/prerequisites.md#-phase-1-foundation-prerequisites

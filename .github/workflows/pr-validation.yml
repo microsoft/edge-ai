@@ -246,9 +246,17 @@ jobs:
     name: Docusaurus Tests
     permissions:
       contents: read
+      id-token: write
     uses: ./.github/workflows/docusaurus-tests.yml
     with:
       soft-fail: false
+
+  accessibility-runtime:
+    name: Runtime Accessibility
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/accessibility-runtime.yml
 
   # Call docs-check-terraform for PR validation
   docs-check-terraform:
@@ -572,6 +580,7 @@ jobs:
       - yaml-lint
       - docs-automation
       - docusaurus-tests
+      - accessibility-runtime
       - docs-check-terraform
       - docs-check-bicep
       - aio-version-check

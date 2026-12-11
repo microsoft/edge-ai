@@ -2,8 +2,8 @@
 title: Build & CI/CD documentation
 description: Comprehensive documentation for build processes, continuous integration, and deployment workflows across GitHub Actions, Azure DevOps, and build automation scripts
 author: Edge AI Team
-ms.date: 06/06/2025
-ms.topic: hub-page
+ms.date: 2025-06-06
+ms.topic: overview
 keywords:
   - build
   - ci-cd
@@ -65,7 +65,7 @@ Our GitHub Actions workflows provide automated validation and deployment capabil
 | Security Scanning        | Code quality and security validation     | [GitHub Actions Guide](./github-actions.md) |
 | Pages Deployment         | Documentation site deployment            | [GitHub Actions Guide](./github-actions.md) |
 
-**Detailed workflow documentation**: [GitHub Actions Templates](./github-actions/)
+**Detailed workflow documentation**: [GitHub Actions Templates](./github-actions.md)
 
 ### Azure DevOps pipelines
 
@@ -78,7 +78,7 @@ Our Azure DevOps pipelines handle enterprise infrastructure testing and deployme
 | Deployment Orchestration | Multi-environment deployment workflows                 | [Azure DevOps Guide](./azure-devops.md) |
 | Security Integration     | Security scanning and compliance validation            | [Azure DevOps Guide](./azure-devops.md) |
 
-**Detailed pipeline documentation**: [Azure DevOps Templates](./azure-pipelines/)
+**Detailed pipeline documentation**: [Azure DevOps Templates](./azure-pipelines/README.md)
 
 ## Build processes
 
@@ -116,6 +116,28 @@ The project includes comprehensive build scripts for validation and automation:
 - **Individual Lint Jobs**: Dedicated linting for shell, YAML, Python, PowerShell, Bicep, Terraform, and documentation
 - **Format Validation**: Markdown, YAML, and code formatting standards
 - **Link Validation**: Documentation link consistency and accuracy
+
+### Documentation accessibility validation
+
+The Docusaurus lane runs accessible JSX lint, TypeScript checking, Jest with
+axe, strict link and Mermaid contracts, a production build, and the Playwright
+accessibility suite. The runtime accessibility lane separately runs the
+vendored Python and Node harness tests, runtime probes, design-intent
+verification, visual evidence, and evidence composition.
+
+Run the local-safe validation set from the repository root:
+
+```bash
+npm run validate:docs
+npm run docs:build
+npm run ci:docs:test:e2e
+```
+
+`validate:docs` covers lint, type checking, and component coverage but does not
+run the browser suite. Run `verify-intent` and the full evidence chain in WSL or
+Linux CI because secure artifact writes require POSIX file-creation
+primitives. Real NVDA calibration remains a local Windows lane described in
+[Real screen-reader calibration](../accessibility-real-screen-reader.md).
 
 [Learn more about security processes][security-scanning-guide]
 
@@ -172,10 +194,10 @@ The project includes comprehensive build scripts for validation and automation:
 ## Related documentation
 
 - [Contributing Guidelines](../contributing/README.md) - Code contribution standards and processes
-- [Getting Started Guides](../getting-started/) - Initial setup and development environment
+- [Getting Started Guides](../getting-started/README.md) - Initial setup and development environment
 - [Development Environment](../contributing/development-environment.md) - Dev Container setup and tools
 - [Coding Conventions](../contributing/coding-conventions.md) - Infrastructure code standards
-- [Observability Documentation](../observability/) - Monitoring and debugging guides
+- [Observability Documentation](../observability/README.md) - Monitoring and debugging guides
 - [Security Documentation](https://github.com/microsoft/edge-ai/blob/main/SECURITY.md) - Security policies and best practices
 
 <!-- Reference Links -->

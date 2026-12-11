@@ -19,7 +19,7 @@ This guide registers an ONVIF camera with Azure IoT Operations. It checks the ca
 
 ## Prerequisites
 
-* Azure IoT Operations deployed with the ONVIF connector template enabled: `should_enable_akri_onvif_connector = true` in Terraform or `shouldEnableAkriOnvifConnector: true` in Bicep for the [110-iot-ops](../../src/100-edge/110-iot-ops/README.md) component
+* Azure IoT Operations deployed with the ONVIF connector template enabled: `should_enable_akri_onvif_connector = true` in Terraform or `shouldEnableAkriOnvifConnector: true` in Bicep for the [110-iot-ops](https://github.com/microsoft/edge-ai/blob/main/src/100-edge/110-iot-ops/README.md) component
 * Secret sync enabled for the instance, with access to its Azure Key Vault
 * A camera that the cluster can reach, with ONVIF enabled and digest authentication configured
 * Azure CLI with the `azure-iot-ops` extension, and `kubectl` access to the cluster
@@ -28,7 +28,7 @@ This guide registers an ONVIF camera with Azure IoT Operations. It checks the ca
 
 Many cameras ship with ONVIF turned off. Turn it on in the camera's web interface, set authentication to digest, and reboot if required.
 
-Use [onvif-ptz-check.sh](../../src/100-edge/111-assets/scripts/README.md) to confirm that the camera responds and to collect the values later steps need:
+Use [onvif-ptz-check.sh](https://github.com/microsoft/edge-ai/blob/main/src/100-edge/111-assets/scripts/README.md) to confirm that the camera responds and to collect the values later steps need:
 
 ```bash
 cd src/100-edge/111-assets/scripts
@@ -155,7 +155,8 @@ az resource list --resource-group <resource-group> --resource-type Microsoft.Dev
 
 ### Option C: Terraform With the full-multi-node-cluster Blueprint
 
-When you deploy with the [full-multi-node-cluster](../../blueprints/full-multi-node-cluster/README.md) blueprint, add the camera to the same variables file and apply the blueprint again. The blueprint passes `namespaced_devices` and `namespaced_assets` to the 111-assets component. The [onvif-connector-assets.tfvars.example](../../blueprints/full-multi-node-cluster/terraform/onvif-connector-assets.tfvars.example) file shows a complete configuration.
+When you deploy with the [full-multi-node-cluster](https://github.com/microsoft/edge-ai/blob/main/blueprints/full-multi-node-cluster/README.md) blueprint, add the camera to the same variables file and apply the blueprint again.
+The blueprint passes `namespaced_devices` and `namespaced_assets` to the 111-assets component. The [onvif-connector-assets.tfvars.example](https://github.com/microsoft/edge-ai/blob/main/blueprints/full-multi-node-cluster/terraform/onvif-connector-assets.tfvars.example) file shows a complete configuration.
 
 ```hcl
 should_enable_akri_onvif_connector = true

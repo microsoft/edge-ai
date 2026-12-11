@@ -18,7 +18,7 @@ keywords:
 
 This guide is for developers who want to create custom deployment blueprints by combining existing components. Blueprints define complete deployment scenarios for specific use cases.
 
-> **🎯 Become an Expert Blueprint Developer:** Accelerate your learning with our [Learning Platform](/learning/). Explore the [Edge-to-Cloud Systems Track](/learning/training-labs/02-edge-to-cloud-systems/) for comprehensive training on AI-assisted composition of multi-component system architectures and blueprint creation.
+> **🎯 Become an Expert Blueprint Developer:** Accelerate your learning with our [Learning Platform](https://github.com/microsoft/edge-ai/tree/cbb8cb91371b739bbec42fef1a167df9ea086b43/learning). Explore the [Edge-to-Cloud Systems Track](https://github.com/microsoft/edge-ai/tree/cbb8cb91371b739bbec42fef1a167df9ea086b43/learning/training-labs/02-edge-to-cloud-systems) for comprehensive training on AI-assisted composition of multi-component system architectures and blueprint creation.
 
 ## Understanding Blueprint Architecture
 

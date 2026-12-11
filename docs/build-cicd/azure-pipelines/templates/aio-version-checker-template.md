@@ -160,8 +160,8 @@ Common issues and their solutions:
 
 ## Related Templates
 
-- Matrix Folder Check Template: [YAML](/.azdo/templates/matrix-folder-check-template.yml) | [Documentation](./matrix-folder-check-template.md) - Detects changes in the repository structure for downstream testing
-- Docs Check Template: [YAML](/.azdo/templates/docs-check-terraform-template.yml) | [Documentation](./docs-check-terraform-template.md) - Validates documentation quality and consistency
+- Matrix Folder Check Template: [YAML](https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/matrix-folder-check-template.yml) | [Documentation](./matrix-folder-check-template.md) - Detects changes in the repository structure for downstream testing
+- Docs Check Template: [YAML](https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/docs-check-terraform-template.yml) | [Documentation](./docs-check-terraform-template.md) - Validates documentation quality and consistency
 
 ## Learn More
 

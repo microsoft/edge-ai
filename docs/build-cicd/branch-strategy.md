@@ -40,6 +40,8 @@ The edge-ai project uses a **dual-branch strategy** with `dev` and `main` branch
 
 ```mermaid
 graph LR
+    accTitle: Development and release cycle
+    accDescr: Feature branches merge into dev by pull request; the release workflow cuts a release/vX.Y.Z branch, which merges into main by pull request; intelligent sync then brings main back into dev.
     A[Feature Branch] -->|PR| B[dev]
     B -->|Release Workflow| C[release/vX.Y.Z]
     C -->|PR| D[main]
@@ -94,6 +96,8 @@ fi
 
 ```mermaid
 flowchart TD
+    accTitle: Intelligent sync from main to dev
+    accDescr: When sync is triggered, the workflow checks whether git log main..dev is empty. If it is, dev is force-pushed to a clean copy of main; otherwise main is merged into dev to preserve unreleased work.
     Start([Sync Triggered]) --> Check{git log<br/>main..dev<br/>empty?}
     Check -->|Yes| FP[Force-Push<br/>Clean slate]
     Check -->|No| Merge[Merge<br/>Preserve unreleased work]

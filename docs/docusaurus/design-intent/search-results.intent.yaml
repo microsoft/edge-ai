@@ -1,0 +1,28 @@
+schemaVersion: "1.1"
+surfaceId: search-results
+title: Edge AI search results
+owner: Edge AI documentation maintainers
+status: accepted
+decidedOn: "2026-12-09"
+decidedBy:
+  - Edge AI accessibility port owner
+version: 1
+intents:
+  - id: INT-001
+    conveys: Search results expose the current count and retain keyboard focus in the search workflow.
+    rationale: A result update must be announced without moving focus or discarding the user's query.
+    audience:
+      - Keyboard users
+      - Screen-reader users
+    evidence: observed
+    binding:
+      state: desktop
+    expectations:
+      - id: EXP-001
+        method: runtime-automation
+        assert: probe-live-region
+        detail: The result-count status can announce a changed count when the state triggers it.
+        criteria:
+          - wcag-22:4.1.3
+        role: informs
+        blocking: false

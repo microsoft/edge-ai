@@ -190,8 +190,8 @@ Common issues and their solutions:
 
 ## Related Templates
 
-- Variable Compliance Bicep Template: [YAML](/.azdo/templates/variable-compliance-bicep-template.yml) | [Documentation](./variable-compliance-bicep-template.md) - Ensures consistent parameter definitions
-- Docs Check Terraform Template: [YAML](/.azdo/templates/docs-check-terraform-template.yml) | [Documentation](./docs-check-terraform-template.md) - Similar template for checking Terraform documentation
+- Variable Compliance Bicep Template: [YAML](https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/variable-compliance-bicep-template.yml) | [Documentation](./variable-compliance-bicep-template.md) - Ensures consistent parameter definitions
+- Docs Check Terraform Template: [YAML](https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/docs-check-terraform-template.yml) | [Documentation](./docs-check-terraform-template.md) - Similar template for checking Terraform documentation
 
 ## Learn More
 

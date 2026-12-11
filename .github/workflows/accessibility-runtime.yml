@@ -1,0 +1,197 @@
+---
+# Runtime accessibility evidence for the Edge AI documentation site.
+name: Runtime Accessibility
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  runtime-accessibility:
+    name: Runtime accessibility evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      HARNESS_DIR: .github/skills/accessibility/accessibility
+      RUNTIME_DIR: .github/skills/accessibility/accessibility/scripts/runtime_a11y
+      DOCS_DIR: docs/docusaurus
+      OUTPUT_ROOT: docs/docusaurus/a11y-output
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: |
+            docs/docusaurus/package-lock.json
+            .github/skills/accessibility/accessibility/scripts/runtime_a11y/package-lock.json
+
+      - name: Install Python harness
+        run: |
+          python -m pip install --disable-pip-version-check uv==0.11.12
+          uv sync --frozen --project "${HARNESS_DIR}"
+
+      - name: Install docs and runtime dependencies
+        run: |
+          npm ci --ignore-scripts --prefix "${DOCS_DIR}"
+          npm ci --ignore-scripts --omit=optional --prefix "${RUNTIME_DIR}"
+
+      - name: Run Python harness tests
+        working-directory: ${{ env.HARNESS_DIR }}
+        run: uv run pytest --cov-report=xml:coverage.xml
+
+      - name: Run Node harness tests
+        working-directory: ${{ env.HARNESS_DIR }}
+        run: node --test tests/runtime_a11y/runner/*.test.mjs
+
+      - name: Verify system Chrome
+        run: google-chrome --version
+
+      - name: Run browser smoke probes
+        working-directory: ${{ env.HARNESS_DIR }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2; do
+            if node --test tests/runtime_a11y/runner/probe-smoke/*.smoke.mjs; then
+              exit 0
+            fi
+            echo "::warning::Browser smoke probe failed on attempt ${attempt}; retrying once."
+            sleep 5
+          done
+          exit 1
+
+      - name: Build documentation site
+        working-directory: ${{ env.DOCS_DIR }}
+        run: npm run build
+
+      - name: Start documentation server
+        working-directory: ${{ env.DOCS_DIR }}
+        run: |
+          mkdir -p "${GITHUB_WORKSPACE}/${OUTPUT_ROOT}"
+          nohup node e2e/static-server.mjs > "${GITHUB_WORKSPACE}/docs/docusaurus/a11y-output/server.log" 2>&1 &
+          echo "DOCS_SERVER_PID=$!" >> "$GITHUB_ENV"
+          for attempt in $(seq 1 24); do
+            echo "Waiting for documentation server (attempt ${attempt}/24)."
+            if curl --fail --silent --show-error http://127.0.0.1:3001/edge-ai/ >/dev/null; then
+              exit 0
+            fi
+            sleep 5
+          done
+          cat "${GITHUB_WORKSPACE}/docs/docusaurus/a11y-output/server.log"
+          exit 1
+
+      - name: Run runtime probes
+        env:
+          PYTHONPATH: ${{ github.workspace }}/.github/skills/accessibility/accessibility/scripts
+          RUNTIME_A11Y_CONCURRENCY: "4"
+        working-directory: ${{ env.HARNESS_DIR }}
+        run: |
+          output="${GITHUB_WORKSPACE}/${OUTPUT_ROOT}/run-all.json"
+          mkdir -p "$(dirname "$output")"
+          uv run python -m runtime_a11y run-all \
+            --config "${GITHUB_WORKSPACE}/${DOCS_DIR}/a11y-runtime.config.json" \
+            --out "$output" \
+            --bind-source \
+            --source-revision "${GITHUB_SHA}" \
+            --enforce
+
+      - name: Capture visual-review evidence
+        env:
+          PYTHONPATH: ${{ github.workspace }}/.github/skills/accessibility/accessibility/scripts
+        working-directory: ${{ env.HARNESS_DIR }}
+        run: |
+          set -euo pipefail
+          summary="${GITHUB_WORKSPACE}/${OUTPUT_ROOT}/visual-review-summary.json"
+          for attempt in 1 2; do
+            if uv run python -m runtime_a11y capture-visual-review \
+              --config "${GITHUB_WORKSPACE}/${DOCS_DIR}/a11y-runtime.config.json" \
+              --visual-surface homepage \
+              --visual-state desktop \
+              --bind-source \
+              --source-revision "${GITHUB_SHA}" \
+              --out "$summary"; then
+              exit 0
+            fi
+            echo "::warning::Visual review capture failed on attempt ${attempt}; retrying once."
+            sleep 5
+            rm -f "$summary"
+          done
+          exit 1
+
+      - name: Verify design intent
+        env:
+          PYTHONPATH: ${{ github.workspace }}/.github/skills/accessibility/accessibility/scripts
+        working-directory: ${{ env.HARNESS_DIR }}
+        run: |
+          set -euo pipefail
+          mkdir -p "${GITHUB_WORKSPACE}/${OUTPUT_ROOT}/intent-validation"
+          shopt -s nullglob
+          records=("${GITHUB_WORKSPACE}/${DOCS_DIR}"/design-intent/*.intent.yaml)
+          if [ "${#records[@]}" -eq 0 ]; then
+            echo "::error::No design-intent records are committed."
+            exit 1
+          fi
+          for record in "${records[@]}"; do
+            name="$(basename "${record%.yaml}")"
+            uv run python -m runtime_a11y verify-intent \
+              --record "$record" \
+              --config "${GITHUB_WORKSPACE}/${DOCS_DIR}/a11y-runtime.config.json" \
+              --results "${GITHUB_WORKSPACE}/${OUTPUT_ROOT}/run-all.json" \
+              --out "${GITHUB_WORKSPACE}/${OUTPUT_ROOT}/intent-validation/${name}.json"
+          done
+
+      - name: Prepare retained accessibility evidence
+        env:
+          PYTHONPATH: ${{ github.workspace }}/.github/skills/accessibility/accessibility/scripts
+        working-directory: ${{ env.HARNESS_DIR }}
+        run: |
+          uv run python -m runtime_a11y prepare-evidence \
+            --config "${GITHUB_WORKSPACE}/${DOCS_DIR}/a11y-runtime.config.json" \
+            --asset-catalog "${GITHUB_WORKSPACE}/${DOCS_DIR}/a11y-evidence/asset-journeys.json" \
+            --requirement-catalog "${GITHUB_WORKSPACE}/${DOCS_DIR}/a11y-evidence/requirement-methods.json" \
+            --scope "${GITHUB_WORKSPACE}/${DOCS_DIR}/a11y-evidence/evidence-scope.json" \
+            --run-results "${GITHUB_WORKSPACE}/${OUTPUT_ROOT}/run-all.json" \
+            --visual-summary "${GITHUB_WORKSPACE}/${OUTPUT_ROOT}/visual-review-summary.json" \
+            --output-root "${GITHUB_WORKSPACE}/${OUTPUT_ROOT}" \
+            --source-revision "${GITHUB_SHA}" \
+            --environment-class linux-ci \
+            --browser "$(google-chrome --version)"
+
+      - name: Upload harness coverage to Codecov
+        if: always()
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          use_oidc: true
+          files: ${{ env.HARNESS_DIR }}/coverage.xml
+          flags: accessibility-harness
+          fail_ci_if_error: true
+
+      - name: Upload retained accessibility evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: accessibility-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: docs/docusaurus/a11y-output/retained
+          retention-days: 30
+
+      - name: Stop documentation server
+        if: always()
+        run: |
+          if [ -n "${DOCS_SERVER_PID:-}" ]; then
+            kill "${DOCS_SERVER_PID}" 2>/dev/null || true
+          fi

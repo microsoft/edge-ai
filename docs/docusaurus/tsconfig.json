@@ -2,6 +2,8 @@
   "extends": "@docusaurus/tsconfig",
   "compilerOptions": {
     "ignoreDeprecations": "6.0",
-    "types": ["jest", "node"]
-  }
+    "types": ["jest", "node", "@testing-library/jest-dom", "@docusaurus/module-type-aliases", "@docusaurus/theme-classic"]
+  },
+  "include": ["src/**/*", "e2e/**/*", "*.ts"],
+  "exclude": ["build", ".docusaurus", "node_modules", "coverage", "test-results", "playwright-report"]
 }

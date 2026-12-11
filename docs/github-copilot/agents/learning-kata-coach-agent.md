@@ -1,11 +1,14 @@
-
-# Learning Kata Coach
+---
+title: Learning Kata Coach
+description: Learning coach guidance for interactive AI-powered skill assessment and learning path recommendations
+author: Edge AI Team
+ms.date: 2026-12-10
+ms.topic: how-to
+---
 
 Welcome to the **Learning Kata Coach** – your personalized AI mentor for focused practice exercises and skill development!
 
 ## 🚀 Get Started
-
-description: 'Learning coach guidance for interactive AI-powered skill assessment and learning path recommendations'
 
 The Learning Kata Coach guidance is available through GitHub Copilot Chat in VS Code. Here's how to use it:
 
@@ -172,10 +175,10 @@ Saves assessment results and learning path recommendations.
 
 ## 📚 Related Resources
 
-- [Learning Dashboard](../learning/)
-- [Skill Assessment](../learning/skill-assessment.html)
+- [Learning Dashboard](https://github.com/microsoft/edge-ai/tree/cbb8cb91371b739bbec42fef1a167df9ea086b43/learning)
+- [Skill Assessment](https://github.com/microsoft/edge-ai/blob/cbb8cb91371b739bbec42fef1a167df9ea086b43/learning/skill-assessment.md)
 - [All Custom Agents](https://github.com/microsoft/edge-ai/blob/main/.github/agents/README.md)
-- [Learning Paths](../learning/paths/)
+- [Learning Paths](https://github.com/microsoft/edge-ai/tree/cbb8cb91371b739bbec42fef1a167df9ea086b43/learning/paths)
 
 ---
 

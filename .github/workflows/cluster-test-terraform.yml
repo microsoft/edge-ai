@@ -183,12 +183,22 @@ jobs:
           enable-AzPSSession: true
 
       - name: Get secrets from Key Vault
-        uses: azure/get-keyvault-secrets@b5c723b9ac7870c022b8c35befe620b7009b336f # v1.2
-        with:
-          keyvault: ${{ inputs.keyvault-name }}
-          secrets: '*'
         id: azure-keyvault-secrets
         if: inputs.keyvault-name != ''
+        env:
+          KEYVAULT_NAME: ${{ inputs.keyvault-name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          secret="$(
+            az keyvault secret show \
+              --vault-name "$KEYVAULT_NAME" \
+              --name CUSTOM-LOCATIONS-OID \
+              --query value \
+              --output tsv
+          )"
+          echo "::add-mask::$secret"
+          echo "CUSTOM-LOCATIONS-OID=$secret" >>"$GITHUB_OUTPUT"
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1

@@ -3,7 +3,7 @@ title: Prerequisites for Digital Inspection Survey Scenario
 description: Comprehensive framework for all prerequisites needed to successfully implement the Digital Inspection Survey scenario using the Edge AI Accelerator platform.
 author: Edge AI Team
 ms.date: 2025-07-20
-ms.topic: hub-page
+ms.topic: overview
 estimated_reading_time: 15
 keywords:
   - digital-inspection-survey
@@ -406,9 +406,9 @@ then carefully refined by our team of discerning human reviewers.*
 <!-- markdownlint-enable MD036 -->
 
 <!-- Reference Links -->
-[blueprints-prereqs]: /blueprints
-[cloud-ai-platform]: /docs/project-planning/capabilities/cloud-ai-platform
-[edge-ai-platform-capability-groups]: /docs/project-planning/capabilities
-[edge-industrial-platform]: /docs/project-planning/capabilities/edge-industrial-application-platform
-[predictive-maintenance-prereqs]: /docs/project-planning/scenarios/predictive-maintenance/prerequisites
-[quality-process-prereqs]: /docs/project-planning/scenarios/quality-process-optimization-automation/prerequisites
+[blueprints-prereqs]: https://github.com/microsoft/edge-ai/tree/main/blueprints
+[cloud-ai-platform]: ../../capabilities/cloud-ai-platform/README.md
+[edge-ai-platform-capability-groups]: ../../capabilities/README.md
+[edge-industrial-platform]: ../../capabilities/edge-industrial-application-platform/README.md
+[predictive-maintenance-prereqs]: ../predictive-maintenance/prerequisites.md
+[quality-process-prereqs]: ../quality-process-optimization-automation/prerequisites.md

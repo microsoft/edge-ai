@@ -3,7 +3,7 @@ title: Comprehensive Scenario to Capability Mapping
 description: '## Overview'
 author: Edge AI Team
 ms.date: 2025-06-06
-ms.topic: hub-page
+ms.topic: overview
 keywords:
   - scenario-mapping
   - capability-analysis
@@ -3059,6 +3059,6 @@ This comprehensive maturity-based mapping provides organizations with a strategi
 
 <!-- Reference Link Definitions -->
 [edge-ai-project-planning]: ./README.md
-[scenarios-folder]: ./scenarios/
-[capabilities-folder]: ./capabilities/
+[scenarios-folder]: ./scenarios/README.md
+[capabilities-folder]: ./capabilities/README.md
 [ai-planning-guide]: ./ai-planning-guide.md

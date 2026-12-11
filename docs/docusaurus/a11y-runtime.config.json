@@ -1,0 +1,511 @@
+{
+  "schemaVersion": "2026-12-09",
+  "baseUrl": "http://127.0.0.1:3001",
+  "serveMode": "auto",
+  "caseCatalog": "../../.github/skills/accessibility/accessibility/scripts/runtime_a11y/screen-reader-cases.json",
+  "bindingProfile": "./a11y-screen-reader.bindings.json",
+  "allowlist": ["http://127.0.0.1:3001", "http://localhost:3001"],
+  "routes": [
+    {
+      "path": "/edge-ai/",
+      "title": "Home",
+      "surfaceIds": ["homepage"]
+    },
+    {
+      "path": "/edge-ai/getting-started",
+      "title": "Documentation page",
+      "surfaceIds": ["documentation-page"]
+    },
+    {
+      "path": "/edge-ai/search",
+      "title": "Search",
+      "surfaceIds": ["search"]
+    },
+    {
+      "path": "/edge-ai/search?q=terraform",
+      "title": "Search results",
+      "surfaceIds": ["search-results"]
+    },
+    {
+      "path": "/edge-ai/accessibility",
+      "title": "Accessibility statement",
+      "surfaceIds": ["accessibility-statement"]
+    },
+    {
+      "path": "/edge-ai/contributions",
+      "title": "Table and chart page",
+      "surfaceIds": ["table-chart-page"]
+    }
+  ],
+  "surfaces": [
+    {
+      "id": "homepage",
+      "type": "page",
+      "route": "/edge-ai/",
+      "selector": "main",
+      "states": [
+        {
+          "state": "desktop"
+        },
+        {
+          "state": "reflow-320"
+        },
+        {
+          "state": "zoom-200"
+        },
+        {
+          "state": "text-spacing"
+        },
+        {
+          "state": "forced-colors"
+        },
+        {
+          "state": "reduced-motion"
+        }
+      ]
+    },
+    {
+      "id": "documentation-page",
+      "type": "content-type",
+      "route": "/edge-ai/getting-started",
+      "selector": "main article",
+      "states": [
+        {
+          "state": "desktop"
+        },
+        {
+          "state": "reflow-320"
+        },
+        {
+          "state": "zoom-200"
+        },
+        {
+          "state": "text-spacing"
+        },
+        {
+          "state": "forced-colors"
+        },
+        {
+          "state": "reduced-motion"
+        }
+      ]
+    },
+    {
+      "id": "search",
+      "type": "widget",
+      "route": "/edge-ai/search",
+      "selector": "main",
+      "states": [
+        {
+          "state": "desktop"
+        },
+        {
+          "state": "reflow-320"
+        },
+        {
+          "state": "zoom-200"
+        },
+        {
+          "state": "text-spacing"
+        },
+        {
+          "state": "forced-colors"
+        },
+        {
+          "state": "reduced-motion"
+        }
+      ]
+    },
+    {
+      "id": "search-results",
+      "type": "content-type",
+      "route": "/edge-ai/search?q=terraform",
+      "selector": "main",
+      "states": [
+        {
+          "state": "desktop"
+        },
+        {
+          "state": "reflow-320"
+        },
+        {
+          "state": "zoom-200"
+        },
+        {
+          "state": "text-spacing"
+        },
+        {
+          "state": "forced-colors"
+        },
+        {
+          "state": "reduced-motion"
+        }
+      ]
+    },
+    {
+      "id": "accessibility-statement",
+      "type": "page",
+      "route": "/edge-ai/accessibility",
+      "selector": "main article",
+      "states": [
+        {
+          "state": "desktop"
+        },
+        {
+          "state": "reflow-320"
+        },
+        {
+          "state": "zoom-200"
+        },
+        {
+          "state": "text-spacing"
+        },
+        {
+          "state": "forced-colors"
+        },
+        {
+          "state": "reduced-motion"
+        }
+      ]
+    },
+    {
+      "id": "table-chart-page",
+      "type": "content-type",
+      "route": "/edge-ai/contributions",
+      "selector": "main article",
+      "states": [
+        {
+          "state": "desktop"
+        },
+        {
+          "state": "reflow-320"
+        },
+        {
+          "state": "zoom-200"
+        },
+        {
+          "state": "text-spacing"
+        },
+        {
+          "state": "forced-colors"
+        },
+        {
+          "state": "reduced-motion"
+        }
+      ]
+    }
+  ],
+  "visualReview": {
+    "enabled": true,
+    "evidenceRoot": "docs/docusaurus/a11y-output/visual-review",
+    "publicLoopbackOnly": true,
+    "rejectPersonalData": true,
+    "operatorConfirmedNoPersonalData": true,
+    "fullPage": true,
+    "traceSnapshots": true,
+    "routes": [
+      {
+        "path": "/edge-ai/",
+        "state": "desktop",
+        "surfaceId": "homepage"
+      },
+      {
+        "path": "/edge-ai/getting-started",
+        "state": "desktop",
+        "surfaceId": "documentation-page"
+      },
+      {
+        "path": "/edge-ai/search?q=terraform",
+        "state": "desktop",
+        "surfaceId": "search-results"
+      }
+    ],
+    "states": ["desktop", "reflow-320", "zoom-200", "text-spacing", "forced-colors"]
+  },
+  "realScreenReader": {
+    "commands": [
+      {
+        "kind": "pause",
+        "durationMs": 1000
+      }
+    ],
+    "expectedAnnouncements": [
+      {
+        "id": "search-name",
+        "type": "contains",
+        "value": "Search"
+      }
+    ]
+  },
+  "calibration": {
+    "mode": "full",
+    "maxExecutionsPerJourney": 20,
+    "profileVersion": "2026.12.09",
+    "calibrationProfile": "edge-ai-docs-local-nvda",
+    "manualBoundary": [
+      {
+        "id": "focus-indicator-visibility",
+        "reason": "Verify four-sided focus indicator visibility and clipping on the actual Windows display.",
+        "reference": "docs/accessibility-manual-validation.md"
+      }
+    ],
+    "visualStates": ["desktop", "reflow-320", "zoom-200", "text-spacing", "forced-colors", "reduced-motion"],
+    "journeys": [
+      {
+        "id": "search-keyboard-reachability",
+        "caseIds": ["EDGE-NVDA-003", "EDGE-NVDA-013"],
+        "title": "Search combobox keyboard reachability",
+        "route": "/edge-ai/",
+        "surfaceId": "homepage",
+        "state": "desktop",
+        "captureMode": "action",
+        "triggerAfterDriverStart": true,
+        "trigger": {
+          "action": "press",
+          "scope": "document",
+          "value": "Control+K"
+        },
+        "triggerSequence": [
+          {
+            "action": "focus",
+            "target": "body",
+            "waitFor": "input.navbar__search-input"
+          },
+          {
+            "action": "press",
+            "scope": "document",
+            "value": "Control+K"
+          },
+          {
+            "action": "type",
+            "target": "input.navbar__search-input",
+            "value": "terraform",
+            "waitFor": "[role='listbox'], [role='option']"
+          }
+        ],
+        "commands": [
+          {
+            "kind": "pause",
+            "durationMs": 2000
+          }
+        ],
+        "assertions": [
+          {
+            "id": "shortcut-destination",
+            "type": "contains",
+            "value": "search",
+            "evidenceType": "actionSpeech"
+          },
+          {
+            "id": "result-context",
+            "type": "contains",
+            "value": "result",
+            "evidenceType": "actionSpeech"
+          }
+        ],
+        "profileFingerprint": {
+          "locale": "en-US",
+          "driver": "nvda",
+          "browser": "chrome",
+          "isolation": "isolated"
+        }
+      },
+      {
+        "id": "search-status-announcement",
+        "caseIds": ["EDGE-NVDA-010"],
+        "title": "Search results status announcement",
+        "route": "/edge-ai/search/?q=terraform",
+        "surfaceId": "search-results",
+        "state": "desktop",
+        "triggerAfterDriverStart": true,
+        "trigger": {
+          "action": "focus",
+          "target": "input[name='q']"
+        },
+        "commands": [
+          {
+            "kind": "pause",
+            "durationMs": 1000
+          },
+          {
+            "kind": "key",
+            "value": "Control+A"
+          },
+          {
+            "kind": "pause",
+            "durationMs": 500
+          },
+          {
+            "kind": "type",
+            "value": "q"
+          }
+        ],
+        "assertions": [
+          {
+            "id": "result-count",
+            "type": "matches",
+            "value": "No documents found|[0-9]+ documents? found"
+          }
+        ],
+        "profileFingerprint": {
+          "locale": "en-US",
+          "driver": "nvda",
+          "browser": "chrome",
+          "isolation": "isolated"
+        }
+      }
+    ]
+  },
+  "probeScoping": [
+    {
+      "probe": "probe-axe",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop"]
+    },
+    {
+      "probe": "probe-keyboard-traversal",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop"]
+    },
+    {
+      "probe": "probe-focus-visible",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop", "forced-colors"]
+    },
+    {
+      "probe": "probe-focus-obscured",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop", "reflow-320", "zoom-200"]
+    },
+    {
+      "probe": "probe-live-region",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop"]
+    },
+    {
+      "probe": "probe-aria-tree",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop"]
+    },
+    {
+      "probe": "probe-widget-keyboard",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop"]
+    },
+    {
+      "probe": "probe-reflow-resize",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop", "reflow-320", "zoom-200"]
+    },
+    {
+      "probe": "probe-target-size",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop"]
+    },
+    {
+      "probe": "probe-contrast",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop", "forced-colors"]
+    },
+    {
+      "probe": "probe-forced-colors",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop", "forced-colors"]
+    },
+    {
+      "probe": "probe-reduced-motion",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop", "reduced-motion"]
+    },
+    {
+      "probe": "probe-structure-crawl",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop"]
+    },
+    {
+      "probe": "probe-name-in-label",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop"]
+    },
+    {
+      "probe": "probe-use-of-color",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop"]
+    },
+    {
+      "probe": "probe-text-spacing",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["text-spacing"]
+    },
+    {
+      "probe": "probe-hover-focus",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop"]
+    },
+    {
+      "probe": "probe-link-purpose",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop"]
+    },
+    {
+      "probe": "probe-input-purpose",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop"]
+    },
+    {
+      "probe": "probe-forms",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop"]
+    },
+    {
+      "probe": "probe-context-change",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop"]
+    },
+    {
+      "probe": "probe-orientation",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop"]
+    },
+    {
+      "probe": "probe-audio-control",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop"]
+    },
+    {
+      "probe": "probe-timing",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop"]
+    },
+    {
+      "probe": "probe-zoom-blocker",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop", "zoom-200"]
+    },
+    {
+      "probe": "probe-console-errors",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop"]
+    },
+    {
+      "probe": "probe-broken-links",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop"]
+    },
+    {
+      "probe": "probe-dom-hygiene",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop"]
+    },
+    {
+      "probe": "probe-title-lang",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop"]
+    },
+    {
+      "probe": "probe-virtual-sr",
+      "surfaces": ["homepage", "documentation-page", "search", "search-results", "accessibility-statement", "table-chart-page"],
+      "states": ["desktop"]
+    }
+  ]
+}

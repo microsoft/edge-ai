@@ -41,7 +41,12 @@
     "docs:serve": "npm run --prefix docs/docusaurus serve",
     "docs:start": "npm run --prefix docs/docusaurus start",
     "docs:test": "npm run --prefix docs/docusaurus test",
-    "docs:clear": "npm run --prefix docs/docusaurus clear"
+    "docs:clear": "npm run --prefix docs/docusaurus clear",
+    "docs:lint": "npm run --prefix docs/docusaurus lint:a11y",
+    "docs:typecheck": "npm run --prefix docs/docusaurus typecheck",
+    "docs:test:coverage": "npm run --prefix docs/docusaurus test:coverage",
+    "ci:docs:test:e2e": "npm run --prefix docs/docusaurus ci:test:e2e",
+    "validate:docs": "npm run docs:lint && npm run docs:typecheck && npm run docs:test:coverage"
   },
   "dependencies": {
     "cspell": "^10.4.0",

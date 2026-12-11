@@ -248,9 +248,9 @@ Common issues and their solutions:
 
 ## Related Templates
 
-- Matrix Folder Check Template: [YAML](/.azdo/templates/matrix-folder-check-template.yml) | [Documentation](./matrix-folder-check-template.md) - Detects changes in Terraform folders and creates a build matrix
-- Variable Compliance Terraform Template: [YAML](/.azdo/templates/variable-compliance-terraform-template.yml) | [Documentation](./variable-compliance-terraform-template.md) - Ensures consistent variable definitions across Terraform modules
-- Resource Provider Tests Template: [YAML](/.azdo/templates/resource-provider-pwsh-tests-template.yml) | [Documentation](./resource-provider-pwsh-tests-template.md) - Tests Azure Resource Provider registration scripts
+- Matrix Folder Check Template: [YAML](https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/matrix-folder-check-template.yml) | [Documentation](./matrix-folder-check-template.md) - Detects changes in Terraform folders and creates a build matrix
+- Variable Compliance Terraform Template: [YAML](https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/variable-compliance-terraform-template.yml) | [Documentation](./variable-compliance-terraform-template.md) - Ensures consistent variable definitions across Terraform modules
+- Resource Provider Tests Template: [YAML](https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/resource-provider-pwsh-tests-template.yml) | [Documentation](./resource-provider-pwsh-tests-template.md) - Tests Azure Resource Provider registration scripts
 
 ## Learn More
 
@@ -258,7 +258,7 @@ Common issues and their solutions:
 - [Azure IoT Operations Documentation](https://learn.microsoft.com/azure/iot-operations/)
 - [Terraform Documentation](https://www.terraform.io/docs)
 - [Terraform Testing Best Practices](https://www.terraform.io/docs/extend/testing/index.html)
-- [Repository Structure Guide](/README.md)
+- [Repository Structure Guide](../../../README.md)
 - [Azure DevOps Test Results Publishing](https://learn.microsoft.com/azure/devops/pipelines/test/review-continuous-test-results-after-build)
 
 ---

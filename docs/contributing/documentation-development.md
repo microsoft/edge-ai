@@ -1,6 +1,8 @@
 ---
 title: "Documentation Development - Edge AI"
 description: "Complete guide for developing, maintaining, and contributing to the Edge AI documentation system with Docusaurus and context-aware URL management for Azure DevOps Wiki builds."
+ms.date: 2025-09-26
+ms.topic: how-to
 keywords:
   - documentation
   - docusaurus
@@ -260,7 +262,7 @@ npx markdown-table-formatter docs/**/*.md       # Table formatting
 ### Getting Help
 
 - File issues at [github.com/microsoft/edge-ai/issues/new](https://github.com/microsoft/edge-ai/issues/new).
-- See [Contributing Overview](../contributing/README.md) for broader contribution guidance.
+- See [Contributing Overview](./README.md) for broader contribution guidance.
 
 ## Scripts Reference
 

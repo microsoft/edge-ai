@@ -1,11 +1,11 @@
 ---
-slug: /
+slug: /overview
 sidebar_position: 0
 title: AI on Edge Flagship Accelerator
 description: Empower your organization with production-ready Infrastructure as Code for Edge AI solutions. Achieve more with accelerated edge computing deployment using our comprehensive reusable components, blueprints, and default AI-assisted engineering practices.
 author: Edge AI Team
 ms.date: 2025-06-15
-ms.topic: hub-page
+ms.topic: overview
 estimated_reading_time: 2
 variant: primary
 template: splash
@@ -58,6 +58,8 @@ Contributing new capabilities? The [Feature Developer Guide](getting-started/fea
 
 ```mermaid
 flowchart TD
+    accTitle: How to use this repository
+    accDescr: Starting from implementing Edge AI solutions, choose a quick deploy with existing blueprints, a custom solution built from reusable components in src, or the documentation. Components compose into blueprints, which deliver predictive maintenance, performance monitoring, and process optimization scenarios.
     Start[I want to implement<br/>Edge AI solutions]
 
     %% User approach choices
@@ -90,15 +92,15 @@ flowchart TD
     Blueprints --> QO
 
     %% Comprehensive color scheme for repository workflow
-    style Start fill:#e1f5fe,stroke:#01579b,stroke-width:3px
-    style Quick fill:#e8f5e8,stroke:#2e7d32,stroke-width:2px
-    style Custom fill:#fff3e0,stroke:#e65100,stroke-width:2px
-    style Blueprints fill:#e8f5e8,stroke:#2e7d32,stroke-width:2px
-    style Components fill:#fff3e0,stroke:#e65100,stroke-width:2px
-    style Docs fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
-    style PM fill:#cffafe,stroke:#059669,stroke-width:2px
-    style OPM fill:#cffafe,stroke:#059669,stroke-width:2px
-    style QO fill:#cffafe,stroke:#059669,stroke-width:2px
+    style Start fill:#e1f5fe,stroke:#01579b,stroke-width:3px,color:#161616
+    style Quick fill:#e8f5e8,stroke:#2e7d32,stroke-width:2px,color:#161616
+    style Custom fill:#fff3e0,stroke:#e65100,stroke-width:2px,color:#161616
+    style Blueprints fill:#e8f5e8,stroke:#2e7d32,stroke-width:2px,color:#161616
+    style Components fill:#fff3e0,stroke:#e65100,stroke-width:2px,color:#161616
+    style Docs fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px,color:#161616
+    style PM fill:#cffafe,stroke:#059669,stroke-width:2px,color:#161616
+    style OPM fill:#cffafe,stroke:#059669,stroke-width:2px,color:#161616
+    style QO fill:#cffafe,stroke:#059669,stroke-width:2px,color:#161616
 ```
 
 ### 🎯 **How Blueprints Build Edge Solutions**
@@ -163,7 +165,7 @@ flowchart TD
 
 ## Quick Start
 
-1. **Choose your path** from our [Getting Started Guides](getting-started/)
+1. **Choose your path** from our [Getting Started Guides](./getting-started/README.md)
 2. **Set up your environment** with our [Dev Container](contributing/development-environment.md)
 3. **Deploy a blueprint** from our [Blueprint Catalog](https://github.com/microsoft/edge-ai/tree/main/blueprints)
 4. **Explore components** in our [Component Library](https://github.com/microsoft/edge-ai/tree/main/src)
@@ -172,16 +174,16 @@ flowchart TD
 
 ## Community and Support
 
-- 📖 [Complete Documentation](.)
+- 📖 [Complete Documentation](./README.md)
 - 🗺️ [Project Roadmap](roadmap.md)
-- 🤝 [Contributing Guidelines](contributing/)
+- 🤝 [Contributing Guidelines](./contributing/README.md)
 - 🐛 [Issue Tracker](https://github.com/microsoft/edge-ai/issues)
 - 💬 [Discussions](https://github.com/microsoft/edge-ai/discussions)
 - 📧 [Support](https://github.com/microsoft/edge-ai/blob/main/SUPPORT.md)
 
 ---
 
-Ready to get started? Head to our [Getting Started Guides](getting-started/) and choose the path that matches your role!
+Ready to get started? Head to our [Getting Started Guides](./getting-started/README.md) and choose the path that matches your role!
 
 ## Responsible AI
 

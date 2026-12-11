@@ -1,4 +1,10 @@
-# Capability Mapping Content Guidelines
+---
+title: Capability mapping content guidelines
+description: Standards and required sections for Edge AI capability mapping documentation
+author: Edge AI Team
+ms.date: 2026-12-10
+ms.topic: reference
+---
 
 This document provides comprehensive guidelines for creating capability mapping documentation that aligns with the established patterns in existing scenario files.
 
@@ -447,11 +453,11 @@ Each phase must include:
 **Link Definitions** (at end of file):
 
 ```markdown
-[protocol-translation-device-management]: /docs/project-planning/capabilities/protocol-translation-device-management/README.md
-[edge-cluster-platform]: /docs/project-planning/capabilities/edge-cluster-platform/
-[edge-industrial-application-platform]: /docs/project-planning/capabilities/edge-industrial-application-platform/
-[cloud-data-platform]: /docs/project-planning/capabilities/cloud-data-platform/
-[cloud-ai-platform]: /docs/project-planning/capabilities/cloud-ai-platform/
+[protocol-translation-device-management]: ../capabilities/protocol-translation-device-management/README.md
+[edge-cluster-platform]: ../capabilities/edge-cluster-platform/README.md
+[edge-industrial-application-platform]: ../capabilities/edge-industrial-application-platform/README.md
+[cloud-data-platform]: ../capabilities/cloud-data-platform/README.md
+[cloud-ai-platform]: ../capabilities/cloud-ai-platform/README.md
 ```
 
 ### Individual Capability Links
@@ -650,21 +656,21 @@ Before publishing capability mapping:
 **Note**: These guidelines must be followed consistently across all scenario README files to ensure standardized capability mapping documentation that supports effective decision-making and implementation planning.
 
 <!-- Reference Links -->
-[protocol-translation-device-management]: /docs/project-planning/capabilities/protocol-translation-device-management/README
-[edge-cluster-platform]: /docs/project-planning/capabilities/edge-cluster-platform/README
-[edge-industrial-application-platform]: /docs/project-planning/capabilities/edge-industrial-application-platform/README
-[cloud-data-platform]: /docs/project-planning/capabilities/cloud-data-platform/README
-[cloud-ai-platform]: /docs/project-planning/capabilities/cloud-ai-platform/README
-[cloud-insights-platform]: /docs/project-planning/capabilities/cloud-insights-platform/README
-[advanced-simulation-digital-twin-platform]: /docs/project-planning/capabilities/advanced-simulation-digital-twin-platform/README
-[physical-infrastructure]: /docs/project-planning/capabilities/physical-infrastructure/README
-[business-enablement-integration-platform]: /docs/project-planning/capabilities/business-enablement-integration-platform/README
-[opc-ua-data-ingestion]: /docs/project-planning/capabilities/protocol-translation-device-management/opc-ua-data-ingestion
-[edge-data-stream-processing]: /docs/project-planning/capabilities/edge-industrial-application-platform/edge-data-stream-processing
-[edge-dashboard-visualization]: /docs/project-planning/capabilities/edge-industrial-application-platform/edge-dashboard-visualization
-[edge-compute-orchestration]: /docs/project-planning/capabilities/edge-cluster-platform/edge-compute-orchestration-platform
-[cloud-data-platform-services]: /docs/project-planning/capabilities/cloud-data-platform/cloud-data-platform-services
-[device-twin-management]: /docs/project-planning/capabilities/protocol-translation-device-management/device-twin-management
-[edge-camera-control]: /docs/project-planning/capabilities/edge-industrial-application-platform/edge-camera-control
-[computer-vision-platform]: /docs/project-planning/capabilities/edge-industrial-application-platform/edge-inferencing-application-framework
-[edge-inferencing-application-framework]: /docs/project-planning/capabilities/edge-industrial-application-platform/edge-inferencing-application-framework
+[protocol-translation-device-management]: ../capabilities/protocol-translation-device-management/README.md
+[edge-cluster-platform]: ../capabilities/edge-cluster-platform/README.md
+[edge-industrial-application-platform]: ../capabilities/edge-industrial-application-platform/README.md
+[cloud-data-platform]: ../capabilities/cloud-data-platform/README.md
+[cloud-ai-platform]: ../capabilities/cloud-ai-platform/README.md
+[cloud-insights-platform]: ../capabilities/cloud-insights-platform/README.md
+[advanced-simulation-digital-twin-platform]: ../capabilities/advanced-simulation-digital-twin-platform/README.md
+[physical-infrastructure]: ../capabilities/physical-infrastructure/README.md
+[business-enablement-integration-platform]: ../capabilities/business-enablement-integration-platform/README.md
+[opc-ua-data-ingestion]: ../capabilities/protocol-translation-device-management/opc-ua-data-ingestion.md
+[edge-data-stream-processing]: ../capabilities/edge-industrial-application-platform/edge-data-stream-processing.md
+[edge-dashboard-visualization]: ../capabilities/edge-industrial-application-platform/edge-dashboard-visualization.md
+[edge-compute-orchestration]: ../capabilities/edge-cluster-platform/edge-compute-orchestration-platform.md
+[cloud-data-platform-services]: ../capabilities/cloud-data-platform/cloud-data-platform-services.md
+[device-twin-management]: ../capabilities/protocol-translation-device-management/device-twin-management.md
+[edge-camera-control]: ../capabilities/edge-industrial-application-platform/edge-camera-control.md
+[computer-vision-platform]: ../capabilities/edge-industrial-application-platform/edge-inferencing-application-framework.md
+[edge-inferencing-application-framework]: ../capabilities/edge-industrial-application-platform/edge-inferencing-application-framework.md

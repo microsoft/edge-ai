@@ -474,7 +474,7 @@ The leak detection pipeline architecture uses a **layered, MQTT-brokered design*
 
 ## References
 
-- [full-multi-node-cluster blueprint (host of the leak detection scenario)](../../blueprints/full-multi-node-cluster/README.md)
+- [full-multi-node-cluster blueprint (host of the leak detection scenario)](https://github.com/microsoft/edge-ai/blob/main/blueprints/full-multi-node-cluster/README.md)
 
 ## Related ADRs
 

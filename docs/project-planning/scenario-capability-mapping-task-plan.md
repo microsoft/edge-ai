@@ -3,7 +3,7 @@ title: 'Scenario to Capability Mapping: Methodology and Task Plan'
 description: '## Overview'
 author: Edge AI Team
 ms.date: 2025-06-06
-ms.topic: hub-page
+ms.topic: overview
 estimated_reading_time: 18
 keywords:
   - overview
@@ -758,8 +758,8 @@ then carefully refined by our team of discerning human reviewers.*
 
 <!-- Reference Links -->
 [ai-planning-assistant]: ./ai-planning-guide.md
-[capabilities-documentation]: ./capabilities/
+[capabilities-documentation]: ./capabilities/README.md
 [comprehensive-mapping]: ./comprehensive-scenario-capability-mapping.md
 [edge-ai-project-planning]: ./README.md
 [industry-overview]: ./industry-scenarios-platform-capabilities.md
-[scenarios-documentation]: ./scenarios/
+[scenarios-documentation]: ./scenarios/README.md

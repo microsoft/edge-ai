@@ -193,7 +193,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if ! npx secretlint "**/*" "!**/node_modules/**" "!**/.git/**" "!**/.terraform/**" 2>&1 | tee security-results/secretlint-results.txt; then
+          if ! npx secretlint "**/*" "!**/node_modules/**" "!**/.git/**" "!**/.terraform/**" "!**/security-results/**" 2>&1 | tee security-results/secretlint-results.txt; then
             echo "SECRETLINT_FAILED=true" >> "$GITHUB_ENV"
           fi
 

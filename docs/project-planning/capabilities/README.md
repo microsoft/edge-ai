@@ -3,7 +3,7 @@ title: "Platform Capability Groups Documentation"
 description: "Comprehensive documentation for Edge AI Platform capability groups, foundational infrastructure, and services for enterprise edge computing and industrial automation."
 author: Edge AI Team
 ms.date: 2025-06-06
-ms.topic: hub-page
+ms.topic: overview
 keywords:
   - platform-capabilities
   - edge-ai
@@ -89,7 +89,7 @@ Comprehensive cloud-based communication, identity management, and security servi
 
 Advanced protocol translation services and comprehensive device management capabilities that enable seamless integration of industrial equipment and IoT devices with modern cloud-native platforms while maintaining operational continuity.
 
-### [Remote OS and Firmware Management][remote-os-and-firmware-management]
+### Remote OS and Firmware Management
 
 #### Centralized operating system and firmware lifecycle management
 
@@ -183,15 +183,14 @@ Contributions to capability documentation should follow the established patterns
 ---
 
 <!-- Reference Links -->
-[physical-infrastructure]: ./physical-infrastructure/
-[edge-cluster-platform]: ./edge-cluster-platform/
-[cloud-data-platform]: ./cloud-data-platform/
-[edge-industrial-application-platform]: ./edge-industrial-application-platform/
-[cloud-communications-platform]: ./cloud-communications-platform/
-[protocol-translation-device-management]: ./protocol-translation-device-management/
-[remote-os-and-firmware-management]: ./remote-os-and-firmware-management/
+[physical-infrastructure]: ./physical-infrastructure/README.md
+[edge-cluster-platform]: ./edge-cluster-platform/README.md
+[cloud-data-platform]: ./cloud-data-platform/README.md
+[edge-industrial-application-platform]: ./edge-industrial-application-platform/README.md
+[cloud-communications-platform]: ./cloud-communications-platform/README.md
+[protocol-translation-device-management]: ./protocol-translation-device-management/README.md
 [industry-scenarios-platform-capabilities]: ../industry-scenarios-platform-capabilities.md
-[getting-started-guide]: ../getting-started/
+[getting-started-guide]: ../../getting-started/README.md
 [architecture-documentation]: ../README.md
 [blueprints]: https://github.com/microsoft/edge-ai/blob/main/blueprints/README.md
 [components]: https://github.com/microsoft/edge-ai/blob/main/src/README.md

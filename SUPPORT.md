@@ -28,6 +28,7 @@ Edge AI is an open-source project maintained by Microsoft and community contribu
 | Security Vulnerability     | Security issues (see [SECURITY.md](SECURITY.md)) | 24 hours (via MSRC)            |
 | Critical (Accessibility)   | Blocking accessibility issues                    | 1-2 business days              |
 | Major (Accessibility)      | Significant accessibility issues                 | 3-5 business days              |
+| Minor (Accessibility)      | Non-blocking accessibility issues                | 1-2 weeks                      |
 | General Issues & Questions | Bug reports, feature requests, questions         | 48-hour (24x6) response window |
 
 **Note**: Response times indicate initial acknowledgment. Resolution time varies based on issue complexity and community availability.
@@ -51,6 +52,13 @@ We track our response time commitments publicly in our [PR Analysis Dashboard](d
    * Steps to reproduce (for bugs)
    * Expected vs. actual behavior
    * Environment details (OS, Azure region, component versions)
+
+### Accessibility Issues
+
+Use the
+[accessibility issue form](https://github.com/microsoft/edge-ai/issues/new?template=accessibility.yml)
+and include the affected public page, reproduction steps, browser, operating
+system, assistive technology, expected behavior, and impact.
 
 ### Security Vulnerabilities
 

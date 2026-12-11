@@ -94,7 +94,7 @@ Advanced agent files with comprehensive tool access for specialized coaching and
 
 - **`wasm-operator-builder.agent.md`** - Rust-based WebAssembly operator implementation for Azure IoT Operations dataflow graphs
 
-Use the [Edge AI Project Planning prompt](../../.github/prompts/edge-ai-project-planning.prompt.md) for project discovery, scoping, and solution framing.
+Use the [Edge AI Project Planning prompt](https://github.com/microsoft/edge-ai/blob/main/.github/prompts/edge-ai-project-planning.prompt.md) for project discovery, scoping, and solution framing.
 
 > **Note**: Shared agents for ADR creation, task planning, task research, PR review, security planning, workback planning, implementation support, and prompt engineering are available through the [hve-core](https://github.com/microsoft/hve-core) VS Code extension.
 
@@ -137,7 +137,7 @@ Custom agents provide specialized AI coaching with enhanced tool access, changin
 
 ### Learning AI Coaching Integration
 
-Explore advanced AI-assisted engineering practices through our **[Learning Platform](/learning/)**:
+Explore advanced AI-assisted engineering practices through our **[Learning Platform](https://github.com/microsoft/edge-ai/tree/cbb8cb91371b739bbec42fef1a167df9ea086b43/learning)**:
 
 #### Interactive Learning Support
 
