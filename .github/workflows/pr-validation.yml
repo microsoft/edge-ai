@@ -469,10 +469,7 @@ jobs:
           BASE_SHA: ${{ needs.resolve-validation-range.outputs.base-sha }}
           HEAD_SHA: ${{ needs.resolve-validation-range.outputs.head-sha }}
         run: |
-          ./scripts/Invoke-Pester.ps1 -CI -ChangedOnly -CodeCoverage `
-            -ChangeMode $env:CHANGE_MODE `
-            -BaseSha $env:BASE_SHA `
-            -HeadSha $env:HEAD_SHA
+          ./scripts/Invoke-Pester.ps1 -CI -ChangedOnly -CodeCoverage -ChangeMode $env:CHANGE_MODE -BaseSha $env:BASE_SHA -HeadSha $env:HEAD_SHA
 
       # Always run so scanner, gate, fixture, and manifest changes are tested even when no test file changed
       - name: Run workflow security scanner tests
