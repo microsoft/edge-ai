@@ -54,6 +54,7 @@ export default function DropdownNavbarItemDesktop({
   const toggleRef = useRef<HTMLButtonElement>(null);
   const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const pendingFocusRef = useRef<FocusTarget | null>(null);
+  const pendingFocusFrameRef = useRef<number | null>(null);
   const menuId = useId();
   const [showDropdown, setShowDropdown] = useState(false);
   const [focusRequest, setFocusRequest] = useState(0);
@@ -65,16 +66,22 @@ export default function DropdownNavbarItemDesktop({
     if (!showDropdown || !target) {
       return undefined;
     }
-    pendingFocusRef.current = null;
 
     const frameId = window.requestAnimationFrame(() => {
+      pendingFocusFrameRef.current = null;
+      pendingFocusRef.current = null;
       const menuItems = itemRefs.current.filter((item): item is HTMLAnchorElement => item !== null);
       const item = target === 'last' ? menuItems[menuItems.length - 1] : menuItems[0];
       item?.focus({ preventScroll: true });
     });
+    pendingFocusFrameRef.current = frameId;
 
     return () => {
-      window.cancelAnimationFrame(frameId);
+      if (pendingFocusFrameRef.current !== null) {
+        window.cancelAnimationFrame(pendingFocusFrameRef.current);
+        pendingFocusFrameRef.current = null;
+      }
+      pendingFocusRef.current = null;
     };
   }, [showDropdown, focusRequest]);
 
@@ -146,6 +153,39 @@ export default function DropdownNavbarItemDesktop({
   };
 
   const handleToggleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>): void => {
+    if (showDropdown && pendingFocusRef.current) {
+      const menuItems = itemRefs.current.filter((item): item is HTMLAnchorElement => item !== null);
+
+      if (event.key === 'Tab') {
+        setShowDropdown(false);
+        return;
+      }
+
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        if (pendingFocusFrameRef.current !== null) {
+          window.cancelAnimationFrame(pendingFocusFrameRef.current);
+          pendingFocusFrameRef.current = null;
+        }
+        pendingFocusRef.current = null;
+        menuItems[activeIndex]?.click();
+        return;
+      }
+
+      const nextIndex = getNextMenuIndex(event.key, activeIndex, menuItems.length);
+      if (nextIndex !== null) {
+        event.preventDefault();
+        if (pendingFocusFrameRef.current !== null) {
+          window.cancelAnimationFrame(pendingFocusFrameRef.current);
+          pendingFocusFrameRef.current = null;
+        }
+        pendingFocusRef.current = null;
+        setActiveIndex(nextIndex);
+        menuItems[nextIndex]?.focus({ preventScroll: true });
+        return;
+      }
+    }
+
     if (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowDown') {
       event.preventDefault();
       openDropdown('first');
