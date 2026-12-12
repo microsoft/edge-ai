@@ -16,6 +16,9 @@ jobs:
   release-please:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    environment:
+      name: release-governance
+      deployment: false
     permissions: {}
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
@@ -39,6 +42,9 @@ jobs:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
     runs-on: ubuntu-24.04
+    environment:
+      name: release-governance
+      deployment: false
     permissions:
       id-token: write
     steps:

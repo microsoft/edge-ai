@@ -56,6 +56,22 @@ jobs:
               (.status == "inactive" and .claimPolicy.active == false)
               or (.status == "active" and .claimPolicy.active == true)
             )
+            and (
+              (
+                .status == "inactive"
+                and .platformAssurance.status == "owner-evidence-required"
+              )
+              or (
+                .status == "active"
+                and .platformAssurance.status == "verified"
+              )
+            )
+            and .platformAssurance.document
+              == "security/slsa/platform-assurance.json"
+            and .platformAssurance.schema
+              == "security/slsa/platform-assurance.schema.json"
+            and .platformAssurance.runtimeVerifier
+              == ".github/workflows/slsa-release-producer.yml"
             and .releaseIdentity.producerWorkflow
               == ".github/workflows/slsa-release-producer.yml"
             and ((.signerFamilies | length) == 4)
@@ -75,6 +91,46 @@ jobs:
             exit 1
           fi
 
+          if ! jq -e '
+            . as $map
+            | [.ownerEvidence[].id] as $owner_evidence_ids
+            | $map.schemaVersion == 1
+              and $map.repository == "microsoft/edge-ai"
+              and $map.assessment.standard == "SLSA Build Track v1.2"
+              and $map.assessment.target == "Build Level 3"
+              and $map.assessment.status == "owner-evidence-required"
+              and $map.assessment.claimEnabled == false
+              and (([$map.controls[].id] | sort) == ([
+                "release-app-identity",
+                "release-tag-creation-boundary",
+                "release-tag-immutability",
+                "release-governance-environment",
+                "production-approval-boundary",
+                "hosted-runner-isolation",
+                "ephemeral-signing-key-isolation",
+                "registry-publication-identity",
+                "qualified-claim-review"
+              ] | sort))
+              and all($map.controls[];
+                (.implementationEvidence | length > 0)
+                and (
+                  if .enforcement == "owner-attestation" then
+                    (.runtimeEvidence | length == 0)
+                  else
+                    (.runtimeEvidence | length > 0)
+                  end
+                )
+              )
+              and all($map.controls[].ownerEvidenceIds[];
+                . as $owner_evidence_id
+                | ($owner_evidence_ids | index($owner_evidence_id)) != null
+              )
+              and ($map.openGates | length > 0)
+          ' security/slsa/platform-assurance.json >/dev/null; then
+            echo '::error::Platform assurance mapping is incomplete.'
+            exit 1
+          fi
+
       - name: Validate immutable release identity
         id: identity
         shell: bash
@@ -89,8 +145,11 @@ jobs:
           EVENT_SHA: ${{ github.sha }}
           FINAL_REGISTRY: ${{ vars.SLSA_FINAL_REGISTRY || 'ghcr.io/microsoft/edge-ai' }}
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PLATFORM_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
           REPOSITORY: ${{ github.repository }}
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          RUNNER_OS: ${{ runner.os }}
         run: |
           set -euo pipefail
 
@@ -99,13 +158,20 @@ jobs:
           readonly expected_actor='edge-ai-release-please[bot]'
           readonly expected_actor_id='282732779'
           readonly creation_ruleset='release-tags-creation-by-release-app'
+          readonly governance_environment='release-governance'
           readonly immutable_ruleset='release-tags-immutable'
+          readonly production_environment='production'
 
           if [[ "$REPOSITORY" != "$expected_repository" \
             || "$EVENT_NAME" != 'push' \
             || "$EVENT_REF_TYPE" != 'tag' \
             || "$EVENT_REF" != "refs/tags/$EVENT_REF_NAME" ]]; then
             echo '::error::Producer requires the canonical Edge AI tag push.'
+            exit 1
+          fi
+          if [[ "$RUNNER_ENVIRONMENT" != 'github-hosted' \
+            || "$RUNNER_OS" != 'Linux' ]]; then
+            echo '::error::Producer requires an ephemeral GitHub-hosted Linux runner.'
             exit 1
           fi
           if [[ "$EVENT_ACTOR" != "$expected_actor" \
@@ -187,11 +253,10 @@ jobs:
             and .conditions.ref_name.exclude == []
             and (([.rules[].type] | sort) == ["creation"])
             and .current_user_can_bypass == "always"
-            and ((.bypass_actors // []) | all(
-              .actor_type == "Integration"
-              and .actor_id == 3638759
-              and .bypass_mode == "always"
-            ))
+            and ((.bypass_actors // []) | length) == 1
+            and .bypass_actors[0].actor_type == "Integration"
+            and .bypass_actors[0].actor_id == 3638759
+            and .bypass_actors[0].bypass_mode == "always"
           ' "$RUNNER_TEMP/$creation_ruleset.json" >/dev/null; then
             echo '::error::Release tag creation ruleset is not approved.'
             exit 1
@@ -211,6 +276,89 @@ jobs:
             and (.bypass_actors // []) == []
           ' "$RUNNER_TEMP/$immutable_ruleset.json" >/dev/null; then
             echo '::error::Release tag immutability ruleset is not approved.'
+            exit 1
+          fi
+
+          governance_file="$RUNNER_TEMP/release-governance.json"
+          governance_policies_file="$RUNNER_TEMP/release-governance-policies.json"
+          if ! GH_TOKEN="$PLATFORM_TOKEN" gh api \
+            "/repos/$REPOSITORY/environments/$governance_environment" \
+            > "$governance_file"; then
+            echo '::error::Release governance environment is unavailable.'
+            exit 1
+          fi
+          if ! jq -e --arg name "$governance_environment" '
+            .name == $name
+            and .can_admins_bypass == false
+            and .deployment_branch_policy != null
+            and .deployment_branch_policy.protected_branches == false
+            and .deployment_branch_policy.custom_branch_policies == true
+          ' "$governance_file" >/dev/null; then
+            echo '::error::Release governance environment is not protected.'
+            exit 1
+          fi
+          if ! GH_TOKEN="$PLATFORM_TOKEN" gh api \
+            "/repos/$REPOSITORY/environments/$governance_environment/deployment-branch-policies?per_page=100" \
+            > "$governance_policies_file"; then
+            echo '::error::Release governance tag policy is unavailable.'
+            exit 1
+          fi
+          if ! jq -e '
+            (.branch_policies | length) == 2
+            and ([
+              .branch_policies[]
+              | select(.name == "main" and .type == "branch")
+            ] | length) == 1
+            and ([
+              .branch_policies[]
+              | select(.name == "v*" and .type == "tag")
+            ] | length) == 1
+          ' "$governance_policies_file" >/dev/null; then
+            echo '::error::Release governance environment must allow only main and v* tags.'
+            exit 1
+          fi
+
+          production_file="$RUNNER_TEMP/production.json"
+          production_policies_file="$RUNNER_TEMP/production-policies.json"
+          if ! GH_TOKEN="$PLATFORM_TOKEN" gh api \
+            "/repos/$REPOSITORY/environments/$production_environment" \
+            > "$production_file"; then
+            echo '::error::Production environment is unavailable.'
+            exit 1
+          fi
+          if ! jq -e --arg name "$production_environment" '
+            .name == $name
+            and .can_admins_bypass == false
+            and .deployment_branch_policy != null
+            and .deployment_branch_policy.protected_branches == false
+            and .deployment_branch_policy.custom_branch_policies == true
+            and any(.protection_rules[];
+              .type == "required_reviewers"
+              and .prevent_self_review == true
+              and ((.reviewers // []) | length > 0)
+            )
+          ' "$production_file" >/dev/null; then
+            echo '::error::Production environment approval boundary is not protected.'
+            exit 1
+          fi
+          if ! GH_TOKEN="$PLATFORM_TOKEN" gh api \
+            "/repos/$REPOSITORY/environments/$production_environment/deployment-branch-policies?per_page=100" \
+            > "$production_policies_file"; then
+            echo '::error::Production tag policy is unavailable.'
+            exit 1
+          fi
+          if ! jq -e '
+            (.branch_policies | length) == 2
+            and ([
+              .branch_policies[]
+              | select(.name == "main" and .type == "branch")
+            ] | length) == 1
+            and ([
+              .branch_policies[]
+              | select(.name == "v*" and .type == "tag")
+            ] | length) == 1
+          ' "$production_policies_file" >/dev/null; then
+            echo '::error::Production environment must allow only main and v* tags.'
             exit 1
           fi
 

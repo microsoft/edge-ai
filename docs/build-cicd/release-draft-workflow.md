@@ -2,7 +2,7 @@
 title: Release Draft and Publication Workflow
 description: Operate the GitHub-only release draft, trusted provenance, production approval, and publication workflow
 author: Edge AI Team
-ms.date: 2026-12-10
+ms.date: 2026-12-11
 ms.topic: how-to
 keywords:
   - release
@@ -34,7 +34,8 @@ reviewer may approve publication.
 ## Overview
 
 `release-please.yml` owns version selection, the draft Release Please pull
-request, the signed release tag, and the draft GitHub Release.
+request, the signed release tag, and the draft GitHub Release. Its App token
+jobs run in the protected `release-governance` environment.
 `slsa-release-producer.yml` is the sole workflow that handles post-tag build,
 attestation, verification, registry promotion, and publication.
 
@@ -42,7 +43,7 @@ The signer workflows are called at the full immutable revision recorded in
 `security/slsa/builder-policy.json`. The producer passes a closed set of inputs,
 requires `github-hosted` runners, preserves full Sigstore bundles, and fails on
 missing or unexpected subjects. The builder policy remains non-claiming until
-platform assurance and a real rehearsal are complete.
+the mapped platform-owner evidence and a real rehearsal are complete.
 
 ## Follow the release flow
 
@@ -61,8 +62,9 @@ the Release App identity.
 
 The tag push starts `slsa-release-producer.yml`. The workflow:
 
-1. Authorizes the tag actor, protected-ref state, draft release, source SHA,
-   main ancestry, and tag rulesets.
+1. Authorizes the tag actor, hosted-runner context, protected-ref state, draft
+   release, source SHA, main ancestry, tag rulesets, and protected
+   environments.
 2. Calls the release, application, and WASM signers pinned by full commit SHA.
 3. Stages OCI subjects in GHCR and records exact digests and sidecars.
 4. Reconciles the fixed GitHub Release asset set and optional SBOM diff.
@@ -123,7 +125,10 @@ Open the waiting `publish-release` and `promote-oci` deployments in the
   release identity.
 
 Approval permits the protected jobs to publish. Do not flip the draft to public
-or copy an OCI digest manually.
+or copy an OCI digest manually. The producer must have already passed the live
+platform controls mapped in `security/slsa/platform-assurance.json`; production
+review does not replace those checks or the external owner evidence required
+for a future Build Level 3 claim.
 
 ## Best Practices
 
@@ -164,6 +169,8 @@ or copy an OCI digest manually.
 
 - Verify the actor and actor ID match the installed Release App.
 - Verify both tag rulesets are active and the `v*` rules have not drifted.
+- Verify `release-governance` and `production` match the environment
+  protections in `security/slsa/platform-assurance.json`.
 - Confirm the release is draft, targets the tag commit, and is not prerelease.
 - Confirm the tag commit is contained in `main`.
 
@@ -222,6 +229,12 @@ gh release view v1.2.3 --json isDraft,isPrerelease,assets
 # Inspect the immutable tag and source commit
 git fetch --tags
 git rev-parse v1.2.3^{commit}
+
+# Inspect the mapped repository platform controls
+gh api repos/microsoft/edge-ai/rulesets?targets=tag
+gh api repos/microsoft/edge-ai/environments/release-governance
+gh api repos/microsoft/edge-ai/environments/production
+
 gitsign verify-tag \
   --certificate-identity \
   'https://github.com/microsoft/edge-ai/.github/workflows/release-please.yml@refs/heads/main' \
