@@ -43,14 +43,14 @@ is:pr is:merged repo:microsoft/edge-ai label:bug -label:regression-test
 
 ### Technology Requirements
 
-| Technology     | Framework               | Minimum Requirement                                   |
-|:---------------|:------------------------|:------------------------------------------------------|
-| **Terraform components** | native `terraform test` | One `.tftest.hcl` per component with `command = plan`     |
-| **Blueprint IaC**        | Go / Terratest           | Contract and deployment tests under blueprint `tests/`    |
-| **Rust**                 | `cargo test`             | `#[cfg(test)]` module covering core logic                 |
-| **.NET**                 | xUnit / NUnit            | Test project covering business logic                      |
-| **JavaScript (application)** | vitest | Test file with 80% coverage threshold |
-| **JavaScript (docs)** | Jest / TypeScript | Docs tests and `tsc --noEmit` checks |
+| Technology                   | Framework               | Minimum Requirement                                    |
+|:-----------------------------|:------------------------|:-------------------------------------------------------|
+| **Terraform components**     | native `terraform test` | One `.tftest.hcl` per component with `command = plan`  |
+| **Blueprint IaC**            | Go / Terratest          | Contract and deployment tests under blueprint `tests/` |
+| **Rust**                     | `cargo test`            | `#[cfg(test)]` module covering core logic              |
+| **.NET**                     | xUnit / NUnit           | Test project covering business logic                   |
+| **JavaScript (application)** | vitest                  | Test file with 80% coverage threshold                  |
+| **JavaScript (docs)**        | Jest / TypeScript       | Docs tests and `tsc --noEmit` checks                   |
 
 ## Testing Philosophy
 
