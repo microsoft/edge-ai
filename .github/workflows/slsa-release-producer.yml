@@ -672,7 +672,7 @@ jobs:
     permissions:
       contents: read
       attestations: read
-    uses: microsoft/edge-ai/.github/workflows/check-binary-integrity.yml@5e1179973fca590d38a6cdf575cbb3866f810c84
+    uses: microsoft/edge-ai/.github/workflows/check-binary-integrity.yml@9fb19c3daaec51c8c765633a55488385493cb1b5
     with:
       tag: ${{ needs.authorize.outputs.release-tag }}
 
