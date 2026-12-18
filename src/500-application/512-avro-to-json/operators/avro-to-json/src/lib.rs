@@ -579,7 +579,7 @@ fn transform(input: DataModel) -> Result<DataModel, Error> {
                      Verify your Kafka producer is sending valid Avro data. \
                      First 10 bytes (hex): {:02X?}",
                     payload.len(),
-                    &payload.iter().take(10).copied().collect::<Vec<u8>>()
+                    payload.iter().take(10).copied().collect::<Vec<u8>>()
                 ),
             })
         }
