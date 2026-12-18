@@ -54,7 +54,7 @@ The WIT composition pattern introduces a **component boundary** between the two 
 - **World directives matter** — The same WIT package defines two worlds: `custom-provider` (with `export custom;`) and `custom-impl` (with `import custom;`). The world selection determines whether `wit_bindgen` generates trait implementations or function call stubs.
 - **Manual type bridging** — The map operator manually converts between AIO SDK types (`DataModel`, `Message`, `BufferOrBytes`) and the simpler WIT-defined types. This bridging code is sensitive to AIO SDK version changes.
 - **Multi-step build** — The composed module requires: compile both crates → `wasm-tools metadata add` → `wasm-tools compose`. The `build-wasm.sh` script automates this sequence.
-- **Version pinning** — Both modules pin `wasm_graph_sdk = "=1.1.3"` and `wit-bindgen = "0.22"`. Any version drift between modules can cause ABI mismatches detectable only at composition time or runtime.
+- **Version pinning** — Both modules pin `azure_iot_operations_wasm_graph = "=1.6.7"` and `wit-bindgen = "0.41"`. Any version drift between modules can cause ABI mismatches detectable only at composition time or runtime.
 
 ### Operators
 
@@ -164,7 +164,7 @@ cargo binstall wasm-tools
 ## Prerequisites
 
 - [Full Multi-Node Cluster](../../../blueprints/full-multi-node-cluster/) blueprint deployed with dataflow graph configuration (see [dataflow-graphs.tfvars.example](../../../blueprints/full-multi-node-cluster/terraform/dataflow-graphs.tfvars.example))
-- [Rust toolchain](https://rustup.rs/) with `wasm32-wasip2` target
+- [Rust toolchain](https://rustup.rs/) 1.88 or later with `wasm32-wasip2` target
 - [`wasm-tools` CLI](https://github.com/bytecodealliance/wasm-tools) for module composition
 
 ## Deployment
@@ -271,7 +271,7 @@ To release a new version of the operators:
 ```text
 511-rust-embedded-wasm-provider/
 ├── .cargo/
-│   └── config.toml           # WASM target and aio-sdks registry
+│   └── config.toml           # WASM target
 ├── operators/                 # WASM operator implementations
 │   ├── map/                   # Map transformation with WIT (composed consumer)
 │   └── custom-provider/       # WIT export provider (composed provider)
@@ -294,15 +294,9 @@ The blueprint configures the AIO registry endpoint, and the dataflow graph refer
 
 ## Development
 
-### Cargo Registry Authentication
-
-The operators depend on `wasm_graph_sdk` from the `aio-sdks` private registry. Set your PAT:
-
-```bash
-export CARGO_REGISTRIES_AIO_SDKS_TOKEN="your-pat-token"
-```
-
 ### Local Build
+
+Both operators use the [WASM graph crate](https://docs.rs/azure_iot_operations_wasm_graph) and `wit-bindgen` from crates.io. You don't need a private Cargo registry or a token.
 
 ```bash
 cd operators/map

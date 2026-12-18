@@ -8,8 +8,8 @@ wit_bindgen::generate!({
     world: "custom-provider",
 });
 
+use azure_iot_operations_wasm_graph::logger::{self, Level};
 use exports::map::custom::custom::{DataModel, Error, Guest, ModuleConfiguration};
-use wasm_graph_sdk::logger::{self, Level};
 
 struct CustomProvider;
 

@@ -12,9 +12,9 @@
 
 use std::sync::OnceLock;
 
-use wasm_graph_sdk::logger::{self, Level};
-use wasm_graph_sdk::macros::map_operator;
-use wasm_graph_sdk::state_store;
+use azure_iot_operations_wasm_graph::logger::{self, Level};
+use azure_iot_operations_wasm_graph::macros::map_operator;
+use azure_iot_operations_wasm_graph::state_store;
 
 const MODULE_NAME: &str = "msg-to-dss-key";
 

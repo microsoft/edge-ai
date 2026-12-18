@@ -153,7 +153,7 @@ Provide SDK integration patterns from `.github/instructions/wasm-sdk-reference.i
 
 1. Data Model Extraction Patterns: extracting payloads from `DataModel` variants
 2. Configuration Access Patterns: using `OnceLock` for static configuration
-3. Logging and Metrics: using `wasm_graph_sdk::logger` and `wasm_graph_sdk::metrics`
+3. Logging and Metrics: using `azure_iot_operations_wasm_graph::logger` and `azure_iot_operations_wasm_graph::metrics`
 4. Error Handling: parsing with error mapping, validation with meaningful messages
 
 References:
@@ -186,7 +186,7 @@ Actions:
 
 4. Verify Build Integration:
    - Confirm `scripts/build-wasm.sh` detects the new operator
-   - Check `.cargo/config.toml` registry configuration exists
+   - Check `.cargo/config.toml` sets the `wasm32-wasip2` target
 
 5. Identify the protected release workflow handoff:
    - Confirm the operator and graph are represented in the SLSA artifact inventory
@@ -248,9 +248,9 @@ use registry credentials.
 Validate the operator is ready to build. Do not proceed until all checks pass.
 
 1. Verify operator directory exists at `operators/{operator-name}/`
-2. Check `Cargo.toml` exists with `wasm_graph_sdk` version `=1.1.3`
+2. Check `Cargo.toml` includes `azure_iot_operations_wasm_graph = "=1.6.7"` and `wit-bindgen = "0.41"` from crates.io
 3. Check `src/lib.rs` exists
-4. Verify `.cargo/config.toml` has `aio-sdks` registry configured
+4. Verify `.cargo/config.toml` sets the `wasm32-wasip2` target
 5. Check `resources/graphs/graph-*-{operator-name}.yaml` exists and validates against schema
 6. For ONNX operators, verify model file exists under `src/fixture/models/` and is < 50 MB
 

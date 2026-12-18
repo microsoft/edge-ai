@@ -160,12 +160,9 @@ Append the new entry to the existing `rust-analyzer.linkedProjects` array. Do no
 
 ### Build Requirements
 
-Cargo configuration (`.cargo/config.toml`):
+Use Rust 1.88 or later. Configure the WASM target in `.cargo/config.toml`:
 
 ```toml
-[registries]
-aio-sdks = { index = "sparse+https://pkgs.dev.azure.com/azure-iot-sdks/iot-operations/_packaging/preview/Cargo/index/" }
-
 [build]
 target = "wasm32-wasip2"
 ```
@@ -317,10 +314,10 @@ ONNX-specific:
 
 ### Cargo.toml Dependencies
 
-Required exact versions:
+Declare both dependencies directly from crates.io:
 
-* `wasm_graph_sdk = { version = "=1.1.3", registry = "aio-sdks" }`
-* `wit-bindgen = "0.22"`
+* `azure_iot_operations_wasm_graph = "=1.6.7"`
+* `wit-bindgen = "0.41"`
 
 Required dependencies:
 
@@ -337,7 +334,7 @@ Automatic discovery requirements:
 * `Cargo.toml` exists at `operators/{name}/Cargo.toml`
 * `src/lib.rs` exists at `operators/{name}/src/lib.rs`
 
-Registry configuration: `.cargo/config.toml` has `aio-sdks` registry configured
+Target configuration: `.cargo/config.toml` sets `wasm32-wasip2`; no private registry is needed.
 
 ### ONNX-Specific Validations
 

@@ -43,7 +43,7 @@ When both operators share the same `keyPath` and `keyPrefix`, the read pipeline 
 
 ## Architecture
 
-Each operator implements a single `#[map_operator]` using the [Azure IoT Operations WASM SDK](https://learn.microsoft.com/azure/iot-operations/develop-edge-apps/howto-develop-wasm-modules?tabs=rust). Both follow a two-phase lifecycle.
+Each operator implements a single `#[map_operator]` using the [Azure IoT Operations WASM graph crate](https://docs.rs/azure_iot_operations_wasm_graph). Both follow a two-phase lifecycle.
 
 The init phase reads and validates parameters from `ModuleConfiguration.properties`, returning `false` to halt the dataflow when validation fails for fast-fail at deployment time, and stores configuration in a `OnceLock` for write-once, read-many access. The process phase runs once per incoming message.
 
@@ -62,7 +62,7 @@ Because the lookup key is derived from attacker-influenceable message content, `
 ```text
 514-wasm-msg-to-dss/
 ├── .cargo/
-│   └── config.toml                 # WASM target and AIO SDK registry
+│   └── config.toml                 # WASM target
 ├── README.md                       # This file
 ├── operators/
 │   ├── msg-to-dss-key/
@@ -86,7 +86,7 @@ Because the lookup key is derived from attacker-influenceable message content, `
 
 ## Prerequisites
 
-* [Rust toolchain](https://rustup.rs/) with `wasm32-wasip2` target
+* [Rust toolchain](https://rustup.rs/) 1.88 or later with `wasm32-wasip2` target
 
 ## Deployment
 

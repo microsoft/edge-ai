@@ -23,9 +23,9 @@ input -> [datetime] -> output
 
 ## Architecture
 
-Each operator implements a single `#[map_operator]` using the [Azure IoT Operations WASM SDK](https://learn.microsoft.com/azure/iot-operations/develop-edge-apps/howto-develop-wasm-modules?tabs=rust). A map operator returns the full message so the graph continues, and new fields are written into the JSON payload by JSON Pointer.
+Each operator implements a single `#[map_operator]` using the [Azure IoT Operations WASM graph crate](https://docs.rs/azure_iot_operations_wasm_graph). A map operator returns the full message so the graph continues, and new fields are written into the JSON payload by JSON Pointer.
 
-The SDK (`wasm_graph_sdk`) is pinned to an exact version and resolved from the Microsoft AIO SDK team preview feed declared in `.cargo/config.toml`. Because Dependabot cannot scan that private feed, review and bump this dependency manually on each SDK release; the remaining crates.io dependencies are covered by Dependabot.
+The operator pins `azure_iot_operations_wasm_graph` to an exact version from crates.io. It declares `wit-bindgen` directly because the operator macro generates bindings in this crate.
 
 The `datetime` operator is mode driven. A single `mode` configuration key selects the function (`parse`, `format`, `reformat`, `duration`, or `parts`) for each graph node. Chain multiple `datetime` nodes to derive several fields.
 
@@ -55,7 +55,7 @@ For a precise ingestion time, ensure upstream publishers set `__ts` from a trust
 ```text
 515-wasm-expressions/
 ├── .cargo/
-│   └── config.toml                 # WASM target and AIO SDK registry
+│   └── config.toml                 # WASM target
 ├── .nobuild                        # Excludes component from Docker build pipeline
 ├── README.md                       # This file
 ├── operators/
@@ -73,7 +73,7 @@ For a precise ingestion time, ensure upstream publishers set `__ts` from a trust
 
 ## Prerequisites
 
-* [Rust toolchain](https://rustup.rs/) with the `wasm32-wasip2` target
+* [Rust toolchain](https://rustup.rs/) 1.88 or later with the `wasm32-wasip2` target
 
 ## Deployment
 

@@ -10,10 +10,10 @@
 //! This operator is designed to be generic and reusable across different Avro schemas.
 
 use apache_avro::{from_avro_datum, types::Value as AvroValue, Schema};
+use azure_iot_operations_wasm_graph::logger::{self, Level};
+use azure_iot_operations_wasm_graph::macros::map_operator;
 use serde_json::{json, Value as JsonValue};
 use std::sync::OnceLock;
-use wasm_graph_sdk::logger::{self, Level};
-use wasm_graph_sdk::macros::map_operator;
 
 static AVRO_SCHEMA: OnceLock<Option<Schema>> = OnceLock::new();
 
@@ -579,7 +579,7 @@ fn transform(input: DataModel) -> Result<DataModel, Error> {
                      Verify your Kafka producer is sending valid Avro data. \
                      First 10 bytes (hex): {:02X?}",
                     payload.len(),
-                    &payload.iter().take(10).copied().collect::<Vec<u8>>()
+                    payload.iter().take(10).copied().collect::<Vec<u8>>()
                 ),
             })
         }
