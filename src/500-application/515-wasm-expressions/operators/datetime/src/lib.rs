@@ -56,10 +56,10 @@
 
 use std::sync::OnceLock;
 
+use azure_iot_operations_wasm_graph::logger::{self, Level};
+use azure_iot_operations_wasm_graph::macros::map_operator;
 use chrono::{DateTime, Datelike, NaiveDateTime, Timelike, Utc};
 use serde_json::{Map, Value};
-use wasm_graph_sdk::logger::{self, Level};
-use wasm_graph_sdk::macros::map_operator;
 
 const MODULE_NAME: &str = "datetime";
 

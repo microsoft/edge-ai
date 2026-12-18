@@ -154,8 +154,7 @@ model returns.
 
 ## Prerequisites
 
-* [Rust toolchain](https://rustup.rs/) with the `wasm32-wasip2` target
-* Access to the `aio-sdks` Cargo registry configured in `.cargo/config.toml`
+* [Rust toolchain](https://rustup.rs/) 1.88 or later with the `wasm32-wasip2` target
 * `envsubst` (GNU gettext) for rendering graph definitions
 * Optional: [`cargo-audit`](https://github.com/rustsec/rustsec/tree/main/cargo-audit) for the dependency audit in the build script
 

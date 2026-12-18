@@ -243,9 +243,21 @@ This naming convention is used by the protected build pipeline to tag the
 staging image, attach digest-bound provenance, verify it, and promote it to the
 configured final registry.
 
+### Rust WASM operators
+
+Use Rust 1.88 or later with the `wasm32-wasip2` target. The operators use the [WASM graph crate](https://docs.rs/azure_iot_operations_wasm_graph) from crates.io. The operator macros generate bindings in your crate, so include `wit-bindgen` directly:
+
+```toml
+[dependencies]
+azure_iot_operations_wasm_graph = "=1.6.7"
+wit-bindgen = "0.41"
+```
+
+Keep the operator's `Cargo.lock` and WASM target configuration. Building the operators doesn't require a private registry or a Cargo token.
+
 ### Rust Enterprise Package Feeds
 
-Applications using Rust reference packages may need a private artifact feed in enterprise environments. This repository uses Cargo's named registry feature to access packages from enterprise feeds.
+If your application also uses private packages, you can configure a named registry for those dependencies. This setup isn't required for Azure IoT Operations Rust SDK crates.
 
 #### How Cargo Named Registries Work
 
@@ -255,24 +267,24 @@ Cargo supports multiple package registries beyond the default crates.io. The bui
 
 ```toml
 [registries]
-aio-sdks = { index = "sparse+https://pkgs.dev.azure.com/azure-iot-sdks/iot-operations/_packaging/preview/Cargo/index/" }
+company = { index = "sparse+https://pkgs.dev.azure.com/<organization>/<project>/_packaging/<feed>/Cargo/index/" }
 ```
 
-This configuration defines a named registry called `aio-sdks` that points to an Azure DevOps Artifacts feed containing Azure IoT Operations packages.
+Replace the placeholders with the organization, project and feed for your private packages.
 
 **Application Dependencies** (application `Cargo.toml`):
 
 ```toml
 [dependencies]
-azure_iot_operations_mqtt = { version = "0.9.0", registry = "aio-sdks" }
+your_private_package = { version = "0.1.0", registry = "company" }
 ```
 
-Applications explicitly specify `registry = "aio-sdks"` for packages from the private feed. This tells Cargo to fetch these packages from the Azure DevOps registry instead of crates.io.
+Specify `registry = "company"` only for packages that come from your private feed instead of crates.io.
 
 **Authentication:**
 
-- **Local Development**: Developers must authenticate to Azure DevOps using `cargo login --registry aio-sdks` with a Personal Access Token (PAT)
-- **Azure Pipelines**: Build pipeline automatically authenticates using managed service credentials configured in the pipeline
+- **Local Development**: Authenticate to your private feed using `cargo login --registry company`.
+- **Azure Pipelines**: Configure the pipeline's managed service credentials for your feed.
 
 #### Why This Approach is Used
 
@@ -348,19 +360,19 @@ When adding applications that reference new private packages from a registry:
 
    ```toml
    [dependencies]
-   your_private_package = { version = "0.1.0", registry = "aio-sdks" }
+   your_private_package = { version = "0.1.0", registry = "company" }
    ```
 
 2. **Authenticate locally** (one-time setup):
 
    ```bash
-   cargo login --registry aio-sdks
+   cargo login --registry company
    # Enter your Azure DevOps Personal Access Token when prompted
    ```
 
 3. **Build and test** - Cargo automatically fetches from the correct registry
 
-**Note:** All packages must explicitly specify `registry = "aio-sdks"` to use the private feed. Standard dependencies without a registry specification will continue to use crates.io.
+**Note:** All packages must explicitly specify `registry = "company"` to use this example private feed. Standard dependencies without a registry specification will continue to use crates.io.
 
 ## Supply Chain Security for Production Deployments
 
