@@ -407,7 +407,7 @@ jobs:
       attestations: write
       artifact-metadata: write
       packages: write
-    uses: microsoft/edge-ai/.github/workflows/slsa-application-provenance-signer.yml@5e1179973fca590d38a6cdf575cbb3866f810c84
+    uses: microsoft/edge-ai/.github/workflows/slsa-application-provenance-signer.yml@3b949858bc31c10bf4590c3dd6a0deedd8e51197
     with:
       source-ref: ${{ needs.authorize.outputs.source-sha }}
       release-tag: ${{ needs.authorize.outputs.release-tag }}
