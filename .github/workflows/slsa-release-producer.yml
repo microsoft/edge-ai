@@ -27,7 +27,7 @@ jobs:
       version: ${{ steps.identity.outputs.version }}
       registry: ${{ steps.identity.outputs.registry }}
     steps:
-      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: app-token
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
@@ -41,7 +41,7 @@ jobs:
           fetch-tags: true
           persist-credentials: false
 
-      - uses: chainguard-dev/actions/setup-gitsign@66cc166db82dbe7322a81f751e1208ec9ce7d96b # v1.8.5
+      - uses: chainguard-dev/actions/setup-gitsign@6c11b2df20bd863e112f1e122e2b2e07248e8464 # v1.8.6
 
       - name: Validate pinned producer contract
         shell: bash
@@ -544,7 +544,7 @@ jobs:
     env:
       RELEASE_TAG: ${{ needs.authorize.outputs.release-tag }}
     steps:
-      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: app-token
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
@@ -769,7 +769,7 @@ jobs:
             -PredicateType 'https://spdx.dev/Document/v2.3' \
             -ProducerWorkflow .github/workflows/slsa-release-producer.yml
 
-      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: app-token
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
