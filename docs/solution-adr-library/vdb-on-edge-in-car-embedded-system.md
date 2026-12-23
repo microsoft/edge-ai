@@ -3,7 +3,7 @@ title: Vector DBs Comparison for offline RAG Search Running on In-car Embedded S
 description: Architecture Decision Record comparing vector database solutions (ChromaDB, Qdrant, FAISS) for offline Retrieval-Augmented Generation (RAG) search in automotive embedded systems. Evaluates resource consumption, performance, compatibility, offline capabilities, and deployment considerations for Qualcomm Android Automotive OS (AAOS) environments with technical documentation search use cases.
 author: Edge AI Team
 ms.date: 2025-06-06
-ms.topic: architecture-decision-record
+ms.topic: architecture
 estimated_reading_time: 11
 keywords:
   - vector-database
@@ -45,8 +45,8 @@ A proof of concept (PoC) has been developed using ChromaDB for this use case. Ho
 A decision needs be made to select the most suitable vector database for continued development.
 
 The architectures below illustrates the role of a vector DB is playing in the RAG on Edge application:
-![rag-on-edge-indexing-architecture](./media/rag-on-edge-in-car-indexing.jpg)
-![rag-on-edge-searching-architecture](./media/rag-on-edge-in-car-search.jpg)
+![Indexing architecture diagram: a user uploads car manual documents through the UI, and the vector DB service chunks, embeds, and stores them as vectors in Chroma](./media/rag-on-edge-in-car-indexing.jpg)
+![Search architecture diagram: a user query is vectorized and searched in Chroma, and the results go to a Phi small language model whose RAG response returns to the UI](./media/rag-on-edge-in-car-search.jpg)
 
 ## Decision
 
@@ -123,7 +123,7 @@ In RAM-based search, vector DB loads all vectors into RAM, which enables a fast 
 
 Chroma DB could be slower than FAISS for large datasets due to its indexing mechanism. However in our experiment on Ubuntu ARM64 8-core CPU edge environment, indexing with 40 HTML files, 32MB data in total, ChromaDB's searching speed is acceptable for the required use case. However further latency test with a larger dataset is needed.
 
-![chromadb-latency-test](./media/chromadb-search-latency.jpg)
+![Line chart of ChromaDB search time across 32 queries on an Ubuntu ARM64 8-core CPU, mostly 0.025 to 0.03 seconds with a peak near 0.041 seconds](./media/chromadb-search-latency.jpg)
 
 ## Consequences
 

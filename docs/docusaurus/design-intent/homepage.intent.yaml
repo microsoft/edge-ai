@@ -1,0 +1,31 @@
+schemaVersion: "1.1"
+surfaceId: homepage
+title: Edge AI documentation home
+owner: Edge AI documentation maintainers
+status: accepted
+decidedOn: "2026-12-09"
+decidedBy:
+  - Edge AI accessibility port owner
+version: 1
+tooling: Docusaurus visual-parity review against microsoft/hve-core at 9440af5
+intents:
+  - id: INT-001
+    conveys: The home page identifies Edge AI and exposes a short path for each primary audience.
+    rationale: The home composition mirrors HVE Core while keeping Edge AI's name, identity, content, and three audience paths.
+    audience:
+      - Edge AI users
+      - Blueprint developers
+      - Feature developers
+    evidence: observed
+    binding:
+      state: desktop
+    expectations:
+      - id: EXP-001
+        method: axe-auto
+        assert: probe-axe
+        detail: The hero and audience cards expose valid landmarks, names, roles, and values.
+        criteria:
+          - wcag-22:1.3.1
+          - wcag-22:4.1.2
+        role: informs
+        blocking: false

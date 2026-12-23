@@ -173,9 +173,9 @@ Common issues and their solutions:
 
 ## Related Templates
 
-- Variable Compliance Terraform Template: [YAML](/.azdo/templates/variable-compliance-terraform-template.yml) | [Documentation](./variable-compliance-terraform-template.md) - Similar functionality but for Terraform files
-- Matrix Folder Check Template: [YAML](/.azdo/templates/matrix-folder-check-template.yml) | [Documentation](./matrix-folder-check-template.md) - Detects changes in repository structure
-- Docs Check Template: [YAML](/.azdo/templates/docs-check-terraform-template.yml) | [Documentation](./docs-check-terraform-template.md) - Validates documentation quality
+- Variable Compliance Terraform Template: [YAML](https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/variable-compliance-terraform-template.yml) | [Documentation](./variable-compliance-terraform-template.md) - Similar functionality but for Terraform files
+- Matrix Folder Check Template: [YAML](https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/matrix-folder-check-template.yml) | [Documentation](./matrix-folder-check-template.md) - Detects changes in repository structure
+- Docs Check Template: [YAML](https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/docs-check-terraform-template.yml) | [Documentation](./docs-check-terraform-template.md) - Validates documentation quality
 
 ## Learn More
 
@@ -183,7 +183,7 @@ Common issues and their solutions:
 - [Bicep Best Practices](https://learn.microsoft.com/azure/azure-resource-manager/bicep/best-practices)
 - [Azure DevOps Pipeline Templates](https://learn.microsoft.com/azure/devops/pipelines/process/templates)
 - [Reusable Infrastructure as Code](https://learn.microsoft.com/azure/architecture/framework/devops/automation-infrastructure)
-- [Repository Structure Guide](/README.md)
+- [Repository Structure Guide](../../../README.md)
 
 ---
 

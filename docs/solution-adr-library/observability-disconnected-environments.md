@@ -3,7 +3,7 @@ title: Observability solution options in fully disconnected Kubernetes clusters
 description: Architecture Decision Record evaluating observability solutions for monitoring, logging, and tracing in air-gapped Kubernetes environments with no external connectivity. Compares OpenTelemetry Collector, Prometheus, Grafana stack, Jaeger, Zipkin, and ELK stack for defense customers requiring fully disconnected edge deployments while supporting both connected and disconnected scenarios.
 author: Edge AI Team
 ms.date: 2025-06-06
-ms.topic: architecture-decision-record
+ms.topic: architecture
 estimated_reading_time: 11
 keywords:
   - observability
@@ -58,7 +58,7 @@ In considering the above requirements, we should consider the personas who would
 OpenTelemetry Collector has been chosen in both connected and disconnected scenarios. This will enable sending data to Azure Monitor when connected or to the disconnected stack when disconnected thus enabling the code to be destination agnostic and all changes to be done via the OpenTelemetry configuration file.
 The disconnected stack will be configured as per the diagram below:
 
-![Disconnected Observability Stack](./media/disconnected-observability-stack.png)
+![Architecture diagram of a disconnected device: Kafka and Kubernetes microservices send telemetry to the OpenTelemetry Collector, which exports to Loki, Tempo, and Prometheus for Grafana, and to Azure Monitor when connected](./media/disconnected-observability-stack.png)
 
 The OpenTelemetry Collector will send metrics to Prometheus for storage and processing. This will then be surfaced by Grafana. Traces will be sent to Grafana Tempo as this is tightly integrated with Grafana. Logs will be sent to Grafana Loki as this is also tightly integrated with Grafana. Grafana can then be used as the single dashboard through which to view all of, metrics, traces, and logs.
 

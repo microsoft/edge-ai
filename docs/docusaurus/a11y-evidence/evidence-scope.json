@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "1.0.0",
+  "profileId": "edge-ai-docs-desktop-pr",
+  "cadenceClass": "pull-request",
+  "manualEvidencePolicy": "defer",
+  "selectors": {
+    "assetIds": ["edge-ai-docs"],
+    "journeyIds": ["home-desktop", "documentation-desktop", "search-desktop", "search-results-desktop", "accessibility-desktop", "table-chart-desktop"],
+    "states": ["desktop"],
+    "methods": ["axe-auto", "runtime-automation"],
+    "probes": ["probe-axe", "probe-structure-crawl", "probe-keyboard-traversal", "probe-focus-visible", "probe-contrast", "probe-aria-tree", "probe-target-size", "probe-reflow-resize", "visual-review"],
+    "fixtureIds": ["edge-ai-production-build"]
+  }
+}

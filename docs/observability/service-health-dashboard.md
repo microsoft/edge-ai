@@ -188,11 +188,11 @@ To set up the `Service Health Dashboard`, you need to manually import the dashbo
 
 1. Click the import button on the right-hand side.
 
-   ![import button](./assets/import-button.png)
+   ![Grafana Dashboards page with the New menu expanded and an arrow pointing to Import](./assets/import-button.png)
 
 2. Click import JSON.
 
-   ![import json](./assets/import-json.png)
+   ![Grafana Import dashboard page with an arrow pointing to the Upload dashboard JSON file area](./assets/import-json.png)
 
 3. Choose the `service-health-dashboard.json` file from the `docs/observability` directory.
 

@@ -3,7 +3,7 @@ title: Video and Image Capture from Edge-Attached Cameras
 description: Architecture Decision Record for implementing secure video streaming and image capture from edge-attached IP cameras using Azure IoT Operations Media Connector. Covers live RTSP streaming, snapshot/clip storage workflows, MQTT integration, Azure Container Storage enabled by Azure Arc (ACSA), and media synchronization with Azure Blob Storage for anomaly detection scenarios.
 author: Alain Uyidi
 ms.date: 2025-11-12
-ms.topic: architecture-decision-record
+ms.topic: architecture
 estimated_reading_time: 10
 keywords:
   - video-streaming
@@ -50,7 +50,7 @@ This solution focuses on enabling the following:
 
 This scenario covers use cases when an anomaly has been detected and Operations Team (OT) team member wants to stream live video to see details.
 
-![scenario-1-diagram](./media/media-scenario1.drawio.png)
+![Scenario 1 diagram: an operations team MQTT command starts the AIO media connector streaming camera video over RTSP to a cloud media server viewed in a web UI](./media/media-scenario1.drawio.png)
 
 Data flow:
 
@@ -70,7 +70,7 @@ This scenario covers use case when an anomaly is detected and subsequently confi
 
 ### 2.1 Trigger to start saving snapshots and clips to the Edge
 
-![scenario-2-1-diagram](./media/media-scenario-2-1.drawio.png)
+![Scenario 2.1 diagram: a scheduled script sends an MQTT command so the AIO media connector saves camera clips and snapshots to an unbacked ACSA volume](./media/media-scenario-2-1.drawio.png)
 
 Data flow:
 
@@ -86,7 +86,7 @@ Data flow:
 
 ### 2.2 Move files from unbacked to backed ACSA for confirmed events
 
-![scenario-2-2-diagram](./media//media-scenario-2-2.drawio.png)
+![Scenario 2.2 diagram: on an alert topic, the media sync service copies clips and snapshots from unbacked to cloud-backed ACSA, which syncs to Azure Blob Storage](./media//media-scenario-2-2.drawio.png)
 
 Data flow:
 
@@ -102,7 +102,7 @@ Data flow:
 
 ### 2.3 Retrieve clips and snapshots for a specified start time and duration
 
-![scenario-2-3-diagram](./media/media-scenario-2-3.drawio.png)
+![Scenario 2.3 diagram: an operations team MQTT command with a start time and duration makes the media sync service copy matching clips to cloud-backed ACSA and Azure Blob Storage](./media/media-scenario-2-3.drawio.png)
 
 Data flow:
 

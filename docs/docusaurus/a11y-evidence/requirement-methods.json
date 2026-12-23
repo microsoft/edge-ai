@@ -1,0 +1,131 @@
+{
+  "schemaVersion": "1.0.0",
+  "requirements": [
+    {
+      "requirementId": "req-structure",
+      "criterionId": "1.3.1",
+      "framework": "wcag-22",
+      "journeyIds": ["home-desktop", "documentation-desktop", "search-desktop", "search-results-desktop", "accessibility-desktop", "table-chart-desktop"],
+      "freshnessRule": "Invalidate when site chrome, headings, tables, or diagrams change",
+      "methods": [
+        {
+          "method": "axe-auto",
+          "probe": "probe-axe",
+          "disposition": "decides",
+          "proposition": "Axe reports no structural violation"
+        },
+        {
+          "method": "runtime-automation",
+          "probe": "probe-structure-crawl",
+          "disposition": "decides",
+          "proposition": "The rendered heading and landmark structure is sound"
+        }
+      ]
+    },
+    {
+      "requirementId": "req-keyboard",
+      "criterionId": "2.1.1",
+      "framework": "wcag-22",
+      "journeyIds": ["home-desktop", "documentation-desktop", "search-desktop", "search-results-desktop", "table-chart-desktop"],
+      "freshnessRule": "Invalidate when interaction, focus, or navigation code changes",
+      "methods": [
+        {
+          "method": "runtime-automation",
+          "probe": "probe-keyboard-traversal",
+          "disposition": "decides",
+          "proposition": "Keyboard operation does not encounter a genuine focus trap"
+        }
+      ]
+    },
+    {
+      "requirementId": "req-focus-visible",
+      "criterionId": "2.4.7",
+      "framework": "wcag-22",
+      "journeyIds": ["home-desktop", "documentation-desktop", "search-desktop", "search-results-desktop", "accessibility-desktop", "table-chart-desktop"],
+      "freshnessRule": "Invalidate when focus styles or interactive chrome changes",
+      "methods": [
+        {
+          "method": "runtime-automation",
+          "probe": "probe-focus-visible",
+          "disposition": "decides",
+          "proposition": "The sampled focused control has a visible focus indicator"
+        }
+      ]
+    },
+    {
+      "requirementId": "req-contrast",
+      "criterionId": "1.4.3",
+      "framework": "wcag-22",
+      "journeyIds": ["home-desktop", "documentation-desktop", "search-desktop", "search-results-desktop", "accessibility-desktop", "table-chart-desktop"],
+      "freshnessRule": "Invalidate when palette, CSS, or content color changes",
+      "methods": [
+        {
+          "method": "runtime-automation",
+          "probe": "probe-contrast",
+          "disposition": "decides",
+          "proposition": "Automated contrast measurement finds no settled text violation"
+        }
+      ]
+    },
+    {
+      "requirementId": "req-name-role-value",
+      "criterionId": "4.1.2",
+      "framework": "wcag-22",
+      "journeyIds": ["home-desktop", "documentation-desktop", "search-desktop", "search-results-desktop", "accessibility-desktop", "table-chart-desktop"],
+      "freshnessRule": "Invalidate when controls, tables, diagrams, or search semantics change",
+      "methods": [
+        {
+          "method": "runtime-automation",
+          "probe": "probe-aria-tree",
+          "disposition": "decides",
+          "proposition": "Rendered controls, tables, and graphics expose usable names and roles"
+        }
+      ]
+    },
+    {
+      "requirementId": "req-target-size",
+      "criterionId": "2.5.8",
+      "framework": "wcag-22",
+      "journeyIds": ["home-desktop", "documentation-desktop", "search-desktop", "search-results-desktop", "accessibility-desktop", "table-chart-desktop"],
+      "freshnessRule": "Invalidate when layout or interactive target sizing changes",
+      "methods": [
+        {
+          "method": "runtime-automation",
+          "probe": "probe-target-size",
+          "disposition": "decides",
+          "proposition": "Interactive targets meet the 24 by 24 pixel or spacing-circle rule"
+        }
+      ]
+    },
+    {
+      "requirementId": "req-reflow",
+      "criterionId": "1.4.10",
+      "framework": "wcag-22",
+      "journeyIds": ["home-desktop", "documentation-desktop", "search-desktop", "search-results-desktop", "accessibility-desktop", "table-chart-desktop"],
+      "freshnessRule": "Invalidate when responsive layout changes",
+      "methods": [
+        {
+          "method": "runtime-automation",
+          "probe": "probe-reflow-resize",
+          "disposition": "decides",
+          "proposition": "The representative desktop journey has no measured page overflow"
+        }
+      ]
+    },
+    {
+      "requirementId": "req-visual-review",
+      "criterionId": "1.4.10",
+      "framework": "wcag-22",
+      "journeyIds": ["home-desktop"],
+      "freshnessRule": "Invalidate when layout, palette, typography, or home-page content changes",
+      "methods": [
+        {
+          "method": "runtime-automation",
+          "probe": "visual-review",
+          "disposition": "informs",
+          "proposition": "Real screenshots and deterministic geometry capture candidate visual defects"
+        }
+      ]
+    }
+  ]
+}

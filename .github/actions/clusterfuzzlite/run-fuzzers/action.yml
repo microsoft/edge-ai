@@ -1,0 +1,76 @@
+# Derived from google/clusterfuzzlite at
+# 884713a6c30a92e5e8544c39945cd7cb630abcd1 under Apache-2.0.
+# Modified to pin the ClusterFuzzLite container image by digest.
+---
+name: Run ClusterFuzzLite fuzzers
+description: Runs fuzz target binaries with the Edge AI-pinned ClusterFuzzLite image.
+inputs:
+  language:
+    description: Programming language project is written in.
+    required: false
+    default: c++
+  fuzz-seconds:
+    description: Total fuzzing time in seconds.
+    required: true
+    default: '600'
+  dry-run:
+    description: If set, run the action without reporting a failure.
+    required: false
+    default: 'false'
+  sanitizer:
+    description: Sanitizer to run the fuzzers with.
+    required: false
+    default: address
+  mode:
+    description: Fuzzing mode.
+    required: false
+    default: code-change
+  github-token:
+    description: GitHub token used for GitHub API access.
+    required: true
+  storage-repo:
+    description: Git repository used to store fuzzing artifacts.
+    required: false
+  storage-repo-branch:
+    description: Branch used to store fuzzing artifacts.
+    required: false
+    default: main
+  storage-repo-branch-coverage:
+    description: Branch used to store coverage artifacts.
+    required: false
+    default: gh-pages
+  report-unreproducible-crashes:
+    description: Whether to report unreproducible crashes.
+    required: false
+    default: 'false'
+  minimize-crashes:
+    description: Whether to minimize reportable crashes.
+    required: false
+    default: 'false'
+  parallel-fuzzing:
+    description: Whether to use all available cores for fuzzing.
+    required: false
+    default: 'false'
+  output-sarif:
+    description: Whether to emit fuzzing results as SARIF.
+    required: false
+    default: 'false'
+runs:
+  using: docker
+  image: docker://gcr.io/oss-fuzz-base/clusterfuzzlite-run-fuzzers@sha256:206660285a8b913d41cedd3bf4061b7e633710c4ea0711d9a5169c48ec03c092
+  env:
+    FUZZ_SECONDS: ${{ inputs.fuzz-seconds }}
+    MODE: ${{ inputs.mode }}
+    LANGUAGE: ${{ inputs.language }}
+    DRY_RUN: ${{ inputs.dry-run }}
+    SANITIZER: ${{ inputs.sanitizer }}
+    GITHUB_TOKEN: ${{ inputs.github-token }}
+    LOW_DISK_SPACE: 'True'
+    GIT_STORE_REPO: ${{ inputs.storage-repo }}
+    GIT_STORE_BRANCH: ${{ inputs.storage-repo-branch }}
+    GIT_STORE_BRANCH_COVERAGE: ${{ inputs.storage-repo-branch-coverage }}
+    REPORT_UNREPRODUCIBLE_CRASHES: ${{ inputs.report-unreproducible-crashes }}
+    OUTPUT_SARIF: ${{ inputs.output-sarif }}
+    MINIMIZE_CRASHES: ${{ inputs.minimize-crashes }}
+    CFL_PLATFORM: github
+    PARALLEL_FUZZING: ${{ inputs.parallel-fuzzing }}

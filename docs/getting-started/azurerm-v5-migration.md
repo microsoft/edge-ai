@@ -48,7 +48,7 @@ cd ../..
 
 The script is idempotent and must run once for each target subscription. For
 required permissions and PowerShell usage, see
-[Register Azure Resource Providers](../../src/azure-resource-providers/README.md).
+[Register Azure Resource Providers](https://github.com/microsoft/edge-ai/blob/main/src/azure-resource-providers/README.md).
 
 ## Back up Terraform state
 

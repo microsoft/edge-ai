@@ -1,0 +1,29 @@
+schemaVersion: "1.1"
+surfaceId: search
+title: Edge AI search page
+owner: Edge AI documentation maintainers
+status: accepted
+decidedOn: "2026-12-09"
+decidedBy:
+  - Edge AI accessibility port owner
+version: 1
+intents:
+  - id: INT-001
+    conveys: Search exposes one labelled control and its result-count status inside the main landmark.
+    rationale: Keyboard and assistive-technology users need a predictable place to type and hear search state.
+    audience:
+      - Keyboard users
+      - Screen-reader users
+    evidence: observed
+    binding:
+      state: desktop
+    expectations:
+      - id: EXP-001
+        method: runtime-automation
+        assert: probe-aria-tree
+        detail: The accessibility tree exposes the search control and main landmark with names and roles.
+        criteria:
+          - wcag-22:1.3.1
+          - wcag-22:4.1.2
+        role: informs
+        blocking: false

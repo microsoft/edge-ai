@@ -187,9 +187,9 @@ Common issues and their solutions:
 
 ## Related Templates
 
-- Docs Check Template: [YAML](/.azdo/templates/docs-check-terraform-template.yml) | [Documentation](./docs-check-terraform-template.md) - Validates documentation quality
-- Matrix Folder Check Template: [YAML](/.azdo/templates/matrix-folder-check-template.yml) | [Documentation](./matrix-folder-check-template.md) - Detects changes in repository structure
-- Cluster Test Terraform Template: [YAML](/.azdo/templates/cluster-test-terraform-template.yml) | [Documentation](./cluster-test-terraform-template.md) - Tests Terraform component functionality
+- Docs Check Template: [YAML](https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/docs-check-terraform-template.yml) | [Documentation](./docs-check-terraform-template.md) - Validates documentation quality
+- Matrix Folder Check Template: [YAML](https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/matrix-folder-check-template.yml) | [Documentation](./matrix-folder-check-template.md) - Detects changes in repository structure
+- Cluster Test Terraform Template: [YAML](https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/cluster-test-terraform-template.yml) | [Documentation](./cluster-test-terraform-template.md) - Tests Terraform component functionality
 
 ## Learn More
 
@@ -197,7 +197,7 @@ Common issues and their solutions:
 - [terraform-docs Documentation](https://terraform-docs.io/)
 - [Azure DevOps Pipeline Templates](https://learn.microsoft.com/azure/devops/pipelines/process/templates)
 - [Reusable Infrastructure as Code](https://learn.microsoft.com/azure/architecture/framework/devops/automation-infrastructure)
-- [Repository Structure Guide](/README.md)
+- [Repository Structure Guide](../../../README.md)
 
 ---
 

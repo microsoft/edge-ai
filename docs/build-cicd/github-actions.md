@@ -6,20 +6,20 @@ author: Edge AI Team
 ms.date: 2025-06-06
 ms.topic: reference
 keywords:
-- github actions
-- workflows
-- ci-cd
-- automation
-- validation
-- deployment
-- continuous integration
-- infrastructure as code
-- terraform
-- bicep
-- azure integration
-- service principal
-- reusable workflows
-- templates
+  - github actions
+  - workflows
+  - ci-cd
+  - automation
+  - validation
+  - deployment
+  - continuous integration
+  - infrastructure as code
+  - terraform
+  - bicep
+  - azure integration
+  - service principal
+  - reusable workflows
+  - templates
 estimated_reading_time: 5
 ---
 
@@ -86,7 +86,7 @@ Reusable workflow components for consistent CI/CD processes:
 | `cluster-test-terraform.yml`        | Infrastructure testing against real clusters |
 | `pages-deploy.yml`                  | Documentation deployment to GitHub Pages     |
 
-> **Complete template documentation**: [Template Workflows](./templates/)
+> **Complete template documentation**: [Template Workflows](./templates/README.md)
 
 ## Configuration requirements
 

@@ -144,7 +144,7 @@ The template is configured with `continueOnError: true` for the publishing steps
 
 ## Related Templates
 
-- Terraform Test Template: [YAML](/.azdo/templates/cluster-test-terraform-template.yml) - Runs functional tests on Terraform modules after security scanning
+- Terraform Test Template: [YAML](https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/cluster-test-terraform-template.yml) - Runs functional tests on Terraform modules after security scanning
 
 ## Learn More
 
@@ -152,7 +152,7 @@ The template is configured with `continueOnError: true` for the publishing steps
 - [Azure DevOps Pipeline YAML Schema](https://learn.microsoft.com/azure/devops/pipelines/yaml-schema/)
 - [Infrastructure as Code Security Best Practices](https://learn.microsoft.com/azure/architecture/framework/security/devops-infrastructure-as-code)
 - [Terraform Security Guidelines](https://www.terraform.io/docs/cloud/guides/recommended-practices/index.html)
-- [Repository Structure Guide](/README.md)
+- [Repository Structure Guide](../../../README.md)
 
 ---
 

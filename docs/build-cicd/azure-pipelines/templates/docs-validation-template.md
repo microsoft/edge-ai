@@ -248,8 +248,8 @@ Common issues and their solutions:
 
 ## Related Templates
 
-- Wiki Update Template: [YAML](/.azdo/templates/wiki-update-template.yml) | [Documentation](./wiki-update-template.md) - Manages wiki synchronization and now includes health reporting
-- Docs Check Bicep Template: [YAML](/.azdo/templates/docs-check-bicep-template.yml) | [Documentation](./docs-check-bicep-template.md) - Specialized template for Bicep documentation validation
+- Wiki Update Template: [YAML](https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/wiki-update-template.yml) | [Documentation](./wiki-update-template.md) - Manages wiki synchronization and now includes health reporting
+- Docs Check Bicep Template: [YAML](https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/docs-check-bicep-template.yml) | [Documentation](./docs-check-bicep-template.md) - Specialized template for Bicep documentation validation
 
 ## Learn More
 

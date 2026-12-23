@@ -142,15 +142,17 @@ if ($VerboseOutput) {
     $baseArgs += '--verbose'
 }
 
-# Process files in batches to avoid command line length limits
-$batchSize = 50
+# Keep command lines below the Windows limit for long vendored paths.
+$batchSize = 20
 $totalFiles = $FilteredFiles.Count
 $processedFiles = 0
 $exitCode = 0
 
 for ($i = 0; $i -lt $totalFiles; $i += $batchSize) {
     $batch = $FilteredFiles[$i..[Math]::Min($i + $batchSize - 1, $totalFiles - 1)]
-    $batchPaths = $batch | ForEach-Object { $_.FullName }
+    $batchPaths = $batch | ForEach-Object {
+        [System.IO.Path]::GetRelativePath($RepoRoot.Path, $_.FullName)
+    }
 
     $processedFiles += $batch.Count
     Write-Host "Processing batch: $processedFiles / $totalFiles files" -ForegroundColor Gray

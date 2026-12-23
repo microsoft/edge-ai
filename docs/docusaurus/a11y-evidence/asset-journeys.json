@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "1.0.0",
+  "assets": [
+    {
+      "assetId": "edge-ai-docs",
+      "title": "Edge AI documentation site"
+    }
+  ],
+  "fixtures": [
+    {
+      "fixtureId": "edge-ai-production-build",
+      "description": "Docusaurus production build served under /edge-ai/"
+    }
+  ],
+  "journeys": [
+    {
+      "journeyId": "home-desktop",
+      "assetId": "edge-ai-docs",
+      "fixtureId": "edge-ai-production-build",
+      "surfaceId": "homepage",
+      "state": "desktop",
+      "role": "reader",
+      "requiredMethods": ["axe-auto", "runtime-automation"]
+    },
+    {
+      "journeyId": "documentation-desktop",
+      "assetId": "edge-ai-docs",
+      "fixtureId": "edge-ai-production-build",
+      "surfaceId": "documentation-page",
+      "state": "desktop",
+      "role": "reader",
+      "requiredMethods": ["axe-auto", "runtime-automation"]
+    },
+    {
+      "journeyId": "search-desktop",
+      "assetId": "edge-ai-docs",
+      "fixtureId": "edge-ai-production-build",
+      "surfaceId": "search",
+      "state": "desktop",
+      "role": "searcher",
+      "requiredMethods": ["axe-auto", "runtime-automation"]
+    },
+    {
+      "journeyId": "search-results-desktop",
+      "assetId": "edge-ai-docs",
+      "fixtureId": "edge-ai-production-build",
+      "surfaceId": "search-results",
+      "state": "desktop",
+      "role": "searcher",
+      "requiredMethods": ["axe-auto", "runtime-automation"]
+    },
+    {
+      "journeyId": "accessibility-desktop",
+      "assetId": "edge-ai-docs",
+      "fixtureId": "edge-ai-production-build",
+      "surfaceId": "accessibility-statement",
+      "state": "desktop",
+      "role": "reviewer",
+      "requiredMethods": ["axe-auto", "runtime-automation"]
+    },
+    {
+      "journeyId": "table-chart-desktop",
+      "assetId": "edge-ai-docs",
+      "fixtureId": "edge-ai-production-build",
+      "surfaceId": "table-chart-page",
+      "state": "desktop",
+      "role": "reader",
+      "requiredMethods": ["axe-auto", "runtime-automation"]
+    }
+  ]
+}

@@ -3,7 +3,7 @@ title: Operational Performance Monitoring - Capability Group Mapping
 description: Comprehensive operational performance monitoring capability mapping for real-time OEE, analytics, and optimization across implementation phases from PoC to Scale.
 author: Edge AI Team
 ms.date: 2025-06-06
-ms.topic: hub-page
+ms.topic: overview
 estimated_reading_time: 8
 keywords:
   - operational-monitoring
@@ -404,16 +404,16 @@ To implement this scenario, return to the main [Operational Performance Monitori
 ---
 
 <!-- Reference Links -->
-[edge-data-stream-processing]: /docs/project-planning/capabilities/edge-industrial-application-platform/edge-data-stream-processing
-[edge-dashboard-visualization]: /docs/project-planning/capabilities/edge-industrial-application-platform/edge-dashboard-visualization
-[opc-ua-data-ingestion]: /docs/project-planning/capabilities/protocol-translation-device-management/opc-ua-data-ingestion
-[edge-inferencing-application-framework]: /docs/project-planning/capabilities/edge-industrial-application-platform/edge-inferencing-application-framework
-[time-series-data-services]: /docs/project-planning/capabilities/cloud-data-platform/specialized-time-series-data-services
-[cloud-data-platform-services]: /docs/project-planning/capabilities/cloud-data-platform/cloud-data-platform-services
-[automated-incident-response-remediation]: /docs/project-planning/capabilities/cloud-insights-platform/automated-incident-response-remediation
-[enterprise-application-integration-hub]: /docs/project-planning/capabilities/business-enablement-integration-platform/enterprise-application-integration-hub
-[policy-governance-framework]: /docs/project-planning/capabilities/developer-experience-platform-services/policy-governance-framework
-[advanced-simulation-digital-twin-platform]: /docs/project-planning/capabilities/advanced-simulation-digital-twin-platform/README
-[mlops-toolchain]: /docs/project-planning/capabilities/cloud-ai-platform/mlops-toolchain
-[federated-learning-framework]: /docs/project-planning/capabilities/cloud-ai-platform/federated-learning-framework
+[edge-data-stream-processing]: ../../capabilities/edge-industrial-application-platform/edge-data-stream-processing.md
+[edge-dashboard-visualization]: ../../capabilities/edge-industrial-application-platform/edge-dashboard-visualization.md
+[opc-ua-data-ingestion]: ../../capabilities/protocol-translation-device-management/opc-ua-data-ingestion.md
+[edge-inferencing-application-framework]: ../../capabilities/edge-industrial-application-platform/edge-inferencing-application-framework.md
+[time-series-data-services]: ../../capabilities/cloud-data-platform/specialized-time-series-data-services.md
+[cloud-data-platform-services]: ../../capabilities/cloud-data-platform/cloud-data-platform-services.md
+[automated-incident-response-remediation]: ../../capabilities/cloud-insights-platform/automated-incident-response-remediation.md
+[enterprise-application-integration-hub]: ../../capabilities/business-enablement-integration-platform/enterprise-application-integration-hub.md
+[policy-governance-framework]: ../../capabilities/developer-experience-platform-services/policy-governance-framework.md
+[advanced-simulation-digital-twin-platform]: ../../capabilities/advanced-simulation-digital-twin-platform/README.md
+[mlops-toolchain]: ../../capabilities/cloud-ai-platform/mlops-toolchain.md
+[federated-learning-framework]: ../../capabilities/cloud-ai-platform/federated-learning-framework.md
 [operational-performance-monitoring-readme]: ./README.md

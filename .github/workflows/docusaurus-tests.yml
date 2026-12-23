@@ -20,6 +20,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+      id-token: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,23 +38,57 @@ jobs:
         working-directory: docs/docusaurus
         run: npm ci
 
+      - name: Lint accessible JSX
+        working-directory: docs/docusaurus
+        run: npm run lint:a11y
+
       - name: TypeScript typecheck
         working-directory: docs/docusaurus
         run: npm run typecheck
 
-      - name: Run tests
+      - name: Run component tests with coverage
         working-directory: docs/docusaurus
         continue-on-error: ${{ inputs.soft-fail }}
-        run: npm test
+        run: npm run test:coverage
 
       - name: Build Docusaurus
         working-directory: docs/docusaurus
         run: npm run build
 
-      - name: Upload test results
+      - name: Verify system Chrome
+        run: google-chrome --version
+
+      - name: Run Playwright accessibility suite
+        env:
+          CI: 'true'
+        working-directory: docs/docusaurus
+        continue-on-error: ${{ inputs.soft-fail }}
+        run: npm run ci:test:e2e
+
+      - name: Upload Jest coverage to Codecov
+        if: always()
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5  # v7.1.1
+        with:
+          use_oidc: true
+          files: docs/docusaurus/coverage/lcov.info
+          flags: docusaurus
+          fail_ci_if_error: true
+
+      - name: Upload Docusaurus build
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: docusaurus-test-results
+          name: docusaurus-build
           path: docs/docusaurus/build
+          retention-days: 30
+
+      - name: Upload Playwright results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docusaurus-playwright-results
+          path: |
+            docs/docusaurus/test-results
+            docs/docusaurus/playwright-report
+          if-no-files-found: warn
           retention-days: 30

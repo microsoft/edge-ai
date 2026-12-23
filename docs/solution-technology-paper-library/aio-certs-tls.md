@@ -3,7 +3,7 @@ title: Certificates and TLS in Azure IoT Operations (AIO)
 description: Comprehensive technical guide to TLS security and certificate management in Azure IoT Operations covering PKI fundamentals, certificate chains, Root CA and Intermediate CA configurations, mutual TLS (mTLS), MQTT broker security, X.509 client authentication, trust bundles, certificate renewal strategies, and Azure Key Vault integration
 author: Katrien De Graeve
 ms.date: 2025-06-06
-ms.topic: solution-article
+ms.topic: concept
 estimated_reading_time: 13
 keywords:
   - azure-iot-operations
@@ -82,7 +82,7 @@ A secure TLS channel between a client and a server is initiated with a handshake
 
 In MQTT broker, the configuration of TLS is done through `BrokerListener`. The flow will look like this:
 
-![Sequence diagram TLS flow with MQTT broker](./media/mq-tls.png)
+![Sequence diagram of TLS setup: the MQTT client starts TLS, the MQ frontend sends its certificate chain, and the client checks it against the root of trust in a ConfigMap](./media/mq-tls.png)
 
 ### Trust Bundle and Certificate Renewal
 

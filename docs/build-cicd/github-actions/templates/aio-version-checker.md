@@ -143,9 +143,9 @@ Common issues and their solutions:
 
 ## Related Workflows
 
-- Variable Compliance Terraform: [YAML](/.github/workflows/variable-compliance-terraform.yml) | [Documentation](./variable-compliance-terraform.md) - Checks Terraform variable consistency
-- Docs Check (Terraform): [YAML](/.github/workflows/docs-check-terraform.yml) | [Documentation](./docs-check-terraform.md) - Ensures documentation quality
-- Docs Check (Bicep): [YAML](/.github/workflows/docs-check-bicep.yml) | [Documentation](./docs-check-bicep.md) - Ensures documentation quality
+- Variable Compliance Terraform: [YAML](https://github.com/microsoft/edge-ai/blob/main/.github/workflows/variable-compliance-terraform.yml) | [Documentation](./variable-compliance-terraform.md) - Checks Terraform variable consistency
+- Docs Check (Terraform): [YAML](https://github.com/microsoft/edge-ai/blob/main/.github/workflows/docs-check-terraform.yml) | [Documentation](./docs-check-terraform.md) - Ensures documentation quality
+- Docs Check (Bicep): [YAML](https://github.com/microsoft/edge-ai/blob/main/.github/workflows/docs-check-bicep.yml) | [Documentation](./docs-check-bicep.md) - Ensures documentation quality
 
 ## Learn More
 
@@ -153,7 +153,7 @@ Common issues and their solutions:
 - [Terraform Documentation](https://www.terraform.io/docs)
 - [Bicep Documentation](https://learn.microsoft.com/azure/azure-resource-manager/bicep/)
 - [GitHub Actions Documentation](https://docs.github.com/en/actions)
-- [Repository Structure Guide](/README.md)
+- [Repository Structure Guide](../../../README.md)
 
 ---
 

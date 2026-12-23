@@ -1,338 +1,148 @@
 ---
-description: 'CSS architecture and implementation standards for the Edge AI documentation site - Brought to you by microsoft/edge-ai'
+description: CSS implementation standards for the Edge AI Docusaurus documentation site - Brought to you by microsoft/edge-ai
 applyTo: '**/*.css'
 ---
 
-# CSS Implementation Instructions
+# CSS Instructions
 
-## File Patterns
+## Architecture
 
-This instruction applies to:
-
-- `**/*.css`
-- `**/assets/css/**/*.css`
-- All CSS files within the Edge AI Platform documentation system
-
-## Architecture Overview
-
-The Edge AI Platform uses a sophisticated modular CSS architecture designed for maintainability, performance, and scalability. Follow these implementation requirements for all CSS development.
-
-## Core Implementation Requirements
-
-### 1. Modular Structure Compliance
-
-**ALWAYS** follow the established modular CSS architecture:
+The public documentation site is Docusaurus 3.10.2. Global site chrome and
+design tokens live in:
 
 ```text
-docs/assets/css/
-├── main.css                 # Import orchestration only
-├── theme/                   # Design system foundation
-│   ├── variables.css       # CSS custom properties
-│   └── dark-mode.css       # Dark mode variables
-├── layout/                  # Layout systems
-├── components/              # UI components
-├── features/                # Feature-specific styles
-├── plugins/                 # Third-party integrations
-└── overrides/               # Framework overrides
+docs/docusaurus/src/
+├── css/custom.css
+├── components/
+│   └── <component>/styles.module.css
+├── pages/styles.module.css
+└── theme/
+    └── <theme-component>/styles.module.css
 ```
 
-**Required Actions:**
+- Put reusable page, chrome, search, table, Mermaid, focus, and theme tokens in
+  `docs/docusaurus/src/css/custom.css`.
+- Put component-local styles in CSS Modules beside the TypeScript component.
+- Keep styles out of TypeScript, JavaScript, and MDX. Do not add `style` objects
+  or direct DOM style writes.
 
-- Place new styles in the appropriate directory based on function
-- **NEVER** embed CSS directly in JavaScript or HTML
-- **ALWAYS** use the `@import` system in `main.css` for loading order control
-- Follow the established loading order: theme → layout → components → features → plugins → overrides
+## Design tokens
 
-### 2. CSS Custom Properties (Variables)
-
-**MANDATORY** use of CSS custom properties defined in `theme/variables.css`:
+Use the tokens in `custom.css` instead of duplicating palette, spacing, or
+typography values:
 
 ```css
-/* Good: Use existing variables */
 .component {
-  color: var(--theme-color);
-  background: var(--bg-secondary);
-  border-radius: var(--border-radius);
-  transition: var(--transition-medium);
+  color: var(--ifm-font-color-base);
+  background: var(--ifm-card-background-color);
+  border-color: var(--ms-learn-card-border);
+}
+```
+
+- Add new global tokens to `:root`.
+- Add a `[data-theme='dark']` override for every color or surface token.
+- Preserve the HVE Core palette and Segoe typography unless a measured WCAG
+  2.2 AA contrast result requires a documented exception.
+- Use `var(--token, fallback)` when a third-party override may load without the
+  global stylesheet.
+
+## Dark and adaptive modes
+
+Dark mode is selected by `[data-theme='dark']`, not `body.dark`.
+
+```css
+.notice {
+  color: var(--ifm-font-color-base);
+  background: var(--ifm-card-background-color);
 }
 
-/* Bad: Hardcoded values */
+[data-theme='dark'] .notice {
+  border-color: var(--ms-learn-card-border);
+}
+```
+
+Include behavior for every applicable adaptive mode:
+
+- `[data-theme='dark']`
+- `@media (forced-colors: active)` with system colors
+- `@media (prefers-reduced-motion: reduce)`
+- 320 CSS pixel reflow
+- Browser zoom and WCAG 1.4.12 text spacing
+
+Do not use a color transition or animation as the only state cue.
+
+## Focus and interaction
+
+- Keep the dual-band `:focus-visible` treatment in `custom.css`.
+- Add no focus rule that lowers the 3:1 non-text contrast requirement.
+- Preserve keyboard access when changing CSS for hover, menus, sidebar
+  disclosures, search, tables, or image zoom.
+- Interactive targets must be at least 24 by 24 CSS pixels or satisfy the
+  WCAG 2.5.8 spacing exception.
+- Do not remove an outline unless an equal or stronger visible focus indicator
+  replaces it.
+
+## Links and semantic content
+
+- Keep persistent underlines for content and navigation links so color is not
+  the sole distinction.
+- Keep table wrappers keyboard-scrollable and named. The native `table` remains
+  the semantic table; put scrolling and focus on its wrapper.
+- Keep Mermaid SVG text and its title, description, and focus behavior intact.
+- Treat an accessibility exception as a visible content issue, not a CSS-only
+  workaround.
+
+## Specificity and overrides
+
+- Prefer a single CSS Module class or low-specificity global selector.
+- Use `:where()` when it reduces framework override specificity.
+- Add a third-party override only after checking the generated Docusaurus or
+  plugin selector.
+- Document every `!important`; it is allowed only for framework or third-party
+  conflicts, browser-defined adaptive modes, or explicit utility behavior.
+
+```css
+/* !important is required to override the selected search package's hashed class. */
+.example {
+  color: var(--example-foreground) !important;
+}
+```
+
+## Responsive behavior
+
+Start with the narrowest useful layout and progressively enhance:
+
+```css
 .component {
-  color: #0078d4;
-  background: #f8f9fa;
-  border-radius: 4px;
-  transition: 250ms ease;
-}
-```
-
-**Required Actions:**
-
-- **ALWAYS** use existing custom properties from `theme/variables.css`
-- Add new custom properties to `theme/variables.css` when introducing new design tokens
-- Include dark mode variants for all new custom properties
-- Use fallback values: `var(--property-name, fallback-value)`
-
-### 3. Specificity Management
-
-**CRITICAL** specificity control to minimize cascade conflicts:
-
-```css
-/* Good: Low specificity, use CSS classes */
-.sidebar-nav-item {
-  color: var(--sidebar-text-primary);
-}
-
-.sidebar-nav-item--active {
-  color: var(--theme-color);
-  background: var(--sidebar-nav-active-bg);
-}
-
-/* Acceptable: Moderate specificity when needed */
-.sidebar .nav-item.active {
-  color: var(--theme-color);
-}
-
-/* Bad: High specificity unnecessarily */
-#sidebar .sidebar-nav ul li.nav-item.active a {
-  color: var(--theme-color);
-}
-```
-
-**Required Actions:**
-
-- Keep specificity as low as possible while achieving the desired outcome
-- Use CSS classes over ID selectors for styling
-- Prefer structural organization over specificity hacks
-- Document any necessary high-specificity selectors with comments
-
-### 4. `!important` Usage Policy
-
-**CONTROLLED** use of `!important` with mandatory documentation:
-
-```css
-/* Good: Documented override with specific justification */
-.theme-override {
-  /* !important required to override a third-party inline style */
-  background: var(--sidebar-gradient) !important;
-}
-
-/* Acceptable: Framework integration necessity */
-.app-nav a.active {
-  /* !important needed for third-party framework override */
-  color: var(--theme-color) !important;
-}
-
-/* Bad: Unnecessary !important */
-.my-component {
-  margin: 16px !important; /* Remove - no framework conflict */
-}
-```
-
-**Required Actions:**
-
-- **ALWAYS** document every `!important` usage with a comment explaining why it's necessary
-- Use `!important` ONLY for framework overrides, third-party CSS conflicts, or utility classes
-- Prefer specificity management and cascade layers over `!important`
-- Review and eliminate unnecessary `!important` declarations during refactoring
-
-### 5. Dark Mode Implementation
-
-**MANDATORY** dark mode support for all new components:
-
-```css
-/* Good: Component with dark mode support */
-.notification {
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  border: 1px solid var(--border-color);
-}
-
-/* Variables automatically handle dark mode via theme/variables.css */
-/* body.dark class triggers alternative custom property values */
-
-/* Bad: Missing dark mode consideration */
-.notification {
-  background: #ffffff;
-  color: #000000;
-  border: 1px solid #cccccc;
-}
-```
-
-**Required Actions:**
-
-- **ALWAYS** use custom properties that include dark mode variants
-- Test all new components in both light and dark modes
-- Follow the `body.dark` class pattern for dark mode activation
-- Ensure sufficient contrast ratios in both themes
-
-### 6. Performance Optimization
-
-**REQUIRED** performance considerations for CSS architecture:
-
-```css
-/* Good: Efficient selectors and imports */
-@import './theme/variables.css';        /* Critical path first */
-@import './layout/containers.css';      /* Layout foundation */
-@import './components/buttons.css';     /* Components as needed */
-
-.button {
-  /* Hardware acceleration for animations */
-  transform: translateZ(0);
-  will-change: transform;
-}
-
-/* Bad: Inefficient loading and selectors */
-* + * + * + .deeply-nested .complex .selector {
-  /* Avoid overly complex selectors */
-}
-```
-
-**Required Actions:**
-
-- Follow the established `@import` order in `main.css`
-- Use hardware acceleration hints for animated elements
-- Minimize deeply nested selectors (max 3-4 levels)
-- Group related properties together for better compression
-
-### 7. Responsive Design Implementation
-
-**MANDATORY** mobile-first responsive approach:
-
-```css
-/* Good: Mobile-first with progressive enhancement */
-.component {
-  /* Mobile styles (default) */
-  padding: var(--spacing-sm);
-  font-size: var(--font-size-sm);
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 @media (min-width: 768px) {
   .component {
-    /* Tablet and up */
-    padding: var(--spacing-md);
-    font-size: var(--font-size-base);
-  }
-}
-
-@media (min-width: 1024px) {
-  .component {
-    /* Desktop and up */
-    padding: var(--spacing-lg);
-    font-size: var(--font-size-lg);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 ```
 
-**Required Actions:**
+- Use relative units, intrinsic sizing, `minmax(0, 1fr)`, and `clamp()`.
+- Never rely on a fixed width that can create page-level horizontal scroll.
+- Keep text, controls, and graphics readable under 200 percent zoom and WCAG
+  1.4.12 overrides.
 
-- **ALWAYS** start with mobile styles as the base
-- Use the established breakpoints defined in CSS custom properties
-- Test across multiple device sizes and orientations
-- Ensure touch-friendly interaction targets (minimum 44px)
+## Validation
 
-## Error Prevention
+Before finishing a CSS change, run:
 
-### Common Anti-Patterns to Avoid
-
-```css
-/* AVOID: Inline styles in HTML */
-<div style="color: red; margin: 10px;">
-
-/* AVOID: Styles embedded in JavaScript */
-element.style.backgroundColor = '#ff0000';
-
-/* AVOID: Overly specific selectors */
-#main .sidebar ul.nav li.item a.link.active {
-
-/* AVOID: Magic numbers without custom properties */
-.component {
-  width: 284px; /* Why 284px? Use semantic variables */
-}
-
-/* AVOID: !important without documentation */
-.component {
-  margin: 20px !important; /* Why important? Document reason */
-}
+```bash
+npm run docs:lint
+npm run docs:typecheck
+npm run docs:test:coverage
+npm run docs:build
+npm run ci:docs:test:e2e
 ```
 
-### Required Code Quality Standards
-
-1. **Semantic Naming**: Use descriptive, component-based class names
-2. **Consistent Formatting**: Follow the established code style from existing files
-3. **Logical Grouping**: Group related properties together (box model, typography, visual effects)
-4. **Comment Documentation**: Document complex selectors, calculations, and overrides
-
-## Integration with Build System
-
-### CSS Loading Strategy
-
-**REQUIRED** adherence to the established CSS loading architecture:
-
-1. **Critical CSS**: Essential above-the-fold styles loaded first
-2. **Main CSS**: Full component system loaded via `@import` chain
-3. **Progressive Enhancement**: Feature-specific CSS loaded as needed
-
-### Validation Requirements
-
-- **CSS Validation**: All CSS must pass W3C CSS validation
-- **Performance Budget**: Monitor CSS bundle size and loading performance
-- **Cross-Browser Testing**: Verify functionality across supported browsers
-- **Accessibility Compliance**: Ensure WCAG 2.1 AA compliance for all visual elements
-
-## Documentation Requirements
-
-### File Header Comments
-
-```css
-/**
- * Component: Navigation Sidebar
- * Purpose: Primary navigation for documentation site
- * Dependencies: theme/variables.css, layout/containers.css
- * Dark Mode: Full support via CSS custom properties
- * Performance: Critical path - loaded in main.css foundation
- */
-```
-
-### Complex Selector Documentation
-
-```css
-/* Override a framework's deeply nested navigation structure */
-/* Specificity required to compete with framework defaults */
-.sidebar-nav li.active > a,
-.sidebar ul li.active a {
-  color: var(--theme-color) !important; /* Framework override necessity */
-  background: rgba(0, 120, 212, 0.08) !important;
-}
-```
-
-## Testing and Validation
-
-### Required Testing Checklist
-
-- [ ] Component renders correctly in light and dark modes
-- [ ] Responsive behavior verified across breakpoints
-- [ ] CSS validates without errors
-- [ ] No specificity conflicts with existing components
-- [ ] Performance impact assessed and documented
-- [ ] Cross-browser compatibility verified
-- [ ] Accessibility features maintained or enhanced
-
-### Performance Monitoring
-
-Monitor and optimize:
-
-- CSS bundle size and loading performance
-- Specificity conflicts and cascade efficiency
-- Custom property usage vs. hardcoded values
-- `!important` declaration frequency and justification
-
-## Version Control and Maintenance
-
-### Change Management
-
-- Document architectural decisions in CSS file comments
-- Update `docs/assets/css/README.md` when adding new patterns or components
-- Maintain backward compatibility unless explicitly migrating legacy code
-- Follow semantic versioning principles for significant architectural changes
-
-This implementation ensures maintainable, performant, and scalable CSS development while preserving the sophisticated architecture already established in the Edge AI Platform documentation system.
+Inspect the relevant browser journeys in light, dark, forced-colors, 320 CSS
+pixel, reduced-motion, zoom, and text-spacing modes. The automated suite and
+visual review are evidence, not a substitute for WCAG reasoning.

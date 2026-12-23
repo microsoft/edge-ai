@@ -126,6 +126,12 @@ This project also includes a Dev Container for development work, and using that 
 
 If you see issues with the documentation, please follow the [your first code contribution](#your-first-code-contribution) guidance.
 
+For site changes, run `npm run validate:docs`, `npm run docs:build`, and
+`npm run ci:docs:test:e2e`. Use the HVE Core plugin for accessibility planning,
+review, and surface inventory work; Edge AI deliberately does not copy those
+agents. Report user-facing barriers through the
+[accessibility issue form](https://github.com/microsoft/edge-ai/issues/new?template=accessibility.yml).
+
 ## Style Guides
 
 This project uses individual lint tools (ShellCheck, yamllint, Ruff, markdownlint, TFLint, PSScriptAnalyzer, etc.) run as separate CI/CD pipeline jobs. These linters can be run locally to ensure that code reads the same across the project.

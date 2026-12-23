@@ -11,6 +11,13 @@ build/
 .docusaurus/
 .cache-loader
 
+# Test output
+/coverage
+/test-results
+/playwright-report
+/playwright/.cache
+/a11y-output
+
 # Misc
 .DS_Store
 .env.local

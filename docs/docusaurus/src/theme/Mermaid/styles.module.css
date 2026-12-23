@@ -1,0 +1,28 @@
+.container {
+  max-width: 100%;
+}
+
+.container > svg {
+  max-width: 100%;
+}
+
+/* !important required to override Mermaid's inline task-label color, which is unreadable on dark task fills */
+:global(html[data-theme='dark']) .container :global(foreignObject .task .label) {
+  color: #1f2328 !important;
+}
+
+/* SC 1.4.3: sankey node labels sit on translucent gradient link bands. A halo in the
+   page background color keeps each label's contrast against the page, not the bands. */
+.container :global(svg[aria-roledescription='sankey'] .node-labels text) {
+  paint-order: stroke;
+  stroke: var(--ifm-background-color);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+@media (forced-colors: active) {
+  .container :global(svg[aria-roledescription='sankey'] .node-labels text) {
+    fill: CanvasText;
+    stroke: Canvas;
+  }
+}

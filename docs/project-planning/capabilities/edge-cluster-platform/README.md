@@ -201,14 +201,14 @@ then carefully refined by our team of discerning human reviewers.*
 <!-- markdownlint-enable MD036 -->
 
 <!-- Reference Links -->
-[detailed-capability-description]: edge-compute-orchestration-platform.md
-[detailed-capability-description-1]: stamp-architecture-deployment.md
-[detailed-capability-description-2]: edge-device-provisioning-onboarding.md
-[detailed-capability-description-3]: edge-application-cicd.md
-[detailed-capability-description-4]: edge-network-configuration-management.md
-[detailed-capability-description-5]: edge-storage-solutions.md
-[detailed-capability-description-6]: edge-service-mesh.md
-[detailed-capability-description-7]: edge-high-availability-disaster-recovery.md
+[detailed-capability-description]: ./edge-compute-orchestration-platform.md
+[detailed-capability-description-1]: ./stamp-architecture-deployment.md
+[detailed-capability-description-2]: ./edge-device-provisioning-onboarding.md
+[detailed-capability-description-3]: ./edge-application-cicd.md
+[detailed-capability-description-4]: ./edge-network-configuration-management.md
+[detailed-capability-description-5]: ./edge-storage-solutions.md
+[detailed-capability-description-6]: ./edge-service-mesh.md
+[detailed-capability-description-7]: ./edge-high-availability-disaster-recovery.md
 [edge-application-cicd]: ./edge-application-cicd.md
 [edge-compute-orchestration-platform]: ./edge-compute-orchestration-platform.md
 [edge-device-provisioning-onboarding]: ./edge-device-provisioning-onboarding.md

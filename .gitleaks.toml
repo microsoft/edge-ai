@@ -1,6 +1,5 @@
 # Gitleaks Configuration for microsoft/edge-ai
 # Purpose: Suppress false positives while maintaining security coverage
-# Last Updated: 2025-12-02
 
 [extend]
 useDefault = true
@@ -26,6 +25,15 @@ paths = [
   '''.*kubernetes/.*\.yaml$''',
   '''.*otel-collector.*\.yaml$''',
   '''.*integration-tests?.*''',
+]
+
+# Credential-shaped values in these security fixtures are synthetic inputs to
+# redaction and fail-closed validation tests.
+[[allowlists]]
+description = "Runtime accessibility security fixture values"
+paths = [
+  '''\.github/skills/accessibility/accessibility/tests/runtime_a11y/test_evidence_bundle\.py$''',
+  '''\.github/skills/accessibility/accessibility/tests/runtime_a11y/test_visual_review\.py$''',
 ]
 
 # Commit-based allowlist for historical false positives

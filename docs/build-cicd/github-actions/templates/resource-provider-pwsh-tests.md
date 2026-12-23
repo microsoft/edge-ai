@@ -141,8 +141,8 @@ Common issues and their solutions:
 
 ## Related Templates
 
-- PR Validation Workflow: [YAML](/.github/workflows/pr-validation.yml) | [Documentation](../pr-validation.md) - Uses this template conditionally for PR validation
-- Main Branch CI/CD: [YAML](/.github/workflows/main.yml) | [Documentation](../main.md) - Can also use this template for regular validation
+- PR Validation Workflow: [YAML](https://github.com/microsoft/edge-ai/blob/main/.github/workflows/pr-validation.yml) | [Documentation](../pr-validation.md) - Uses this template conditionally for PR validation
+- Main Branch CI/CD: [YAML](https://github.com/microsoft/edge-ai/blob/main/.github/workflows/main.yml) | [Documentation](../main.md) - Can also use this template for regular validation
 
 ## Learn More
 

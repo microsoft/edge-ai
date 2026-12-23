@@ -1,0 +1,2 @@
+# Fixture bytes feed digests and byte comparisons; keep LF on every platform.
+tests/runtime_a11y/fixtures/** text eol=lf

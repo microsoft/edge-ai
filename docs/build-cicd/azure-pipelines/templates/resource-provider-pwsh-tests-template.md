@@ -177,9 +177,9 @@ Common issues and their solutions:
 
 ## Related Templates
 
-- Matrix Folder Check Template: [YAML](/.azdo/templates/matrix-folder-check-template.yml) | [Documentation](./matrix-folder-check-template.md) - Detects changes in script files and creates output variables
-- Cluster Test Terraform Template: [YAML](/.azdo/templates/cluster-test-terraform-template.yml) | [Documentation](./cluster-test-terraform-template.md) - Tests Terraform components that may use these resource providers
-- AIO Version Checker Template: [YAML](/.azdo/templates/aio-version-checker-template.yml) | [Documentation](./aio-version-checker-template.md) - Checks Azure IoT Operations component versions
+- Matrix Folder Check Template: [YAML](https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/matrix-folder-check-template.yml) | [Documentation](./matrix-folder-check-template.md) - Detects changes in script files and creates output variables
+- Cluster Test Terraform Template: [YAML](https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/cluster-test-terraform-template.yml) | [Documentation](./cluster-test-terraform-template.md) - Tests Terraform components that may use these resource providers
+- AIO Version Checker Template: [YAML](https://github.com/microsoft/edge-ai/blob/main/.azdo/templates/aio-version-checker-template.yml) | [Documentation](./aio-version-checker-template.md) - Checks Azure IoT Operations component versions
 
 ## Learn More
 

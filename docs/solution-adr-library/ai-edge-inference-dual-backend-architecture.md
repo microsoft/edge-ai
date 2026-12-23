@@ -2,8 +2,8 @@
 title: AI Edge Inference with Dual Backend Architecture
 description: Architecture Decision Record for implementing a production-ready AI inference service with dual ONNX Runtime and Candle backends for edge computing environments. Addresses real-time image classification, object detection, and model performance optimization through backend comparison capabilities.
 author: Edge AI Team
-ms.date: 10/15/2025
-ms.topic: architecture-decision-record
+ms.date: 2025-10-15
+ms.topic: architecture
 estimated_reading_time: 12
 keywords:
   - ai-inference
@@ -478,6 +478,8 @@ enum Backend {
 
 ```mermaid
 graph TB
+    accTitle: AI edge inference dual-backend component architecture
+    accDescr: The 507-ai-inference service receives MQTT messages through the Azure IoT Operations SDK, routes topics into an inference queue, and runs a dual backend engine where an inference interface selects the Candle backend (155 ms average) or ONNX Runtime backend (220 ms average), with a performance comparator, hot-swappable model manager, and Prometheus metrics exporter.
     subgraph "AI Edge Inference Service (507-ai-inference)"
         MQTT[MQTT Client<br/>Azure IoT Operations SDK]
         Router[Topic Router]
@@ -514,10 +516,10 @@ graph TB
     Metrics --> Prometheus[Prometheus/Grafana]
     Health --> K8s[Kubernetes Probes]
 
-    style Candle fill:#90EE90
-    style ONNX fill:#FFB6C1
-    style MQTT fill:#87CEEB
-    style Interface fill:#DDA0DD
+    style Candle fill:#90EE90,color:#161616
+    style ONNX fill:#FFB6C1,color:#161616
+    style MQTT fill:#87CEEB,color:#161616
+    style Interface fill:#DDA0DD,color:#161616
 ```
 
 ### Directory Structure

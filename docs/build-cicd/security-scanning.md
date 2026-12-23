@@ -827,8 +827,8 @@ Security reports follow optimized retention policies:
 
 ## Related Documentation
 
-- [GitHub Actions Workflows](github-actions/) - GitHub Actions security integration
-- [Azure DevOps Pipelines](azure-pipelines/) - Azure DevOps security integration
+- [GitHub Actions Workflows](./github-actions.md) - GitHub Actions security integration
+- [Azure DevOps Pipelines](./azure-pipelines/README.md) - Azure DevOps security integration
 
 <!-- Reference Links -->
 [grype-tool]: https://github.com/anchore/grype

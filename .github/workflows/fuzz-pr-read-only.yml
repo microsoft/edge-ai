@@ -54,13 +54,14 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Build fuzzers
-        uses: google/clusterfuzzlite/actions/build_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        uses: ./.github/actions/clusterfuzzlite/build-fuzzers
         with:
           language: rust
           sanitizer: address
       - name: Run fuzzers
-        uses: google/clusterfuzzlite/actions/run_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        uses: ./.github/actions/clusterfuzzlite/run-fuzzers
         with:
+          github-token: ${{ github.token }}
           fuzz-seconds: 300
           mode: code-change
           sanitizer: address
@@ -83,13 +84,14 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Build fuzzers
-        uses: google/clusterfuzzlite/actions/build_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        uses: ./.github/actions/clusterfuzzlite/build-fuzzers
         with:
           language: python
           sanitizer: address
       - name: Run fuzzers
-        uses: google/clusterfuzzlite/actions/run_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        uses: ./.github/actions/clusterfuzzlite/run-fuzzers
         with:
+          github-token: ${{ github.token }}
           fuzz-seconds: 300
           mode: code-change
           sanitizer: address
@@ -112,13 +114,14 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Build fuzzers
-        uses: google/clusterfuzzlite/actions/build_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        uses: ./.github/actions/clusterfuzzlite/build-fuzzers
         with:
           language: javascript
           sanitizer: coverage
       - name: Run fuzzers
-        uses: google/clusterfuzzlite/actions/run_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        uses: ./.github/actions/clusterfuzzlite/run-fuzzers
         with:
+          github-token: ${{ github.token }}
           fuzz-seconds: 300
           mode: code-change
           sanitizer: coverage

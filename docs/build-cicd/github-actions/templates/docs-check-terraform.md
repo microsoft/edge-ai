@@ -133,14 +133,14 @@ Common issues and their solutions:
 
 ## Related Workflows
 
-- Variable Compliance Terraform: [YAML](/.github/workflows/variable-compliance-terraform.yml) | [Documentation](./variable-compliance-terraform.md) - Checks Terraform variable consistency
+- Variable Compliance Terraform: [YAML](https://github.com/microsoft/edge-ai/blob/main/.github/workflows/variable-compliance-terraform.yml) | [Documentation](./variable-compliance-terraform.md) - Checks Terraform variable consistency
 
 ## Learn More
 
 - [terraform-docs Documentation](https://terraform-docs.io/)
 - [Markdown Best Practices](https://www.markdownguide.org/basic-syntax/)
 - [GitHub Actions Documentation](https://docs.github.com/en/actions)
-- [Repository Structure Guide](/README.md)
+- [Repository Structure Guide](../../../README.md)
 
 ---
 

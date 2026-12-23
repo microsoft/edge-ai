@@ -3,7 +3,7 @@ title: Deployment on the Edge with GitOps
 description: Architecture Decision Record establishing GitOps as the primary deployment technique for Kubernetes clusters across edge and cloud environments. Addresses scalability, security, and connectivity challenges in edge computing through pull-based deployment approach, comparing against traditional push-based methods for fleet management of hundreds to thousands of edge clusters.
 author: Eugene Fedorenko
 ms.date: 2025-06-06
-ms.topic: architecture-decision-record
+ms.topic: architecture
 estimated_reading_time: 8
 keywords:
   - gitops
@@ -50,7 +50,7 @@ but can also be an OCI repository, an S3 API storage, an Azure Blob Storage, or 
 This storage is observed by Kubernetes clusters, with each cluster hosting a reconciler (a GitOps operator),
 that watches the manifests in the GitOps storage and pulls them down to the cluster if there is a new change to apply.
 
-![GitOps Concept](./media/gitops-concept.png)
+![GitOps concept diagram: CI/CD writes manifests to a GitOps repository, and a GitOps operator on each Kubernetes cluster pulls them and applies deployments and ConfigMaps](./media/gitops-concept.png)
 
 Depending on the manifests nature, a corresponding Kubernetes controller natively handles the new manifests.
 For example, if it is a Deployment, the deployment controller on the cluster starts its rollout process, so that the pods are created.

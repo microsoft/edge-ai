@@ -3,7 +3,7 @@ title: Capability Group Description Template
 description: Template for documenting groups of related platform capabilities with overview documentation and cross-capability integration patterns
 author: Edge AI Team
 ms.date: 2025-06-06
-ms.topic: template
+ms.topic: reference
 estimated_reading_time: 2
 keywords:
   - template
@@ -340,5 +340,5 @@ then carefully refined by our team of discerning human reviewers.*
 <!-- markdownlint-enable MD036 -->
 
 <!-- Reference Links -->
-[ai-planning-assistant]: /docs/project-planning/ai-planning-guide
-[scenarios-folder]: /docs/project-planning/scenarios/README
+[ai-planning-assistant]: ../ai-planning-guide.md
+[scenarios-folder]: ../scenarios/README.md

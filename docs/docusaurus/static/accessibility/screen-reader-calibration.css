@@ -1,0 +1,23 @@
+body {
+  max-width: 48rem;
+  margin: 3rem auto;
+  padding: 0 1.5rem;
+  font: 1.125rem/1.5 sans-serif;
+}
+
+label {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 1rem 0;
+}
+
+input {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+:focus-visible {
+  outline: 3px solid CanvasText;
+  outline-offset: 3px;
+}

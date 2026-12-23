@@ -1,0 +1,15 @@
+# Local environments and installs
+.venv/
+node_modules/
+
+# Python caches
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# Coverage output
+.coverage
+.coverage.*
+coverage.xml
+coverage-node.info
+htmlcov/

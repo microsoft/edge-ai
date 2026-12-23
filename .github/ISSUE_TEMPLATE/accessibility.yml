@@ -1,0 +1,120 @@
+name: Accessibility issue
+description: Report an accessibility barrier in the Edge AI documentation site
+title: "[A11Y] "
+labels:
+  - accessibility
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include credentials, personal data, internal URLs, or restricted screenshots.
+
+  - type: dropdown
+    id: wcag-criterion
+    attributes:
+      label: WCAG criterion
+      description: Select the closest criterion, or choose Unsure.
+      options:
+        - Unsure
+        - Keyboard access
+        - Focus order or focus visibility
+        - Page structure or landmarks
+        - Name, role, or value
+        - Screen-reader announcement
+        - Color contrast
+        - Resize, zoom, or reflow
+        - Target size
+        - Image or diagram alternative
+        - Motion or animation
+        - Link or form purpose
+    validations:
+      required: true
+
+  - type: input
+    id: url
+    attributes:
+      label: Affected URL
+      description: Public page URL where the barrier occurs.
+      placeholder: https://microsoft.github.io/edge-ai/...
+    validations:
+      required: true
+
+  - type: textarea
+    id: barrier
+    attributes:
+      label: Accessibility barrier
+      description: Describe what you could not perceive, understand, navigate, or operate.
+      placeholder: Explain the barrier and the task it blocked.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps
+      description: Include the exact keyboard, touch, mouse, or assistive-technology actions.
+      placeholder: |
+        1. Open ...
+        2. Press ...
+        3. Observe ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Impact
+      description: Select the highest impact the barrier causes.
+      options:
+        - Critical — core task cannot be completed
+        - Major — task can be completed only with difficulty or a workaround
+        - Minor — non-blocking barrier
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      placeholder: What should the page, control, or content do?
+    validations:
+      required: true
+
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Chrome 140
+    validations:
+      required: true
+
+  - type: input
+    id: operating-system
+    attributes:
+      label: Operating system
+      placeholder: Windows 11, macOS 15, Ubuntu 24.04
+    validations:
+      required: true
+
+  - type: input
+    id: assistive-technology
+    attributes:
+      label: Assistive technology and version
+      description: Include screen reader, magnifier, speech input, or other tool. Enter None if not used.
+      placeholder: NVDA 2026.1
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Redacted evidence
+      description: Paste relevant console text or describe screenshots or recordings. Do not attach private information.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Safety check
+      options:
+        - label: I removed credentials, personal data, private URLs, and restricted content.
+          required: true

@@ -50,7 +50,7 @@ Deploying Azure IoT Operations requires permissions to create resources and assi
 
 For complete details on individual permissions, see [Azure IoT Operations Required Permissions][iot-ops-permissions].
 
-> **💡 New to edge AI deployments?** Check out our [Learning Platform](/learning/) for hands-on learning experiences that complement this guide. Start with our [Edge-to-Cloud Systems Track](/learning/training-labs/02-edge-to-cloud-systems/) to build your expertise, learning to use AI and accelerate your solution development.
+> **💡 New to edge AI deployments?** Check out our [Learning Platform](https://github.com/microsoft/edge-ai/tree/cbb8cb91371b739bbec42fef1a167df9ea086b43/learning) for hands-on learning experiences that complement this guide. Start with our [Edge-to-Cloud Systems Track](https://github.com/microsoft/edge-ai/tree/cbb8cb91371b739bbec42fef1a167df9ea086b43/learning/training-labs/02-edge-to-cloud-systems) to build your expertise, learning to use AI and accelerate your solution development.
 
 ## Step 1: Set Up Development Environment
 
@@ -60,7 +60,7 @@ The Dev Container provides a consistent, pre-configured development environment 
 
 #### Choosing Your Dev Container
 
-This repository provides two Dev Container options in [.devcontainer/](/.devcontainer/):
+This repository provides two Dev Container options in [.devcontainer/](https://github.com/microsoft/edge-ai/tree/main/.devcontainer):
 
 | Container   | Location                                | Purpose                                         | Recommended For                                           |
 |-------------|-----------------------------------------|-------------------------------------------------|-----------------------------------------------------------|
@@ -145,7 +145,7 @@ Blueprints are pre-configured deployment templates. Here is a quick overview of 
 | [minimum-single-node-cluster][blueprint-minimum]       | Minimal single-node setup     | Resource-constrained environments |
 | [only-cloud-single-node-cluster][blueprint-cloud-only] | Cloud components only         | Cloud-first deployments           |
 
-> **📋 More Blueprints Available**: Additional blueprints are available including `fabric`, `fabric-rti`, `dual-peered-single-node-cluster`, `only-edge-iot-ops`, `azureml`, and more. Check the [`/blueprints`](/blueprints/) directory for the complete list and detailed descriptions.
+> **📋 More Blueprints Available**: Additional blueprints are available including `fabric`, `fabric-rti`, `dual-peered-single-node-cluster`, `only-edge-iot-ops`, `azureml`, and more. Check the [`/blueprints`](https://github.com/microsoft/edge-ai/tree/main/blueprints) directory for the complete list and detailed descriptions.
 
 ### Blueprint Directory Structure
 
@@ -549,7 +549,7 @@ After successful deployment:
 - **[Feature Developer Guide](feature-developer.md)** - Contribute to the platform
 - **[Upgrade Azure IoT Operations](upgrade-aio.md)** - Upgrade AIO and reconcile state for Terraform / Bicep
 - **[Azure IoT Operations Getting Started][iot-ops-quickstart]** - Official Microsoft guide
-- **[Troubleshooting Documentation](../observability/)** - Detailed troubleshooting guides
+- **[Troubleshooting Documentation](../observability/README.md)** - Detailed troubleshooting guides
 
 ---
 
@@ -559,15 +559,15 @@ _This guide is part of the AI on Edge Flagship Accelerator project. For the late
 [terraform-install]: https://learn.hashicorp.com/tutorials/terraform/install-cli
 [kubectl-install]: https://kubernetes.io/docs/tasks/tools/install-kubectl/
 [docker-install]: https://docs.docker.com/get-docker/
-[blueprint-full-multi]: /blueprints/full-multi-node-cluster/
-[blueprint-minimum]: /blueprints/minimum-single-node-cluster/
-[blueprint-cloud-only]: /blueprints/only-cloud-single-node-cluster/
+[blueprint-full-multi]: https://github.com/microsoft/edge-ai/tree/main/blueprints/full-multi-node-cluster
+[blueprint-minimum]: https://github.com/microsoft/edge-ai/tree/main/blueprints/minimum-single-node-cluster
+[blueprint-cloud-only]: https://github.com/microsoft/edge-ai/tree/main/blueprints/only-cloud-single-node-cluster
 [iot-ops-quickstart]: https://learn.microsoft.com/azure/iot-operations/get-started-end-to-end-sample/quickstart-deploy
 [iot-ops-docs]: https://learn.microsoft.com/azure/iot-operations/
 [iot-ops-permissions]: https://learn.microsoft.com/azure/iot-operations/deploy-iot-ops/overview-deploy#required-permissions
 [project-repo]: https://github.com/microsoft/edge-ai
 [python-install]: https://www.python.org/downloads/
-[azure-resource-providers]: /src/azure-resource-providers/
+[azure-resource-providers]: https://github.com/microsoft/edge-ai/tree/main/src/azure-resource-providers
 
 _AI and automation capabilities described in this scenario should be implemented following responsible AI principles, including fairness, reliability, safety, privacy, inclusiveness, transparency, and accountability. Organizations should ensure appropriate governance, monitoring, and human oversight are in place for all AI-powered solutions._
 
