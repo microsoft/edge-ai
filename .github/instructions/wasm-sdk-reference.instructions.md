@@ -5,7 +5,7 @@ description: 'SDK reference for Rust-based WASM operator types, integration patt
 
 # Rust WASM Operator SDK Reference
 
-This reference covers the Rust-based WASM operator SDK (`wasm_graph_sdk`). For Python-based WASM development, refer to the Python WASM instructions.
+This reference covers the Rust [WASM graph crate](https://docs.rs/azure_iot_operations_wasm_graph) (`azure_iot_operations_wasm_graph`). For Python-based WASM development, refer to the Python WASM instructions.
 
 ## Operator Types Reference
 
@@ -172,7 +172,7 @@ Examples: image-classifier, anomaly-detector, quality-inspector
 ### Logger Usage
 
 ```rust
-use wasm_graph_sdk::logger::{self, Level};
+use azure_iot_operations_wasm_graph::logger::{self, Level};
 
 logger::log(Level::Info, "module-name", "Initialization complete");
 logger::log(Level::Error, "module-name", &format!("Failed: {}", error));
@@ -182,14 +182,14 @@ logger::log(Level::Debug, "module-name", &format!("Processing value: {}", value)
 ### Metrics Collection
 
 ```rust
-use wasm_graph_sdk::metrics::{self, CounterValue, Label};
+use azure_iot_operations_wasm_graph::metrics::{self, CounterValue, HistogramValue, Label};
 
 let labels = vec![Label {
     key: "module".to_owned(),
     value: "operator-name".to_owned(),
 }];
 let _ = metrics::add_to_counter("requests", CounterValue::U64(1), Some(&labels));
-let _ = metrics::set_gauge("processing_time_ms", CounterValue::U64(duration_ms), Some(&labels));
+let _ = metrics::record_to_histogram("processing_time_ms", HistogramValue::U64(duration_ms), Some(&labels));
 ```
 
 ### Static Configuration with OnceLock

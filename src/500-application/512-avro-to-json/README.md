@@ -29,7 +29,7 @@ The operator supports multiple Avro encoding formats including Object Container 
 
 ## Architecture
 
-This component implements a single `#[map_operator]` using the [Azure IoT Operations WASM SDK](https://learn.microsoft.com/azure/iot-operations/develop-edge-apps/howto-develop-wasm-modules?tabs=rust).
+This component implements a single `#[map_operator]` using the [Azure IoT Operations WASM graph crate](https://docs.rs/azure_iot_operations_wasm_graph).
 
 The operator receives Avro binary payloads from the dataflow source, transforms them to JSON, and forwards the result to the dataflow sink.
 
@@ -38,7 +38,7 @@ The operator receives Avro binary payloads from the dataflow source, transforms 
 ```text
 512-avro-to-json/
 ├── .cargo/
-│   └── config.toml                 # WASM target and AIO SDK registry
+│   └── config.toml                 # WASM target
 ├── README.md                       # This file
 ├── operators/
 │   └── avro-to-json/
@@ -58,7 +58,7 @@ The operator receives Avro binary payloads from the dataflow source, transforms 
 
 ## Prerequisites
 
-- [Rust toolchain](https://rustup.rs/) with `wasm32-wasip2` target
+- [Rust toolchain](https://rustup.rs/) 1.88 or later with `wasm32-wasip2` target
 - A Kafka broker producing Avro-encoded messages
 
 ## Deployment

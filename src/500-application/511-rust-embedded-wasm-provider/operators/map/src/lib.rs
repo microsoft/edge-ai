@@ -14,8 +14,8 @@ mod custom_wit {
 }
 
 mod map_custom {
-    use wasm_graph_sdk::logger::{self, Level};
-    use wasm_graph_sdk::macros::map_operator;
+    use azure_iot_operations_wasm_graph::logger::{self, Level};
+    use azure_iot_operations_wasm_graph::macros::map_operator;
 
     fn decode_and_rescale_init(configuration: ModuleConfiguration) -> bool {
         logger::log(

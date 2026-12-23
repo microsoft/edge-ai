@@ -5,11 +5,11 @@ description: 'Code templates for Rust-based WASM operator modules including Carg
 
 # Rust WASM Operator Code Templates
 
-These templates are for Rust-based WASM operators built with `wasm_graph_sdk`. For Python-based WASM development, refer to the Python WASM instructions.
+These templates are for Rust-based WASM operators built with `azure_iot_operations_wasm_graph`. For Python-based WASM development, refer to the Python WASM instructions.
 
 ## Cargo.toml Template
 
-Use this template for all operator types. Add `image` dependency only for ONNX operators.
+Use this template for all operator types. The operator macros generate types such as `DataModel` and `Error` in the calling module. Declare `wit-bindgen` directly and don't import those types from the crate root. Add `image` only for ONNX operators.
 
 ```toml
 [package]
@@ -19,8 +19,8 @@ license = "MIT"
 edition = "2021"
 
 [dependencies]
-wit-bindgen = "0.22"
-wasm_graph_sdk = { version = "=1.1.3", registry = "aio-sdks" }
+wit-bindgen = "0.41"
+azure_iot_operations_wasm_graph = "=1.6.7"
 serde = { version = "1", default-features = false, features = ["derive"] }
 serde_json = { version = "1", default-features = false, features = ["alloc"] }
 # Uncomment for ONNX operators only:
@@ -43,10 +43,9 @@ Complete map operator with configuration, data extraction, transformation, metri
 ```rust
 #![allow(clippy::missing_safety_doc)]
 
-use wasm_graph_sdk::logger::{self, Level};
-use wasm_graph_sdk::macros::map_operator;
-use wasm_graph_sdk::metrics::{self, CounterValue, Label};
-use wasm_graph_sdk::{DataModel, Error, Message, BufferOrBytes, ModuleConfiguration};
+use azure_iot_operations_wasm_graph::logger::{self, Level};
+use azure_iot_operations_wasm_graph::macros::map_operator;
+use azure_iot_operations_wasm_graph::metrics::{self, CounterValue, Label};
 use std::sync::OnceLock;
 
 // Configuration parameters
@@ -104,17 +103,9 @@ fn {{operator_name}}(input: DataModel) -> Result<DataModel, Error> {
     let _ = metrics::add_to_counter("requests", CounterValue::U64(1), Some(&labels));
 
     // Extract payload
-    let payload = match input {
-        DataModel::Message(Message {
-            payload: BufferOrBytes::Bytes(bytes),
-            ..
-        }) => bytes,
-        DataModel::Message(Message {
-            payload: BufferOrBytes::Buffer(buffer),
-            ..
-        }) => buffer.read(),
-        DataModel::BufferOrBytes(BufferOrBytes::Buffer(buffer)) => buffer.read(),
-        DataModel::BufferOrBytes(BufferOrBytes::Bytes(bytes)) => bytes,
+    let payload = match &input {
+        DataModel::Message(message) => message.payload.read(),
+        DataModel::BufferOrBytes(bytes) => bytes.read(),
         _ => {
             return Err(Error { message: "Unexpected input type".to_string() });
         }
@@ -174,10 +165,9 @@ Complete filter operator with threshold configuration and boolean predicate.
 ```rust
 #![allow(clippy::missing_safety_doc)]
 
-use wasm_graph_sdk::logger::{self, Level};
-use wasm_graph_sdk::macros::filter_operator;
-use wasm_graph_sdk::metrics::{self, CounterValue, Label};
-use wasm_graph_sdk::{DataModel, Error, Message, BufferOrBytes, ModuleConfiguration};
+use azure_iot_operations_wasm_graph::logger::{self, Level};
+use azure_iot_operations_wasm_graph::macros::filter_operator;
+use azure_iot_operations_wasm_graph::metrics::{self, CounterValue, Label};
 use std::sync::OnceLock;
 
 // Threshold parameters
@@ -288,10 +278,9 @@ Complete accumulate operator with aggregation logic and state management.
 ```rust
 #![allow(clippy::missing_safety_doc)]
 
-use wasm_graph_sdk::logger::{self, Level};
-use wasm_graph_sdk::macros::accumulate_operator;
-use wasm_graph_sdk::metrics::{self, CounterValue, Label};
-use wasm_graph_sdk::{DataModel, Error, Message, BufferOrBytes};
+use azure_iot_operations_wasm_graph::logger::{self, Level};
+use azure_iot_operations_wasm_graph::macros::accumulate_operator;
+use azure_iot_operations_wasm_graph::metrics::{self, HistogramValue, Label};
 
 // Input data structure
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -368,7 +357,7 @@ fn {{operator_name}}(
         key: "module".to_owned(),
         value: "{{operator-name}}".to_owned(),
     }];
-    let _ = metrics::set_gauge("accumulated_count", CounterValue::U64(agg.count), Some(&labels));
+    let _ = metrics::record_to_histogram("accumulated_count", HistogramValue::U64(agg.count), Some(&labels));
 
     // Serialize result
     let result_bytes = serde_json::to_vec(&agg)
@@ -398,10 +387,9 @@ Complete ONNX operator with embedded model, preprocessing, inference, and postpr
 ```rust
 #![allow(clippy::missing_safety_doc)]
 
-use wasm_graph_sdk::logger::{self, Level};
-use wasm_graph_sdk::macros::map_operator;
-use wasm_graph_sdk::metrics::{self, CounterValue, Label};
-use wasm_graph_sdk::{DataModel, Error, Message, BufferOrBytes, ModuleConfiguration};
+use azure_iot_operations_wasm_graph::logger::{self, Level};
+use azure_iot_operations_wasm_graph::macros::map_operator;
+use azure_iot_operations_wasm_graph::metrics::{self, CounterValue, Label};
 use std::sync::{LazyLock, OnceLock};
 
 // Import wasi-nn bindings
@@ -487,15 +475,8 @@ fn {{operator_name}}(input: DataModel) -> Result<DataModel, Error> {
     let _ = metrics::add_to_counter("inference_requests", CounterValue::U64(1), Some(&labels));
 
     // Extract image bytes from input
-    let payload = match input {
-        DataModel::Message(Message {
-            payload: BufferOrBytes::Bytes(bytes),
-            ..
-        }) => bytes,
-        DataModel::Message(Message {
-            payload: BufferOrBytes::Buffer(buffer),
-            ..
-        }) => buffer.read(),
+    let payload = match &input {
+        DataModel::Message(message) => message.payload.read(),
         _ => {
             return Err(Error { message: "Unexpected input type".to_string() });
         }
@@ -528,7 +509,7 @@ fn {{operator_name}}(input: DataModel) -> Result<DataModel, Error> {
             topic: msg.topic,
             payload: BufferOrBytes::Bytes(result_bytes),
             properties: msg.properties,
-            content_type: Some("application/json".to_string()),
+            content_type: Some(BufferOrString::String("application/json".to_string())),
             schema: msg.schema,
         })),
         DataModel::BufferOrBytes(_) => Ok(DataModel::BufferOrBytes(

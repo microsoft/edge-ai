@@ -1,5 +1,2 @@
-﻿[registries]
-aio-sdks = { index = "sparse+https://pkgs.dev.azure.com/azure-iot-sdks/iot-operations/_packaging/preview/Cargo/index/" }
-
-[build]
+﻿[build]
 target = "wasm32-wasip2"
