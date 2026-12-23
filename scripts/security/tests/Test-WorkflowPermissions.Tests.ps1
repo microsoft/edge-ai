@@ -52,6 +52,60 @@ jobs:
         }
     }
 
+    Describe 'Test-WorkflowPermissions original-source helpers' -Tag 'Unit' {
+        BeforeAll {
+            . $script:ScriptPath `
+                -Path $TestDrive `
+                -Format 'json' `
+                -OutputPath (Join-Path $TestDrive 'permissions.json')
+        }
+
+        It 'returns missing and deny-all violations from original helper functions' {
+            $missing = Join-Path $TestDrive 'missing.yml'
+                @(
+                    'name: test'
+                    'jobs:'
+                    '  build:'
+                    '    runs-on: ubuntu-latest'
+                ) -join "`n" | Set-Content -Path $missing
+            $inline = Join-Path $TestDrive 'inline.yml'
+                @(
+                    'name: test'
+                    'permissions: { contents: read }'
+                    'jobs:'
+                    '  build:'
+                    '    runs-on: ubuntu-latest'
+                ) -join "`n" | Set-Content -Path $inline
+
+            $missingViolation = Test-WorkflowPermissions -FilePath $missing -RequireDenyAll
+            $inlineViolation = Test-WorkflowPermissions -FilePath $inline -RequireDenyAll
+
+            $missingViolation.ViolationType | Should -Be 'MissingPermissions'
+            $inlineViolation.ViolationType | Should -Be 'NonDenyAllPermissions'
+        }
+
+        It 'converts permission violations into SARIF and writes a gate report' {
+            $workflow = Join-Path $TestDrive 'workflow.yml'
+            'name: test
+    jobs:
+      build:
+        runs-on: ubuntu-latest' | Set-Content -Path $workflow
+            $violation = @(Test-WorkflowPermissions -FilePath $workflow)
+            $sarif = ConvertTo-PermissionsSarif -Violations $violation
+            $output = Join-Path $TestDrive 'permissions-output.sarif'
+            $exitCode = Invoke-WorkflowPermissionsCheck `
+                -Path $TestDrive `
+                -Format 'sarif' `
+                -OutputPath $output `
+                -FailOnViolation:$false
+
+            $sarif.version | Should -Be '2.1.0'
+            $sarif.runs[0].results | Should -HaveCount 1
+            $exitCode | Should -Be 0
+            Test-Path $output | Should -BeTrue
+        }
+    }
+
     Context 'when -RequireDenyAll is ON' {
         It 'passes for permissions: {}' {
             $yaml = @"

@@ -124,15 +124,7 @@ async fn subscribe_topic(
     config: Arc<AppConfig>,
     topic: String,
 ) -> Result<()> {
-    let subscription = if config.mqtt.shared_subscription_group.trim().is_empty() {
-        topic.clone()
-    } else {
-        format!(
-            "$share/{}/{}",
-            config.mqtt.shared_subscription_group.trim(),
-            topic
-        )
-    };
+    let subscription = shared_subscription(&config.mqtt.shared_subscription_group, &topic);
 
     let topic_filter = TopicFilter::new(&subscription)
         .map_err(|err| anyhow!("invalid topic filter {subscription}: {err}"))?;
@@ -303,10 +295,16 @@ fn payload_digest_hex(payload: &[u8]) -> String {
     hex
 }
 
-async fn run_heartbeat(client: SessionManagedClient, config: Arc<AppConfig>) -> Result<()> {
-    let heartbeat_topic = config
-        .mqtt
-        .topic_filters
+fn shared_subscription(group: &str, topic: &str) -> String {
+    if group.trim().is_empty() {
+        topic.to_string()
+    } else {
+        format!("$share/{}/{}", group.trim(), topic)
+    }
+}
+
+fn heartbeat_topic(topic_filters: &[String]) -> String {
+    topic_filters
         .first()
         .map(|topic| {
             topic
@@ -316,7 +314,11 @@ async fn run_heartbeat(client: SessionManagedClient, config: Arc<AppConfig>) -> 
         })
         .filter(|topic| !topic.is_empty())
         .map(|base| format!("{base}/heartbeat"))
-        .unwrap_or_else(|| "health/heartbeat".to_string());
+        .unwrap_or_else(|| "health/heartbeat".to_string())
+}
+
+async fn run_heartbeat(client: SessionManagedClient, config: Arc<AppConfig>) -> Result<()> {
+    let heartbeat_topic = heartbeat_topic(&config.mqtt.topic_filters);
 
     let heartbeat_topic_name = TopicName::new(&heartbeat_topic)
         .map_err(|err| anyhow!("invalid heartbeat topic {heartbeat_topic}: {err}"))?;
@@ -342,5 +344,141 @@ async fn run_heartbeat(client: SessionManagedClient, config: Arc<AppConfig>) -> 
         }
 
         tokio::time::sleep(Duration::from_secs(config.mqtt.keep_alive_secs.into())).await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use azure_iot_operations_mqtt::control_packet::{DeliveryInfo, PacketIdentifier};
+    use crate::config::{
+        CorrelationConfig, HealthConfig, LoggingConfig, TelemetryConfig,
+    };
+    use std::net::SocketAddr;
+
+    fn mqtt_config() -> MqttConfig {
+        MqttConfig {
+            broker_host: "localhost".to_string(),
+            broker_port: 1883,
+            client_id: "fixture-client".to_string(),
+            topic_filters: vec!["telemetry/#".to_string()],
+            shared_subscription_group: "edge-ai".to_string(),
+            session_expiry_secs: 60,
+            receive_max: 16,
+            keep_alive_secs: 30,
+            retry_min_backoff_secs: 1,
+            retry_max_backoff_secs: 5,
+            use_tls: false,
+            tls_auto_enabled: false,
+            sat_token_path: None,
+            ca_cert_path: None,
+            x509_cert_path: None,
+            x509_key_path: None,
+        }
+    }
+
+    fn app_config(allow_generated: bool) -> AppConfig {
+        AppConfig {
+            logging: LoggingConfig {
+                level: "error".to_string(),
+            },
+            telemetry: TelemetryConfig {
+                collector_endpoint: None,
+                service_name: "fixture".to_string(),
+                service_namespace: "tests".to_string(),
+                service_instance_id: "fixture-instance".to_string(),
+                sampling_ratio: 1.0,
+                max_export_batch_size: 1,
+                max_queue_size: 2,
+                scheduled_delay_millis: 10,
+                export_timeout_millis: 10,
+            },
+            mqtt: mqtt_config(),
+            correlation: CorrelationConfig {
+                field_name: "correlationId".to_string(),
+                allow_generated,
+            },
+            health: HealthConfig {
+                bind_addr: "127.0.0.1:0".parse::<SocketAddr>().unwrap(),
+                liveness_path: "/healthz".to_string(),
+                readiness_path: "/readyz".to_string(),
+            },
+        }
+    }
+
+    #[test]
+    fn builds_shared_and_heartbeat_topics_without_duplicate_wildcards() {
+        assert_eq!(
+            shared_subscription(" edge-ai ", "telemetry/#"),
+            "$share/edge-ai/telemetry/#"
+        );
+        assert_eq!(shared_subscription("", "telemetry/#"), "telemetry/#");
+        assert_eq!(
+            heartbeat_topic(&["telemetry/#".to_string(), "other/#".to_string()]),
+            "telemetry/heartbeat"
+        );
+        assert_eq!(
+            heartbeat_topic(&["#".to_string()]),
+            "health/heartbeat"
+        );
+    }
+
+    #[test]
+    fn maps_qos_and_deduplicates_payload_digests() {
+        assert_eq!(delivery_qos_info(&DeliveryQoS::AtMostOnce), (0, false));
+        for (qos, level) in [
+            (
+                DeliveryQoS::AtLeastOnce(DeliveryInfo {
+                    dup: true,
+                    packet_identifier: PacketIdentifier::new(7).unwrap(),
+                }),
+                1,
+            ),
+            (
+                DeliveryQoS::ExactlyOnce(DeliveryInfo {
+                    dup: false,
+                    packet_identifier: PacketIdentifier::new(8).unwrap(),
+                }),
+                2,
+            ),
+        ] {
+            assert_eq!(delivery_qos_info(&qos), (level, qos != DeliveryQoS::AtMostOnce && level == 1));
+        }
+
+        let first = payload_digest_hex(b"telemetry");
+        assert_eq!(first.len(), 64);
+        assert_eq!(first, payload_digest_hex(b"telemetry"));
+        assert_ne!(first, payload_digest_hex(b"different"));
+    }
+
+    #[test]
+    fn builds_session_options_without_connecting() {
+        assert!(build_session_options(&mqtt_config()).is_ok());
+    }
+
+    #[tokio::test]
+    async fn processes_correlated_payload_and_rejects_missing_correlation() {
+        let publish = Publish {
+            payload: br#"{"correlationId":"corr-1","value":42}"#.as_slice().into(),
+            qos: DeliveryQoS::AtMostOnce,
+            retain: false,
+            topic_name: TopicName::new("telemetry/device").unwrap(),
+            properties: PublishProperties::default(),
+        };
+        process_publish(&app_config(false), publish, None)
+            .await
+            .unwrap();
+
+        let missing = Publish {
+            payload: br#"{"value":42}"#.as_slice().into(),
+            qos: DeliveryQoS::AtMostOnce,
+            retain: false,
+            topic_name: TopicName::new("telemetry/device").unwrap(),
+            properties: PublishProperties::default(),
+        };
+        assert!(process_publish(&app_config(false), missing, None)
+            .await
+            .is_err());
+        assert!(!acknowledge_message(None).await.unwrap());
     }
 }

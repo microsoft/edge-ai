@@ -89,25 +89,31 @@ pub struct HealthConfig {
 
 impl AppConfig {
     pub fn load() -> Result<Self> {
+        Self::from_lookup(&|key| env::var(key).ok())
+    }
+
+    fn from_lookup(lookup: &impl Fn(&str) -> Option<String>) -> Result<Self> {
         Ok(Self {
             logging: LoggingConfig {
-                level: env::var("APP_LOG_LEVEL").unwrap_or_else(|_| DEFAULT_LOG_LEVEL.to_string()),
+                level: lookup("APP_LOG_LEVEL").unwrap_or_else(|| DEFAULT_LOG_LEVEL.to_string()),
             },
-            telemetry: TelemetryConfig::from_env()?,
-            mqtt: MqttConfig::from_env()?,
-            correlation: CorrelationConfig::from_env()?,
-            health: HealthConfig::from_env()?,
+            telemetry: TelemetryConfig::from_lookup(lookup)?,
+            mqtt: MqttConfig::from_lookup(lookup)?,
+            correlation: CorrelationConfig::from_lookup(lookup)?,
+            health: HealthConfig::from_lookup(lookup)?,
         })
     }
 }
 
 impl TelemetryConfig {
-    fn from_env() -> Result<Self> {
+    fn from_lookup(lookup: &impl Fn(&str) -> Option<String>) -> Result<Self> {
         let max_export_batch_size = parse_env(
+            lookup,
             "OTEL_BSP_MAX_EXPORT_BATCH_SIZE",
             DEFAULT_BSP_MAX_EXPORT_BATCH_SIZE,
         )?;
-        let max_queue_size = parse_env("OTEL_BSP_MAX_QUEUE_SIZE", DEFAULT_BSP_MAX_QUEUE_SIZE)?;
+        let max_queue_size =
+            parse_env(lookup, "OTEL_BSP_MAX_QUEUE_SIZE", DEFAULT_BSP_MAX_QUEUE_SIZE)?;
         if max_export_batch_size == 0 {
             return Err(anyhow!(
                 "OTEL_BSP_MAX_EXPORT_BATCH_SIZE must be greater than zero"
@@ -123,26 +129,33 @@ impl TelemetryConfig {
         }
 
         let scheduled_delay_millis =
-            parse_env("OTEL_BSP_SCHEDULE_DELAY", DEFAULT_BSP_SCHEDULE_DELAY_MILLIS)?;
+            parse_env(lookup, "OTEL_BSP_SCHEDULE_DELAY", DEFAULT_BSP_SCHEDULE_DELAY_MILLIS)?;
         if scheduled_delay_millis == 0 {
             return Err(anyhow!("OTEL_BSP_SCHEDULE_DELAY must be greater than zero"));
         }
 
         let export_timeout_millis =
-            parse_env("OTEL_BSP_EXPORT_TIMEOUT", DEFAULT_BSP_EXPORT_TIMEOUT_MILLIS)?;
+            parse_env(lookup, "OTEL_BSP_EXPORT_TIMEOUT", DEFAULT_BSP_EXPORT_TIMEOUT_MILLIS)?;
         if export_timeout_millis == 0 {
             return Err(anyhow!("OTEL_BSP_EXPORT_TIMEOUT must be greater than zero"));
         }
 
+        let sampling_ratio = parse_env(lookup, "OTEL_TRACES_SAMPLER_ARG", DEFAULT_SAMPLING_RATIO)?;
+        if !(0.0..=1.0).contains(&sampling_ratio) || !sampling_ratio.is_finite() {
+            return Err(anyhow!(
+                "OTEL_TRACES_SAMPLER_ARG must be a finite value between 0.0 and 1.0"
+            ));
+        }
+
         Ok(Self {
-            collector_endpoint: optional_env("OTEL_EXPORTER_OTLP_ENDPOINT"),
-            service_name: env::var("OTEL_SERVICE_NAME")
-                .unwrap_or_else(|_| DEFAULT_SERVICE_NAME.to_string()),
-            service_namespace: env::var("OTEL_SERVICE_NAMESPACE")
-                .unwrap_or_else(|_| DEFAULT_SERVICE_NAMESPACE.to_string()),
-            service_instance_id: env::var("OTEL_SERVICE_INSTANCE_ID")
-                .unwrap_or_else(|_| default_instance_id()),
-            sampling_ratio: parse_env("OTEL_TRACES_SAMPLER_ARG", DEFAULT_SAMPLING_RATIO)?,
+            collector_endpoint: optional_value(lookup, "OTEL_EXPORTER_OTLP_ENDPOINT"),
+            service_name: lookup("OTEL_SERVICE_NAME")
+                .unwrap_or_else(|| DEFAULT_SERVICE_NAME.to_string()),
+            service_namespace: lookup("OTEL_SERVICE_NAMESPACE")
+                .unwrap_or_else(|| DEFAULT_SERVICE_NAMESPACE.to_string()),
+            service_instance_id: lookup("OTEL_SERVICE_INSTANCE_ID")
+                .unwrap_or_else(|| default_instance_id(lookup)),
+            sampling_ratio,
             max_export_batch_size,
             max_queue_size,
             scheduled_delay_millis,
@@ -152,16 +165,17 @@ impl TelemetryConfig {
 }
 
 impl MqttConfig {
-    fn from_env() -> Result<Self> {
-        let broker_host =
-            env::var("MQTT_BROKER_HOST").unwrap_or_else(|_| DEFAULT_MQTT_BROKER_HOST.to_string());
-        let broker_port_raw = parse_env("MQTT_BROKER_PORT", u32::from(DEFAULT_MQTT_BROKER_PORT))?;
+    fn from_lookup(lookup: &impl Fn(&str) -> Option<String>) -> Result<Self> {
+        let broker_host = lookup("MQTT_BROKER_HOST")
+            .unwrap_or_else(|| DEFAULT_MQTT_BROKER_HOST.to_string());
+        let broker_port_raw =
+            parse_env(lookup, "MQTT_BROKER_PORT", u32::from(DEFAULT_MQTT_BROKER_PORT))?;
         if !(1..=u32::from(u16::MAX)).contains(&broker_port_raw) {
             return Err(anyhow!("MQTT_BROKER_PORT must be between 1 and 65535"));
         }
         let broker_port = broker_port_raw as u16;
-        let raw_topics = env::var("MQTT_TOPIC_FILTERS")
-            .unwrap_or_else(|_| DEFAULT_MQTT_TOPIC_FILTERS.to_string());
+        let raw_topics = lookup("MQTT_TOPIC_FILTERS")
+            .unwrap_or_else(|| DEFAULT_MQTT_TOPIC_FILTERS.to_string());
         let topic_filters = raw_topics
             .split(',')
             .map(|topic| topic.trim().to_string())
@@ -175,7 +189,7 @@ impl MqttConfig {
         }
 
         let session_expiry_secs =
-            parse_env("MQTT_SESSION_EXPIRY_SECS", DEFAULT_MQTT_SESSION_EXPIRY_SECS)?;
+            parse_env(lookup, "MQTT_SESSION_EXPIRY_SECS", DEFAULT_MQTT_SESSION_EXPIRY_SECS)?;
         if NonZeroU32::new(session_expiry_secs).is_none() {
             return Err(anyhow!(
                 "MQTT_SESSION_EXPIRY_SECS must be greater than zero"
@@ -183,10 +197,12 @@ impl MqttConfig {
         }
 
         let retry_min_backoff_secs = parse_env(
+            lookup,
             "MQTT_RETRY_MIN_BACKOFF_SECS",
             DEFAULT_MQTT_RETRY_MIN_BACKOFF_SECS,
         )?;
         let retry_max_backoff_secs = parse_env(
+            lookup,
             "MQTT_RETRY_MAX_BACKOFF_SECS",
             DEFAULT_MQTT_RETRY_MAX_BACKOFF_SECS,
         )?;
@@ -199,16 +215,21 @@ impl MqttConfig {
             ));
         }
 
-        let sat_token_path = optional_path("MQTT_SAT_TOKEN_PATH");
-        let ca_cert_path = optional_path("MQTT_CA_CERT_PATH");
-        let x509_cert_path = optional_path("MQTT_X509_CERT_PATH");
-        let x509_key_path = optional_path("MQTT_X509_KEY_PATH");
+        let sat_token_path = optional_path(lookup, "MQTT_SAT_TOKEN_PATH");
+        let ca_cert_path = optional_path(lookup, "MQTT_CA_CERT_PATH");
+        let x509_cert_path = optional_path(lookup, "MQTT_X509_CERT_PATH");
+        let x509_key_path = optional_path(lookup, "MQTT_X509_KEY_PATH");
+        if x509_cert_path.is_some() != x509_key_path.is_some() {
+            return Err(anyhow!(
+                "MQTT_X509_CERT_PATH and MQTT_X509_KEY_PATH must be configured together"
+            ));
+        }
 
         let has_tls_material = sat_token_path.is_some()
             || ca_cert_path.is_some()
             || (x509_cert_path.is_some() && x509_key_path.is_some());
 
-        let mut use_tls = match optional_env("MQTT_USE_TLS") {
+        let mut use_tls = match optional_value(lookup, "MQTT_USE_TLS") {
             Some(value) => value
                 .parse::<bool>()
                 .map_err(|err| anyhow!("failed to parse MQTT_USE_TLS='{}': {}", value, err))?,
@@ -221,17 +242,27 @@ impl MqttConfig {
             tls_auto_enabled = true;
         }
 
+        let receive_max = parse_env(lookup, "MQTT_RECEIVE_MAX", DEFAULT_MQTT_RECEIVE_MAX)?;
+        let keep_alive_secs =
+            parse_env(lookup, "MQTT_KEEP_ALIVE_SECS", DEFAULT_MQTT_KEEP_ALIVE_SECS)?;
+        if receive_max == 0 {
+            return Err(anyhow!("MQTT_RECEIVE_MAX must be greater than zero"));
+        }
+        if keep_alive_secs == 0 {
+            return Err(anyhow!("MQTT_KEEP_ALIVE_SECS must be greater than zero"));
+        }
+
         Ok(Self {
             broker_host,
             broker_port,
-            client_id: env::var("MQTT_CLIENT_ID")
-                .unwrap_or_else(|_| format!("mqtt-otel-{}", Uuid::new_v4())),
+            client_id: lookup("MQTT_CLIENT_ID")
+                .unwrap_or_else(|| format!("mqtt-otel-{}", Uuid::new_v4())),
             topic_filters,
-            shared_subscription_group: env::var("MQTT_SHARED_SUBSCRIPTION")
-                .unwrap_or_else(|_| DEFAULT_MQTT_SHARED_SUBSCRIPTION.to_string()),
+            shared_subscription_group: lookup("MQTT_SHARED_SUBSCRIPTION")
+                .unwrap_or_else(|| DEFAULT_MQTT_SHARED_SUBSCRIPTION.to_string()),
             session_expiry_secs,
-            receive_max: parse_env("MQTT_RECEIVE_MAX", DEFAULT_MQTT_RECEIVE_MAX)?,
-            keep_alive_secs: parse_env("MQTT_KEEP_ALIVE_SECS", DEFAULT_MQTT_KEEP_ALIVE_SECS)?,
+            receive_max,
+            keep_alive_secs,
             retry_min_backoff_secs,
             retry_max_backoff_secs,
             use_tls,
@@ -245,18 +276,23 @@ impl MqttConfig {
 }
 
 impl CorrelationConfig {
-    fn from_env() -> Result<Self> {
+    fn from_lookup(lookup: &impl Fn(&str) -> Option<String>) -> Result<Self> {
+        let field_name = lookup("CORRELATION_ID_FIELD")
+            .unwrap_or_else(|| DEFAULT_CORRELATION_FIELD.to_string());
+        if field_name.trim().is_empty() {
+            return Err(anyhow!("CORRELATION_ID_FIELD cannot be empty"));
+        }
+
         Ok(Self {
-            field_name: env::var("CORRELATION_ID_FIELD")
-                .unwrap_or_else(|_| DEFAULT_CORRELATION_FIELD.to_string()),
-            allow_generated: parse_env("CORRELATION_ALLOW_GENERATED", true)?,
+            field_name,
+            allow_generated: parse_env(lookup, "CORRELATION_ALLOW_GENERATED", true)?,
         })
     }
 }
 
 impl HealthConfig {
-    fn from_env() -> Result<Self> {
-        let bind_addr = optional_env("HTTP_HEALTH_ADDR")
+    fn from_lookup(lookup: &impl Fn(&str) -> Option<String>) -> Result<Self> {
+        let bind_addr = optional_value(lookup, "HTTP_HEALTH_ADDR")
             .map(|value| {
                 value
                     .parse::<SocketAddr>()
@@ -270,11 +306,11 @@ impl HealthConfig {
             });
 
         let liveness_path = normalize_health_path(
-            optional_env("HTTP_HEALTH_LIVENESS_PATH"),
+            optional_value(lookup, "HTTP_HEALTH_LIVENESS_PATH"),
             DEFAULT_HEALTH_LIVENESS_PATH,
         );
         let readiness_path = normalize_health_path(
-            optional_env("HTTP_HEALTH_READINESS_PATH"),
+            optional_value(lookup, "HTTP_HEALTH_READINESS_PATH"),
             DEFAULT_HEALTH_READINESS_PATH,
         );
 
@@ -286,26 +322,25 @@ impl HealthConfig {
     }
 }
 
-fn parse_env<T>(key: &str, default: T) -> Result<T>
+fn parse_env<T>(lookup: &impl Fn(&str) -> Option<String>, key: &str, default: T) -> Result<T>
 where
     T: std::str::FromStr,
     T::Err: std::error::Error + Send + Sync + 'static,
 {
-    match env::var(key) {
-        Ok(value) => value
+    match lookup(key) {
+        Some(value) => value
             .parse::<T>()
             .map_err(|err| anyhow!("failed to parse {}='{}': {}", key, value, err)),
-        Err(env::VarError::NotPresent) => Ok(default),
-        Err(err) => Err(anyhow!("failed to read {}: {}", key, err)),
+        None => Ok(default),
     }
 }
 
-fn optional_env(key: &str) -> Option<String> {
-    env::var(key).ok().filter(|value| !value.trim().is_empty())
+fn optional_value(lookup: &impl Fn(&str) -> Option<String>, key: &str) -> Option<String> {
+    lookup(key).filter(|value| !value.trim().is_empty())
 }
 
-fn optional_path(key: &str) -> Option<PathBuf> {
-    optional_env(key).map(PathBuf::from)
+fn optional_path(lookup: &impl Fn(&str) -> Option<String>, key: &str) -> Option<PathBuf> {
+    optional_value(lookup, key).map(PathBuf::from)
 }
 
 fn normalize_health_path(value: Option<String>, default: &str) -> String {
@@ -323,6 +358,102 @@ fn normalize_health_path(value: Option<String>, default: &str) -> String {
         .unwrap_or_else(|| default.to_string())
 }
 
-fn default_instance_id() -> String {
-    env::var("HOSTNAME").unwrap_or_else(|_| Uuid::new_v4().to_string())
+fn default_instance_id(lookup: &impl Fn(&str) -> Option<String>) -> String {
+    lookup("HOSTNAME").unwrap_or_else(|| Uuid::new_v4().to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    fn lookup(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<String> {
+        let values: HashMap<String, String> = pairs
+            .iter()
+            .map(|(key, value)| ((*key).to_string(), (*value).to_string()))
+            .collect();
+        move |key| values.get(key).cloned()
+    }
+
+    #[test]
+    fn app_config_applies_defaults_and_normalizes_health_paths() {
+        let config = AppConfig::from_lookup(&lookup(&[
+            ("APP_LOG_LEVEL", "debug"),
+            ("OTEL_SERVICE_INSTANCE_ID", "fixture-instance"),
+            ("HTTP_HEALTH_LIVENESS_PATH", "live"),
+            ("HTTP_HEALTH_READINESS_PATH", "/ready"),
+        ]))
+        .unwrap();
+
+        assert_eq!(config.logging.level, "debug");
+        assert_eq!(config.telemetry.service_name, DEFAULT_SERVICE_NAME);
+        assert_eq!(config.telemetry.service_instance_id, "fixture-instance");
+        assert_eq!(config.mqtt.broker_host, DEFAULT_MQTT_BROKER_HOST);
+        assert_eq!(config.mqtt.topic_filters, vec!["telemetry/#"]);
+        assert!(!config.mqtt.use_tls);
+        assert_eq!(config.health.liveness_path, "/live");
+        assert_eq!(config.health.readiness_path, "/ready");
+    }
+
+    #[test]
+    fn telemetry_rejects_invalid_batches_delays_and_sampling() {
+        for pairs in [
+            &[("OTEL_BSP_MAX_EXPORT_BATCH_SIZE", "0")][..],
+            &[("OTEL_BSP_MAX_QUEUE_SIZE", "1"), ("OTEL_BSP_MAX_EXPORT_BATCH_SIZE", "2")][..],
+            &[("OTEL_BSP_SCHEDULE_DELAY", "0")][..],
+            &[("OTEL_BSP_EXPORT_TIMEOUT", "0")][..],
+            &[("OTEL_TRACES_SAMPLER_ARG", "-0.1")][..],
+            &[("OTEL_TRACES_SAMPLER_ARG", "1.1")][..],
+        ] {
+            assert!(AppConfig::from_lookup(&lookup(pairs)).is_err(), "{pairs:?}");
+        }
+    }
+
+    #[test]
+    fn mqtt_validates_topics_backoff_and_tls_material() {
+        for pairs in [
+            &[("MQTT_BROKER_PORT", "0")][..],
+            &[("MQTT_BROKER_PORT", "65536")][..],
+            &[("MQTT_TOPIC_FILTERS", " , ")][..],
+            &[("MQTT_SESSION_EXPIRY_SECS", "0")][..],
+            &[("MQTT_RETRY_MIN_BACKOFF_SECS", "6"), ("MQTT_RETRY_MAX_BACKOFF_SECS", "5")][..],
+            &[("MQTT_RECEIVE_MAX", "0")][..],
+            &[("MQTT_KEEP_ALIVE_SECS", "0")][..],
+            &[("MQTT_X509_CERT_PATH", "/cert.pem")][..],
+            &[("MQTT_USE_TLS", "invalid")][..],
+        ] {
+            assert!(AppConfig::from_lookup(&lookup(pairs)).is_err(), "{pairs:?}");
+        }
+
+        let config = AppConfig::from_lookup(&lookup(&[
+            ("MQTT_BROKER_PORT", "8883"),
+            ("MQTT_TOPIC_FILTERS", "telemetry/a, telemetry/b"),
+            ("MQTT_SAT_TOKEN_PATH", "/sat"),
+            ("MQTT_USE_TLS", "false"),
+        ]))
+        .unwrap();
+        assert_eq!(config.mqtt.broker_port, 8883);
+        assert_eq!(config.mqtt.topic_filters, vec!["telemetry/a", "telemetry/b"]);
+        assert!(config.mqtt.use_tls);
+        assert!(config.mqtt.tls_auto_enabled);
+
+        let x509 = AppConfig::from_lookup(&lookup(&[
+            ("MQTT_X509_CERT_PATH", "/cert.pem"),
+            ("MQTT_X509_KEY_PATH", "/key.pem"),
+        ]))
+        .unwrap();
+        assert!(x509.mqtt.use_tls);
+        assert_eq!(x509.mqtt.x509_cert_path, Some(PathBuf::from("/cert.pem")));
+    }
+
+    #[test]
+    fn correlation_and_health_reject_invalid_values() {
+        assert!(AppConfig::from_lookup(&lookup(&[("CORRELATION_ID_FIELD", "")])).is_err());
+        assert!(AppConfig::from_lookup(&lookup(&[("HTTP_HEALTH_ADDR", "invalid")]))
+            .is_err());
+
+        let config = AppConfig::from_lookup(&lookup(&[("CORRELATION_ALLOW_GENERATED", "false")]))
+            .unwrap();
+        assert!(!config.correlation.allow_generated);
+    }
 }

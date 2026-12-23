@@ -64,12 +64,13 @@ $WikiRepoFolder = ".wiki"
 $SidebarFile = "docs/_parts/_sidebar.md"
 
 # Ensure clean wiki directory
-Write-Host "Setting up wiki directory..."
+if ($MyInvocation.InvocationName -ne '.') { Write-Host "Setting up wiki directory..."
 if (Test-Path $WikiRepoFolder) {
     Get-ChildItem $WikiRepoFolder -Exclude ".git" | Remove-Item -Recurse -Force
 }
 else {
     New-Item -ItemType Directory -Path $WikiRepoFolder -Force | Out-Null
+}
 }
 
 # Navigation structure to track hierarchy
@@ -972,8 +973,7 @@ function Update-StandaloneRelativeLink {
 }
 
 # Main execution
-try {
-    Write-Host "Starting Azure DevOps Wiki build process..."
+if ($MyInvocation.InvocationName -ne '.') { try { Write-Host "Starting Azure DevOps Wiki build process..."
 
     # Parse navigation structure
     $navItems = ConvertFrom-SidebarNavigation
@@ -1005,4 +1005,5 @@ catch {
     Write-Error "Wiki build failed: $($_.Exception.Message)"
     Write-Error $_.Exception.StackTrace
     exit 1
+}
 }

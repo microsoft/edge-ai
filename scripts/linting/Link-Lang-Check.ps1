@@ -268,7 +268,7 @@ function ConvertTo-JsonOutput {
 }
 
 # Main script execution
-try {
+if ($MyInvocation.InvocationName -ne '.') { try {
     if ($Verbose) {
         Write-Information "Getting list of git-tracked text files..." -InformationAction Continue
     }
@@ -342,5 +342,6 @@ try {
 catch {
     Write-Error "An error occurred: $_"
     exit 1
+}
 }
 

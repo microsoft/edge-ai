@@ -79,11 +79,7 @@ function Set-ContentPreservePermission {
     $OriginalMode = $null
     if (Test-Path $Path) {
         try {
-            # Get file mode using ls -la (cross-platform)
-            $lsOutput = & ls -la $Path 2>$null
-            if ($LASTEXITCODE -eq 0 -and $lsOutput -match '^([drwx-]+)') {
-                $OriginalMode = $Matches[1]
-            }
+            $OriginalMode = (Get-Item -LiteralPath $Path -ErrorAction Stop).Mode
         }
         catch {
             Write-SecurityLog -Level 'Warning' -Message "Warning: Could not determine original file permissions for $Path"
@@ -865,11 +861,11 @@ function Main {
 }
 
 # Execute main function
-try {
-    Main
+if ($MyInvocation.InvocationName -ne '.') { try { Main
     exit 0
 }
 catch {
     Write-SecurityLog -Level 'Error' -Message "Script failed: $_"
     exit 1
+}
 }

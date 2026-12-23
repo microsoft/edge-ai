@@ -17,6 +17,8 @@ const ALERT = {
 describe("processAlerts", () => {
   let handler;
   let parseAlertPayload;
+  let extractSeverity;
+  let validateWebhookUrl;
   let context;
   let fetchMock;
 
@@ -33,7 +35,11 @@ describe("processAlerts", () => {
     vi.stubGlobal("fetch", fetchMock);
     context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
 
-    ({ parseAlertPayload } = await import("../../src/functions/processAlerts.js"));
+    ({
+      parseAlertPayload,
+      extractSeverity,
+      validateWebhookUrl,
+    } = await import("../../src/functions/processAlerts.js"));
     expect(eventHub).toHaveBeenCalledExactlyOnceWith(
       "processAlerts",
       expect.objectContaining({ cardinality: "many", handler: expect.any(Function) }),
@@ -57,6 +63,38 @@ describe("processAlerts", () => {
     expect(parseAlertPayload(Buffer.from(json))).toEqual(ALERT);
     expect(parseAlertPayload("{invalid-json")).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["http://notifications.example.com/alerts", "must use HTTPS"],
+    ["https://localhost/alerts", "private/internal"],
+    ["https://127.0.0.1/alerts", "private/internal"],
+    ["https://169.254.169.254/metadata", "private/internal"],
+    ["https://[::1]/alerts", "private/internal"],
+    ["https://10.0.0.1/alerts", "private/internal"],
+  ])("rejects unsafe webhook URL %s", (url, reason) => {
+    expect(() => validateWebhookUrl(url)).toThrow(reason);
+  });
+
+  it.each([
+    [{ severity: "HIGH" }, "high"],
+    [{ score: 0.95 }, "critical"],
+    [{ confidence: 0.8 }, "high"],
+    [{ confidence: 0.5 }, "medium"],
+    [{ confidence: 0.49 }, "low"],
+  ])("maps alert severity for %o", (alert, expected) => {
+    expect(extractSeverity(alert)).toBe(expected);
+  });
+
+  it("skips the batch when no webhook is configured", async () => {
+    vi.stubEnv("NOTIFICATION_WEBHOOK_URL", "");
+
+    await handler([ALERT], context);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(context.error).toHaveBeenCalledExactlyOnceWith(
+      "NOTIFICATION_WEBHOOK_URL is not configured, skipping batch",
+    );
   });
 
   it("rejects a private non-HTTPS webhook before dispatch", async () => {
@@ -98,6 +136,27 @@ describe("processAlerts", () => {
     expect(context.error).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [
+      "Teams",
+      "https://webhook.office.com/webhookb2/example",
+      (payload) => payload.attachments[0].content.type === "AdaptiveCard",
+    ],
+    [
+      "Slack",
+      "https://hooks.slack.com/services/example",
+      (payload) => payload.blocks[0].type === "header",
+    ],
+  ])("builds a %s payload for the detected destination", async (_provider, url, matches) => {
+    vi.stubEnv("NOTIFICATION_WEBHOOK_URL", url);
+
+    await handler([ALERT], context);
+
+    const payload = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(matches(payload)).toBe(true);
+    expect(context.error).not.toHaveBeenCalled();
+  });
+
   it("flushes medium alerts at batch end before the digest interval elapses", async () => {
     vi.stubEnv("ALERT_SEVERITY_THRESHOLD", "medium");
     const alert = { ...ALERT, severity: "medium", confidence: 0.6 };
@@ -133,6 +192,30 @@ describe("processAlerts", () => {
     expect(context.error).not.toHaveBeenCalled();
   });
 
+  it("records malformed messages and continues the batch", async () => {
+    await handler(["{invalid-json", ALERT], context);
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(context.warn).toHaveBeenCalledWith("Skipping unparseable message");
+    expect(context.log).toHaveBeenCalledWith(
+      "Batch complete: 1 dispatched, 1 skipped, 0 deduplicated, 0 buffered, 0 errors",
+    );
+  });
+
+  it("logs low-severity alerts without dispatching", async () => {
+    vi.stubEnv("ALERT_SEVERITY_THRESHOLD", "low");
+
+    await handler([{ ...ALERT, severity: "low" }], context);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(context.log).toHaveBeenCalledWith(
+      "Low-severity alert logged for dashboard (not dispatched)",
+    );
+    expect(context.log).toHaveBeenCalledWith(
+      "Batch complete: 0 dispatched, 1 skipped, 0 deduplicated, 0 buffered, 0 errors",
+    );
+  });
+
   it("retries a transient server error once and records successful dispatch", async () => {
     fetchMock.mockResolvedValueOnce({ ok: false, status: 503 });
 
@@ -155,5 +238,31 @@ describe("processAlerts", () => {
       "Batch complete: 1 dispatched, 0 skipped, 0 deduplicated, 0 buffered, 0 errors",
     );
     expect(context.error).not.toHaveBeenCalled();
+  });
+
+  it("does not retry a client error", async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 400 });
+
+    await handler([ALERT], context);
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(context.error).toHaveBeenCalledWith("Webhook dispatch failed: HTTP 400");
+    expect(context.log).toHaveBeenCalledWith(
+      "Batch complete: 0 dispatched, 0 skipped, 0 deduplicated, 0 buffered, 1 errors",
+    );
+  });
+
+  it("retries a network error once and records terminal failure", async () => {
+    fetchMock.mockRejectedValue(new Error("connection reset"));
+
+    await handler([ALERT], context);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(context.warn).toHaveBeenCalledExactlyOnceWith(
+      "Webhook request error: connection reset, retrying",
+    );
+    expect(context.error).toHaveBeenCalledExactlyOnceWith(
+      "Webhook dispatch error after 2 attempts: connection reset",
+    );
   });
 });

@@ -25,7 +25,7 @@ function Test-ComposeRequirement {
         [pscustomobject]$Context
     )
 
-    if ($null -eq $Context -or $null -eq $Context.Compose) {
+    if ($null -eq $Context -or $null -eq $Context.PSObject.Properties['Compose'] -or $null -eq $Context.PSObject.Properties['Compose'].Value) {
         throw "Build context compose state is required"
     }
 

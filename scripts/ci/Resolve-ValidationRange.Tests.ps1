@@ -4,33 +4,17 @@
 
 BeforeAll {
     $ResolverPath = (Resolve-Path (Join-Path $PSScriptRoot 'Resolve-ValidationRange.ps1')).Path
-    $Tokens = $null
-    $Errors = $null
-    $Ast = [System.Management.Automation.Language.Parser]::ParseFile(
-        $ResolverPath, [ref]$Tokens, [ref]$Errors)
-    $FunctionDefinitions = $Ast.FindAll(
-        { param($Node) $Node -is [System.Management.Automation.Language.FunctionDefinitionAst] },
-        $true)
-    $FunctionScript = ($FunctionDefinitions | ForEach-Object { $_.Extent.Text }) -join "`n"
-    . ([scriptblock]::Create($FunctionScript))
+    . $ResolverPath `
+        -EventName 'merge_group' `
+        -ExpectedHeadSha 'fixture-head' `
+        -OutputFile (Join-Path $TestDrive 'import-output.txt')
 
     $script:RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
     $script:AggregateWorkflowPath = Join-Path $script:RepoRoot '.github/workflows/pr-validation.yml'
     $script:AggregateWorkflow = Get-Content -Path $script:AggregateWorkflowPath -Raw
 
     $FrontmatterPath = Join-Path $script:RepoRoot 'scripts/Validate-MarkdownFrontmatter.ps1'
-    $FrontmatterTokens = $null
-    $FrontmatterErrors = $null
-    $FrontmatterAst = [System.Management.Automation.Language.Parser]::ParseFile(
-        $FrontmatterPath, [ref]$FrontmatterTokens, [ref]$FrontmatterErrors)
-    $FrontmatterFunction = $FrontmatterAst.FindAll(
-        {
-            param($Node)
-            $Node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
-            $Node.Name -eq 'Resolve-FrontmatterValidationSelection'
-        },
-        $true)
-    . ([scriptblock]::Create($FrontmatterFunction.Extent.Text))
+    . $FrontmatterPath
 
     function Get-WorkflowJobBlock {
         <#

@@ -673,7 +673,7 @@ function Convert-PathsToJson {
 }
 
 # Get changed files for IaC detection
-$changeParameters = @{
+if ($MyInvocation.InvocationName -ne '.') { $changeParameters = @{
     BaseBranch = $BaseBranch
     ChangeMode = $ChangeMode
     BaseSha    = $BaseSha
@@ -914,4 +914,5 @@ if (-not $OutputFile -or $OutputJson) {
 
     # Return for module/dot-sourcing usage
     return $jsonString
+}
 }

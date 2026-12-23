@@ -119,7 +119,7 @@ function Compare-FileContent {
 }
 
 # Main script execution starts here
-Write-Information "Comparing Azure DevOps templates with GitHub workflow files..." -InformationAction Continue
+if ($MyInvocation.InvocationName -ne '.') { Write-Information "Comparing Azure DevOps templates with GitHub workflow files..." -InformationAction Continue
 
 # Verify paths exist
 if (-not (Test-Path -Path $AzDoPath)) {
@@ -263,4 +263,5 @@ if ($inconsistentFiles -gt 0 -or $missingFiles -gt 0) {
 else {
     Write-Information "`n✅ All files are consistent between Azure DevOps and GitHub." -InformationAction Continue
     exit 0
+}
 }

@@ -83,10 +83,12 @@ jobs:
     name: PowerShell Provider Tests
     permissions:
       contents: read
+      id-token: write
     uses: ./.github/workflows/resource-provider-pwsh-tests.yml
     with:
       working-directory: 'src/azure-resource-providers'
       test-results-output: 'PWSH-TEST-RESULTS.xml'
+      upload-coverage: true
 
   # Security scanning (main): Gitleaks and Secretlint stay enforced; Grype
   # repository-wide findings are advisory and surface through uploaded SARIF,
@@ -169,6 +171,53 @@ jobs:
       id-token: write
     uses: ./.github/workflows/rust-tests.yml
     secrets: inherit
+
+  javascript-tests-main:
+    name: JavaScript Tests
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/javascript-tests.yml
+    with:
+      upload-coverage: true
+
+  pester-tests-main:
+    name: PowerShell Tests
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PowerShell modules
+        uses: ./.github/actions/setup-ps-modules
+
+      - name: Run Pester Tests with coverage
+        id: pester
+        shell: pwsh
+        run: ./scripts/Invoke-Pester.ps1 -CI -CodeCoverage -OutputPath ./test-results
+
+      - name: Upload Pester coverage to Codecov
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          files: test-results/coverage.xml
+          flags: powershell
+          name: powershell-coverage-main
+          use_oidc: true
+          fail_ci_if_error: true
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pester-test-results-main
+          path: test-results/
+          if-no-files-found: error
+          retention-days: 30
 
   # Dependency advisory audit (cargo-audit + govulncheck) for main branch
   dep-audit-main:

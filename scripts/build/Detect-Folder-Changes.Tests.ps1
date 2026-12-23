@@ -4,15 +4,13 @@
 
 BeforeAll {
     $script:SutPath = (Resolve-Path (Join-Path -Path $PSScriptRoot -ChildPath 'Detect-Folder-Changes.ps1')).Path
-    $tokens = $null
-    $errors = $null
-    $ast = [System.Management.Automation.Language.Parser]::ParseFile(
-        $script:SutPath, [ref]$tokens, [ref]$errors)
-    $functionDefs = $ast.FindAll(
-        { param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] },
-        $true)
-    $functionScript = ($functionDefs | ForEach-Object { $_.Extent.Text }) -join "`n"
-    . ([scriptblock]::Create($functionScript))
+    $script:ImportRepoRoot = Join-Path $TestDrive 'repo'
+    New-Item -ItemType Directory -Path $script:ImportRepoRoot -Force | Out-Null
+    Mock git {
+        $global:LASTEXITCODE = 0
+        $script:ImportRepoRoot
+    }
+    . $script:SutPath -ChangeMode full
 }
 
 Describe 'Test-IsRustChangeFile' -Tag 'Unit' {

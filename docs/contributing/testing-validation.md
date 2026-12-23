@@ -47,7 +47,36 @@ is:pr is:merged repo:microsoft/edge-ai label:bug -label:regression-test
 | **Terraform**  | native `terraform test` | One `.tftest.hcl` per component with `command = plan` |
 | **Rust**       | `cargo test`            | `#[cfg(test)]` module covering core logic             |
 | **.NET**       | xUnit / NUnit           | Test project covering business logic                  |
-| **JavaScript** | vitest                  | Test file with 80% coverage threshold                 |
+| **JavaScript** | vitest                  | Test file with machine-readable coverage output       |
+
+### Coverage Evidence
+
+The OpenSSF Silver `test_statement_coverage80` criterion is a project-wide statement-coverage requirement. The repository reports coverage rather than hiding measured source:
+
+- JavaScript CI runs `npm run test:coverage` for the tiered notification service and Chat With Factory application. Main-branch CI uploads each Cobertura report to Codecov, while pull requests retain the report as a test artifact.
+- PowerShell CI generates JaCoCo reports for the repository scripts and resource-provider scripts. Main-branch CI uploads the reports to Codecov, while pull requests retain them as test artifacts.
+- Coverage uploads fail the affected CI job when the report cannot be published.
+- JavaScript and PowerShell flags use Codecov carry-forward handling so PRs after the main-branch baseline migration retain the expanded denominator without forcing the transition PR through a false regression comparison.
+- The 80% Codecov patch status remains informational. It measures changed lines and does not satisfy the project-wide OpenSSF criterion by itself.
+- Coverage must come from executed behavior tests. Do not add source exclusions or report-only counters to improve the displayed percentage.
+
+Run the following package-specific commands to reproduce JavaScript coverage locally:
+
+```bash
+cd src/500-application/513-tiered-notification-service
+npm ci
+npm run test:coverage
+
+cd ../516-chat-with-your-factory/services/chat-with-your-factory
+npm ci
+npm run test:coverage
+```
+
+Run full repository-script Pester coverage with:
+
+```powershell
+pwsh ./scripts/Invoke-Pester.ps1 -CI -CodeCoverage -OutputPath ./test-results
+```
 
 ## Testing Philosophy
 

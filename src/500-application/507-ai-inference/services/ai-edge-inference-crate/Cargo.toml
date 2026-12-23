@@ -16,7 +16,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 # ONNX Runtime for AI inference (optional)
 ort = { version = "2.0.0-rc.10", optional = true }
-ndarray = { version = "0.15", optional = true }
+ndarray = "0.15"
 
 # Core utilities
 serde = { version = "1.0", features = ["derive"] }
@@ -69,7 +69,7 @@ default = ["onnx"]
 minimal = []
 # The ONNX Runtime backend is compiled under `onnx-runtime`; `onnx` enables it
 onnx = ["onnx-runtime"]
-onnx-runtime = ["ort", "ndarray"]
+onnx-runtime = ["ort"]
 candle = ["candle-core", "candle-nn", "candle-transformers", "candle-onnx"]
 gpu = ["ort?/cuda", "ort?/tensorrt"]
 cpu-only = []

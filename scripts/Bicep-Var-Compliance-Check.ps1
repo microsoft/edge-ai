@@ -79,7 +79,7 @@ function Find-BicepFile {
             # Use regex to handle both Windows (\) and Unix (/) path separators
             if ($directory -match 'blueprints') {
                 $filteredFiles = $files | Where-Object {
-                    $relativePath = $_.FullName.Replace($PWD.Path, "").TrimStart("\\", "/")
+                    $relativePath = $_.FullName.Replace($PWD.Path, "").TrimStart([char[]]@('\', '/'))
                     -not ($relativePath -match '^blueprints[/\\\\]modules[/\\\\]')
                 }
                 $bicepFiles += $filteredFiles.FullName
@@ -140,7 +140,7 @@ function Convert-BicepToArmTemplate {
         }
 
         # Get relative path structure to maintain the folder structure within the centralized .arm directory
-        $relativePath = [System.IO.Path]::GetDirectoryName($BicepFilePath).Replace($PWD.Path, "").TrimStart("/\")
+        $relativePath = [System.IO.Path]::GetDirectoryName($BicepFilePath).Replace($PWD.Path, "").TrimStart([char[]]@('/', '\'))
         $targetDir = if ([string]::IsNullOrEmpty($relativePath)) {
             $rootArmDirectory
         }
@@ -480,7 +480,7 @@ function Compare-BicepVariable {
 # Main Execution Code
 
 # Display a friendly message showing which directories we're checking
-Write-Verbose "Checking Bicep variable consistency in the following directories:"
+if ($MyInvocation.InvocationName -ne '.') { Write-Verbose "Checking Bicep variable consistency in the following directories:"
 foreach ($path in $DirectoryPaths) {
     Write-Verbose "  - $path"
 }
@@ -558,3 +558,4 @@ else {
 
 # Always exit with code 0, let the pipeline decide whether to break the build
 exit 0
+}

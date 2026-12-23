@@ -400,8 +400,7 @@ function Write-HealthSummary {
     return ($script:Results.summary.failed -eq 0)
 }
 
-try {
-    Write-Host "🔍 Performing health checks for: $SiteUrl" -ForegroundColor Cyan
+if ($MyInvocation.InvocationName -ne '.') { try { Write-Host "🔍 Performing health checks for: $SiteUrl" -ForegroundColor Cyan
     Write-Host "⏰ Timestamp: $($script:Results.timestamp)" -ForegroundColor Gray
     Write-Host '' -ForegroundColor White
 
@@ -440,4 +439,5 @@ try {
 } catch {
     Write-Error "❌ Unexpected error: $($_.Exception.Message)"
     exit 2
+}
 }

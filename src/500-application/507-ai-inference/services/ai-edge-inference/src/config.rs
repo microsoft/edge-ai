@@ -364,6 +364,67 @@ fn parse_shape(shape_str: &str) -> Result<Vec<i64>> {
 mod tests {
     use super::*;
 
+    fn component_config(models_directory: PathBuf) -> ComponentConfig {
+        ComponentConfig {
+            mqtt: MqttConfig {
+                broker_hostname: "broker.example".to_string(),
+                broker_port: 1883,
+                tls_ca_file: "ca.crt".to_string(),
+                sat_file: "sat".to_string(),
+                topic_prefix: "edge-ai/test/".to_string(),
+                input_topics: vec!["edge-ai/+/+/camera/snapshots".to_string()],
+                qos_level: 1,
+                keep_alive_seconds: 60,
+                connection_timeout_seconds: 5,
+                retry_attempts: 2,
+                retry_delay_ms: 10,
+            },
+            inference: InferenceConfig {
+                models_directory,
+                default_models: vec![DefaultModel {
+                    name: "identity".to_string(),
+                    file_path: "identity.onnx".to_string(),
+                    model_type: "Vision".to_string(),
+                    version: "1".to_string(),
+                    auto_load: true,
+                    description: "fixture".to_string(),
+                }],
+                global_confidence_threshold: 0.5,
+                max_predictions_per_model: 5,
+                enable_gpu: false,
+                enable_tensorrt: false,
+                enable_cuda: false,
+                gpu_memory_limit_mb: Some(256),
+                num_threads: Some(2),
+                enable_parallel_processing: true,
+                batch_size: 2,
+                inference_timeout_ms: 500,
+                enable_model_caching: true,
+                max_concurrent_inferences: 2,
+                message_queue_capacity: 8,
+                rate_limit_per_second: 4.0,
+                is_drop_on_backpressure: true,
+            },
+            monitoring: MonitoringConfig {
+                enable_metrics: true,
+                log_level: "debug".to_string(),
+                enable_timing_metrics: true,
+                enable_memory_metrics: false,
+                metrics_export_interval_sec: 15,
+                health_port: 8080,
+                enable_test_endpoints: false,
+            },
+            site: SiteContext {
+                site_id: "site-1".to_string(),
+                facility_name: "facility-1".to_string(),
+                business_unit: Some("operations".to_string()),
+                region: Some("west".to_string()),
+                environmental_data: HashMap::new(),
+                equipment_mapping: HashMap::new(),
+            },
+        }
+    }
+
     fn paths(models: &str) -> Vec<(String, String)> {
         parse_default_models(models)
             .unwrap()
@@ -414,5 +475,78 @@ mod tests {
     #[test]
     fn empty_default_models_use_default_file() {
         assert_eq!(paths(" "), vec![("default".to_string(), "default.onnx".to_string())]);
+    }
+
+    #[test]
+    fn validates_component_fields_and_maps_every_inference_setting() {
+        let temp = tempfile::tempdir().unwrap();
+        let config = component_config(temp.path().to_path_buf());
+        config.validate().unwrap();
+
+        let mapped = config.create_inference_config();
+        assert_eq!(mapped.models.models_directory, temp.path());
+        assert_eq!(mapped.models.default_models.as_ref().unwrap()["identity"], "identity.onnx");
+        assert_eq!(mapped.performance.batch_size, 2);
+        assert_eq!(mapped.performance.num_threads, Some(2));
+        assert_eq!(mapped.hardware.gpu_memory_limit_mb, Some(256));
+        assert!(!mapped.hardware.use_gpu);
+        assert_eq!(mapped.monitoring.log_level, "debug");
+        assert_eq!(mapped.site_context.site_id, "site-1");
+
+        let mut invalid = config.clone();
+        invalid.mqtt.broker_hostname.clear();
+        assert!(invalid.validate().is_err());
+        invalid = config.clone();
+        invalid.mqtt.broker_port = 0;
+        assert!(invalid.validate().is_err());
+        invalid = config.clone();
+        invalid.mqtt.topic_prefix.clear();
+        assert!(invalid.validate().is_err());
+        invalid = config.clone();
+        invalid.inference.global_confidence_threshold = 1.1;
+        assert!(invalid.validate().is_err());
+        invalid = config.clone();
+        invalid.inference.batch_size = 0;
+        assert!(invalid.validate().is_err());
+        invalid = config.clone();
+        invalid.site.site_id.clear();
+        assert!(invalid.validate().is_err());
+    }
+
+    #[test]
+    fn parses_shapes_model_types_and_invalid_json_fallbacks() {
+        assert_eq!(parse_shape("1, 3, 224, 224").unwrap(), vec![1, 3, 224, 224]);
+        assert!(parse_shape("1,not-a-number").is_err());
+
+        let config = component_config(PathBuf::from("."));
+        assert_eq!(
+            config.parse_model_type("vision"),
+            ai_edge_inference_crate::ModelType::Vision
+        );
+        assert_eq!(
+            config.parse_model_type("audio"),
+            ai_edge_inference_crate::ModelType::Audio
+        );
+        assert_eq!(
+            config.parse_model_type("text"),
+            ai_edge_inference_crate::ModelType::Text
+        );
+        assert_eq!(
+            config.parse_model_type("multimodal"),
+            ai_edge_inference_crate::ModelType::Multimodal
+        );
+        assert_eq!(
+            config.parse_model_type("unknown"),
+            ai_edge_inference_crate::ModelType::Custom
+        );
+
+        assert_eq!(
+            parse_environmental_data("not-json")["temperature_c"],
+            serde_json::json!(22.5)
+        );
+        assert_eq!(
+            parse_equipment_mapping("not-json")["camera-001"],
+            "Main Entrance Camera"
+        );
     }
 }

@@ -74,11 +74,7 @@ function Set-ContentPreservePermission {
     $OriginalMode = $null
     if (Test-Path $Path) {
         try {
-            # Get file mode using ls -la (cross-platform)
-            $lsOutput = & ls -la $Path 2>$null
-            if ($LASTEXITCODE -eq 0 -and $lsOutput -match '^([drwx-]+)') {
-                $OriginalMode = $Matches[1]
-            }
+            $OriginalMode = (Get-Item -LiteralPath $Path -ErrorAction Stop).Mode
         }
         catch {
             Write-SecurityLog "Warning: Could not determine original file permissions for $Path" -Level Warning
@@ -468,7 +464,7 @@ function Write-OutputResult {
 }
 
 # Main execution
-Write-SecurityLog "Starting shell script SHA pinning process..." -Level Info
+if ($MyInvocation.InvocationName -ne '.') { Write-SecurityLog "Starting shell script SHA pinning process..." -Level Info
 
 # Initialize tracking variables
 $SecurityIssues = @()
@@ -498,4 +494,5 @@ Write-OutputResult -SecurityIssues $SecurityIssues -OutputFormat $OutputFormat -
 if ($WhatIf) {
     Write-SecurityLog "WhatIf mode - no changes were applied" -Level Info
     Write-SecurityLog "Run without -WhatIf to apply the changes" -Level Info
+}
 }

@@ -14,7 +14,28 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-Import-Module (Join-Path $PSScriptRoot 'ci/Modules/CIHelpers.psm1') -Force
+function Get-FailedTest {
+    param([object]$Container)
+    $failures = @()
+    foreach ($block in $Container.Blocks) {
+        foreach ($test in $block.Tests) {
+            if ($test.Result -eq 'Failed') {
+                $failures += @{
+                    Name  = $test.ExpandedName
+                    Error = $test.ErrorRecord.Exception.Message
+                    File  = $test.ScriptBlock.File
+                    Line  = $test.ScriptBlock.StartPosition.StartLine
+                }
+            }
+        }
+        if ($block.Blocks.Count -gt 0) {
+            $failures += Get-FailedTest -Container $block
+        }
+    }
+    return $failures
+}
+
+if ($MyInvocation.InvocationName -ne '.') { Import-Module (Join-Path $PSScriptRoot 'ci/Modules/CIHelpers.psm1') -Force
 
 $pesterModule = Get-Module -ListAvailable -Name Pester |
     Where-Object { $_.Version -eq [version]'5.9.1' } |
@@ -54,27 +75,6 @@ if (-not (Test-Path $OutputPath)) {
 
 $result = Invoke-Pester -Configuration $config
 
-function Get-FailedTest {
-    param([object]$Container)
-    $failures = @()
-    foreach ($block in $Container.Blocks) {
-        foreach ($test in $block.Tests) {
-            if ($test.Result -eq 'Failed') {
-                $failures += @{
-                    Name  = $test.ExpandedName
-                    Error = $test.ErrorRecord.Exception.Message
-                    File  = $test.ScriptBlock.File
-                    Line  = $test.ScriptBlock.StartPosition.StartLine
-                }
-            }
-        }
-        if ($block.Blocks.Count -gt 0) {
-            $failures += Get-FailedTest -Container $block
-        }
-    }
-    return $failures
-}
-
 $allFailures = @()
 foreach ($container in $result.Containers) {
     $allFailures += Get-FailedTest -Container $container
@@ -111,4 +111,5 @@ Set-CIOutput -Name 'fail-count' -Value $result.FailedCount.ToString()
 
 if ($CI -and $result.FailedCount -gt 0) {
     exit 1
+}
 }

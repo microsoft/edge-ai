@@ -486,7 +486,7 @@ end {
 
     # Main execution flow
     # Ensure OutputFolder exists and clean if needed
-    if (-not (Test-Path -Path $OutputFolder)) {
+    if ($MyInvocation.InvocationName -ne '.') { if (-not (Test-Path -Path $OutputFolder)) {
         New-Item -Path $OutputFolder -ItemType Directory | Out-Null
         Write-Host "Created output directory: $OutputFolder"
     }
@@ -534,5 +534,6 @@ end {
     else {
         Write-Host "No reports to aggregate" -ForegroundColor Yellow
         return $null
+    }
     }
 }

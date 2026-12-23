@@ -547,6 +547,7 @@ function Get-SecurityScannerJsonContent {
     #>
     param(
         [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
         [object[]]$Output
     )
 
