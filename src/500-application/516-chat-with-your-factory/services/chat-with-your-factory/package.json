@@ -46,7 +46,7 @@
     "express-rate-limit": "^8.5.2",
     "jose": "^6.2.1",
     "microsoft-cognitiveservices-speech-sdk": "^1.51.0",
-    "mssql": "^12.5.5",
+    "mssql": "^12.8.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "ws": "^8.23.1"
