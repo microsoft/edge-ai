@@ -445,3 +445,87 @@ run "reject_min_nodes_above_max_nodes" {
     data.azurerm_client_config.current,
   ]
 }
+
+run "registry_without_compute" {
+  command = plan
+
+  variables {
+    resource_prefix               = run.setup_tests.resource_prefix
+    environment                   = "test"
+    instance                      = "001"
+    location                      = run.setup_tests.location
+    resource_group                = run.setup_tests.resource_group
+    application_insights          = run.setup_tests.application_insights
+    key_vault                     = run.setup_tests.key_vault
+    storage_account               = run.setup_tests.storage_account
+    acr                           = run.setup_tests.acr
+    virtual_network               = run.setup_tests.virtual_network
+    should_deploy_registry        = true
+    should_create_compute_cluster = false
+  }
+
+  assert {
+    condition     = length(module.registry) == 1
+    error_message = "Registry creation must work independently of compute."
+  }
+}
+
+run "registry_with_legacy_description" {
+  command = plan
+
+  variables {
+    resource_prefix               = run.setup_tests.resource_prefix
+    environment                   = "test"
+    instance                      = "001"
+    location                      = run.setup_tests.location
+    resource_group                = run.setup_tests.resource_group
+    application_insights          = run.setup_tests.application_insights
+    key_vault                     = run.setup_tests.key_vault
+    storage_account               = run.setup_tests.storage_account
+    acr                           = run.setup_tests.acr
+    virtual_network               = run.setup_tests.virtual_network
+    should_deploy_registry        = true
+    should_create_compute_cluster = false
+    registry_description          = "legacy-description-regression-marker"
+  }
+
+  assert {
+    condition     = length(module.registry) == 1
+    error_message = "Legacy description input must not prevent registry planning."
+  }
+
+  assert {
+    condition     = output.registry.name == "mlr-${run.setup_tests.resource_prefix}-test-001"
+    error_message = "Registry naming must remain unchanged."
+  }
+}
+
+run "registry_disabled_with_description" {
+  command = plan
+
+  variables {
+    resource_prefix               = run.setup_tests.resource_prefix
+    environment                   = "test"
+    instance                      = "001"
+    location                      = run.setup_tests.location
+    resource_group                = run.setup_tests.resource_group
+    application_insights          = run.setup_tests.application_insights
+    key_vault                     = run.setup_tests.key_vault
+    storage_account               = run.setup_tests.storage_account
+    acr                           = run.setup_tests.acr
+    virtual_network               = run.setup_tests.virtual_network
+    should_deploy_registry        = false
+    should_create_compute_cluster = false
+    registry_description          = "legacy-description-regression-marker"
+  }
+
+  assert {
+    condition     = length(module.registry) == 0
+    error_message = "A description must not implicitly enable registry creation."
+  }
+
+  assert {
+    condition     = output.registry == null
+    error_message = "Disabled registry output must remain null."
+  }
+}

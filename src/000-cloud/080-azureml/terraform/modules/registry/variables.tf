@@ -39,9 +39,12 @@ variable "resource_group_name" {
   description = "Name of the resource group"
 }
 
+# Retain this input for compatibility with existing module callers.
+# The registry API does not support properties.description.
+# tflint-ignore: terraform_unused_declarations
 variable "description" {
   type        = string
-  description = "Description for the AzureML Registry"
+  description = "Retained for backward compatibility. Ignored because the AzureML Registry API version 2025-07-01-preview does not support properties.description."
 }
 
 variable "should_enable_public_network_access" {

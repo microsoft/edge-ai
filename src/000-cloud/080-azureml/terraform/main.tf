@@ -114,7 +114,7 @@ module "registry" {
   location            = var.location
   resource_group_name = var.resource_group.name
 
-  description = coalesce(var.registry_description, "Azure Machine Learning Registry for ${var.resource_prefix}-${var.environment}-${var.instance}")
+  description = var.registry_description
 
   should_enable_public_network_access = var.registry_should_enable_public_network_access
 
