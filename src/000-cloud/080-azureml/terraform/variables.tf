@@ -371,7 +371,7 @@ variable "should_deploy_registry" {
 
 variable "registry_description" {
   type        = string
-  description = "Description for the AzureML Registry. Otherwise, 'Azure Machine Learning Registry for {resource_prefix}-{environment}-{instance}'"
+  description = "Retained for backward compatibility. Ignored because the AzureML Registry API version 2025-07-01-preview does not support properties.description."
   default     = null
 }
 

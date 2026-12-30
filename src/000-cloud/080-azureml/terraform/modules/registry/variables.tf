@@ -41,7 +41,7 @@ variable "resource_group_name" {
 
 variable "description" {
   type        = string
-  description = "Description for the AzureML Registry"
+  description = "Retained for backward compatibility. Ignored because the AzureML Registry API version 2025-07-01-preview does not support properties.description."
 }
 
 variable "should_enable_public_network_access" {

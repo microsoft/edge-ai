@@ -28,21 +28,21 @@ Creates an Azure Machine Learning Registry with optional private endpoint suppor
 
 ## Inputs
 
-| Name                                    | Description                                                             | Type                                        | Default | Required |
-|-----------------------------------------|-------------------------------------------------------------------------|---------------------------------------------|---------|:--------:|
-| acr                                     | Azure Container Registry from cloud ACR component                       | ```object({ id = string name = string })``` | n/a     |   yes    |
-| api\_dns\_zone\_id                      | ID of the privatelink.api.azureml.ms DNS zone shared with the workspace | `string`                                    | n/a     |   yes    |
-| description                             | Description for the AzureML Registry                                    | `string`                                    | n/a     |   yes    |
-| environment                             | Environment for all resources in this module: dev, test, or prod        | `string`                                    | n/a     |   yes    |
-| instance                                | Instance identifier for naming resources: 001, 002, etc                 | `string`                                    | n/a     |   yes    |
-| location                                | Location for all resources in this module                               | `string`                                    | n/a     |   yes    |
-| private\_endpoint\_subnet\_id           | Subnet ID for the private endpoint                                      | `string`                                    | n/a     |   yes    |
-| resource\_group                         | Resource group object containing name and id                            | ```object({ id = string name = string })``` | n/a     |   yes    |
-| resource\_group\_name                   | Name of the resource group                                              | `string`                                    | n/a     |   yes    |
-| resource\_prefix                        | Prefix for all resources in this module                                 | `string`                                    | n/a     |   yes    |
-| should\_enable\_private\_endpoint       | Whether to create a private endpoint for the registry                   | `bool`                                      | n/a     |   yes    |
-| should\_enable\_public\_network\_access | Whether to enable public network access to the registry                 | `bool`                                      | n/a     |   yes    |
-| storage\_account                        | Storage account from cloud data component                               | ```object({ id = string name = string })``` | n/a     |   yes    |
+| Name                                    | Description                                                                                                                                       | Type                                        | Default | Required |
+|-----------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------|---------|:--------:|
+| acr                                     | Azure Container Registry from cloud ACR component                                                                                                 | ```object({ id = string name = string })``` | n/a     |   yes    |
+| api\_dns\_zone\_id                      | ID of the privatelink.api.azureml.ms DNS zone shared with the workspace                                                                           | `string`                                    | n/a     |   yes    |
+| description                             | Retained for backward compatibility. Ignored because the AzureML Registry API version 2025-07-01-preview does not support properties.description. | `string`                                    | n/a     |   yes    |
+| environment                             | Environment for all resources in this module: dev, test, or prod                                                                                  | `string`                                    | n/a     |   yes    |
+| instance                                | Instance identifier for naming resources: 001, 002, etc                                                                                           | `string`                                    | n/a     |   yes    |
+| location                                | Location for all resources in this module                                                                                                         | `string`                                    | n/a     |   yes    |
+| private\_endpoint\_subnet\_id           | Subnet ID for the private endpoint                                                                                                                | `string`                                    | n/a     |   yes    |
+| resource\_group                         | Resource group object containing name and id                                                                                                      | ```object({ id = string name = string })``` | n/a     |   yes    |
+| resource\_group\_name                   | Name of the resource group                                                                                                                        | `string`                                    | n/a     |   yes    |
+| resource\_prefix                        | Prefix for all resources in this module                                                                                                           | `string`                                    | n/a     |   yes    |
+| should\_enable\_private\_endpoint       | Whether to create a private endpoint for the registry                                                                                             | `bool`                                      | n/a     |   yes    |
+| should\_enable\_public\_network\_access | Whether to enable public network access to the registry                                                                                           | `bool`                                      | n/a     |   yes    |
+| storage\_account                        | Storage account from cloud data component                                                                                                         | ```object({ id = string name = string })``` | n/a     |   yes    |
 
 ## Outputs
 

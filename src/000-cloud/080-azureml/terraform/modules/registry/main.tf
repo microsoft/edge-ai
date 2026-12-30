@@ -21,41 +21,38 @@ resource "azapi_resource" "machine_learning_registry" {
 
   body = {
     kind = "Registry"
-    properties = merge(
-      {
-        // publicNetworkAccess: Enabled | Disabled
-        publicNetworkAccess = var.should_enable_public_network_access ? "Enabled" : "Disabled"
+    properties = {
+      // publicNetworkAccess: Enabled | Disabled
+      publicNetworkAccess = var.should_enable_public_network_access ? "Enabled" : "Disabled"
 
-        // regionDetails: Provide existing ACR / Storage when supplied, otherwise empty arrays (service can create system resources if supported).
-        regionDetails = [
-          {
-            location = var.location
+      // regionDetails: Provide existing ACR / Storage when supplied, otherwise empty arrays (service can create system resources if supported).
+      regionDetails = [
+        {
+          location = var.location
 
-            acrDetails = var.acr != null ? [
-              {
-                // Mapping existing ACR via armResourceId (schema nested path under systemCreatedAcrAccount.armResourceId.resourceId)
-                systemCreatedAcrAccount = {
-                  armResourceId = {
-                    resourceId = var.acr.id
-                  }
+          acrDetails = var.acr != null ? [
+            {
+              // Mapping existing ACR via armResourceId (schema nested path under systemCreatedAcrAccount.armResourceId.resourceId)
+              systemCreatedAcrAccount = {
+                armResourceId = {
+                  resourceId = var.acr.id
                 }
               }
-            ] : []
+            }
+          ] : []
 
-            storageAccountDetails = var.storage_account != null ? [
-              {
-                systemCreatedStorageAccount = {
-                  armResourceId = {
-                    resourceId = var.storage_account.id
-                  }
+          storageAccountDetails = var.storage_account != null ? [
+            {
+              systemCreatedStorageAccount = {
+                armResourceId = {
+                  resourceId = var.storage_account.id
                 }
               }
-            ] : []
-          }
-        ]
-      },
-      var.description != null ? { description = var.description } : {}
-    )
+            }
+          ] : []
+        }
+      ]
+    }
   }
 }
 
