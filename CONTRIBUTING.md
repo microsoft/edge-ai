@@ -37,13 +37,15 @@ By participating, you are expected to uphold this code. Please see the [Code of 
 
 ## I Have a Question
 
+For questions about the project, start with [Q&A in GitHub Discussions](https://github.com/microsoft/edge-ai/discussions/categories/q-a). Search existing discussions for an answer before starting a new one.
+
 > If you want to ask a question, we assume that you have read the available [Documentation](./docs/README.md).
 
-Before you ask a question, it is best to search for existing [Issues](https://github.com/microsoft/edge-ai/issues) that might help you. In case you have found a suitable issue and still need clarification, you can write your question in this issue. It is also advisable to search the internet for answers first.
+Before you ask a question, search existing discussions and [issues](https://github.com/microsoft/edge-ai/issues) for relevant answers. If your question concerns an existing issue, you can ask for clarification there.
 
 If you then still feel the need to ask a question and need clarification, we recommend the following:
 
-- Open an [Issue](https://github.com/microsoft/edge-ai/issues/new/choose).
+- Start a question in [Q&A](https://github.com/microsoft/edge-ai/discussions/categories/q-a).
 - Provide as much context as you can about what you're running into.
 - Provide project and platform versions (nodejs, npm, etc), depending on what seems relevant.
 
